@@ -56,10 +56,11 @@ prefix (`IDEA-18` is `T-18`).
   process that died with the swipe (a paused agent session, so no foreground service): with the
   save-activity screen open, camera free on a framed route, rotated, then again pitched in 3D, each
   relaunch logged `launch camera` `restore` `from: true` and opened on the map with the same framing,
-  pitch and heading, the North button shown. **Failed on a warm runtime**: when the swipe leaves the
-  process alive (a running recording), the reopen logs `cold start` with a large `runtimeAgeMs` and
-  no `launch camera`, and opens on the camera of the process's first launch, free or following;
-  cause and evidence in [[T-84-relaunch-old-camera]]. Owed, the owner's: pan, tilt and rotate by
+  pitch and heading, the North button shown. On a warm runtime (the swipe leaves the process alive,
+  a running recording), checked 2026-11-24 on the release build of the T-84 fix: the reopen on the
+  same pid, `cold start` with `runtimeAgeMs` 93090, logged `launch camera` `restore` `from: true`
+  and opened on the route framed at the kill; following, `follow` `from: true`, on the puck from the
+  first frame; no `fit requested` after either. Owed, the owner's: pan, tilt and rotate by
   hand (no gesture injection on this phone: `zoom` and `sendevent` are refused by SELinux), and no
   globe frame at any point (the launch is faster than a frame strip reaches On Foot in front).
   Unobserved by construction: the bounded wait's `warn` line (`map store hydration timed out` /
@@ -287,8 +288,9 @@ prefix (`IDEA-18` is `T-18`).
   registered and no activity bound within 2 s of a finished delivery, but back and home leave the
   activity bound, and a swipe after a pause kills the process.
 
-  The T-84 re-check the spec asks for, a relaunch now able to open on a warm runtime, is in
-  [[T-84-relaunch-old-camera]]. Owed, the owner's: a real hike where the app dies, with real GPS;
+  The T-84 re-check the spec asks for, a relaunch now able to open on a warm runtime: a warm
+  relaunch opened on the camera of the process's first launch (2026-11-17), fixed by T-84 and
+  checked 2026-11-24 (the last-camera entry above). Owed, the owner's: a real hike where the app dies, with real GPS;
   the mock walk does not show the field cadence.
   After it, in Settings → Debug log (areas capture and launch):
   - **while the app was dead:** `runtime started` with no `cold start` after it, then

@@ -8,7 +8,7 @@ import { loadRecording, saveRecording, startFromMap, stopForSave } from '../reco
 import { checkForCapture, discardRecording, pauseRecording, resumeRecording } from '../recording/recordingController'
 import { currentRecordingPhase, useRecordingStore } from '../recording/recordingStore'
 import { useActivitiesStore } from '../store/activitiesStore'
-import { useMapStore } from '../store/mapStore'
+import { launchDecided, useMapStore } from '../store/mapStore'
 import { useTrailsStore } from '../store/trailsStore'
 import { deleteTrail } from '../trails/deleteTrail'
 import { importTrail } from '../trails/importTrail'
@@ -62,7 +62,7 @@ export function appCores(controller: OfflineController): Cores {
 
 export function loadingNow(): Loading[] {
   return stillLoading({
-    launchResolved: useMapStore.getState().launchResolved,
+    launchResolved: launchDecided(useMapStore.getState()),
     trails: useTrailsStore.getState().loaded,
     activities: useActivitiesStore.getState().loaded,
     offlinePacks: useOfflineStore.getState().loaded,

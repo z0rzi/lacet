@@ -135,7 +135,8 @@ after that moment, with `detected an interruption` `{ from, to }` and the toast)
 
 What the camera was told to do, so a relaunch that frames the wrong view names its cause (T-84):
 
-- `launch camera` `{ kind, mode, from }`, once per launch (`MapLaunchGate`): `kind` is `restore`
+- `launch camera` `{ kind, mode, from }`, once per launch (`MapLaunchGate`), a relaunch onto a live
+  runtime (a `cold start` with a large `runtimeAgeMs`) included: `kind` is `restore`
   (a free launch back on the last camera) or `follow`; `mode` is the follow mode, null on a
   restore; `from` says whether the launch starts on a last camera. A launch that fell back, after
   one of the warn entries above, reads `follow`, `position`, `from: false` or the fallback

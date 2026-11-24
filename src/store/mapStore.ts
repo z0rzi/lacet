@@ -57,10 +57,12 @@ interface MapStore {
   // The framing the camera last came to rest on, whatever the follow state. Persisted; the launch
   // starts the map on it.
   lastCamera: CameraFraming | null
-  // Whether this session's launch camera has been decided (see MapLaunchGate). Session-only.
-  launchResolved: boolean
-  // The last camera this session's launch started the map on, held for the session as the map's
-  // initial camera; null when there was none to use. Session-only.
+  // The mount of the app's UI whose launch camera was decided last (see MapLaunchGate), null until
+  // the JS runtime's first decision; from then on the runtime's follow state and last camera outrank
+  // a late hydration. Session-only.
+  launchMount: LaunchMount | null
+  // The last camera the current mount's launch started the map on, held as the map's initial camera
+  // until the next mount decides again; null when there was none to use. Session-only.
   startingCamera: CameraFraming | null
   // The class of the error reading the persisted state failed with, null while it has not. Never
   // the message: a parse error's can quote the stored payload, coordinates included. The store
@@ -92,10 +94,18 @@ interface MapStore {
   setCameraPitchAnimated: (p: number) => void
   setCameraHeading: (h: number) => void
   setLastCamera: (camera: CameraFraming) => void
-  restoreCamera: (camera: CameraFraming) => void
-  startFollow: (mode: FollowUserMode, from?: CameraFraming) => void
+  restoreCamera: (mount: LaunchMount, camera: CameraFraming) => void
+  startFollow: (mount: LaunchMount, mode: FollowUserMode, from?: CameraFraming) => void
   failHydration: (errorClass: string) => void
   setOverviewToggle: (kind: keyof OverviewToggles, shown: boolean) => void
+}
+
+// One mount of the app's UI, as the launch gate that decides its camera names it.
+export type LaunchMount = symbol
+
+// Whether this JS runtime has decided a launch camera yet, by any mount.
+export function launchDecided(s: Pick<MapStore, 'launchMount'>): boolean {
+  return s.launchMount != null
 }
 
 // Nothing shown, and no framing left pending for what was.
@@ -108,7 +118,7 @@ type PersistedMapState = Pick<MapStore, 'mapStyleId' | 'selection' | 'followMode
 // or a last camera captured since.
 function mergeHydrated(persisted: unknown, current: MapStore): MapStore {
   const restored = (persisted ?? {}) as Partial<PersistedMapState>
-  if (!current.launchResolved) return { ...current, ...restored }
+  if (!launchDecided(current)) return { ...current, ...restored }
   return { ...current, ...restored, followMode: current.followMode, lastCamera: current.lastCamera }
 }
 
@@ -130,7 +140,7 @@ export const useMapStore: MapStoreHook = create<MapStore>()(
       northResetNonce: 0,
       pendingFit: null,
       lastCamera: null,
-      launchResolved: false,
+      launchMount: null,
       startingCamera: null,
       hydrationError: null,
       overviewToggles: { trails: true, activities: true },
@@ -207,18 +217,18 @@ export const useMapStore: MapStoreHook = create<MapStore>()(
       // The 2D/3D label and the North button read cameraPitch and cameraHeading, so both start from
       // the restored camera instead of flattening or hiding its tilt and rotation. The camera starts
       // there itself (startingCamera), so no pitch control.
-      restoreCamera: (camera) =>
+      restoreCamera: (mount, camera) =>
         set({
-          launchResolved: true,
+          launchMount: mount,
           startingCamera: camera,
           followMode: 'off',
           cameraPitch: camera.pitch,
           cameraHeading: camera.heading,
           pitchControl: null,
         }),
-      startFollow: (mode, from) =>
+      startFollow: (mount, mode, from) =>
         set((s) => ({
-          launchResolved: true,
+          launchMount: mount,
           startingCamera: from ?? null,
           cameraHeading: from?.heading ?? s.cameraHeading,
           ...followModeChange(mode, s.cameraPitch),

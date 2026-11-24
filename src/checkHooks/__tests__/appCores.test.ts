@@ -40,7 +40,7 @@ const cores = appCores(controller)
 const session = { id: 4, startedAt: 1, linkedTrailId: null, pausedAt: 9, pausedMs: 0, currentSegment: 0, segmentStartedAt: 1 }
 
 beforeEach(() => {
-  useMapStore.setState({ selection: null, followMode: 'off', launchResolved: true })
+  useMapStore.setState({ selection: null, followMode: 'off', launchMount: Symbol('launch mount') })
   useRecordingStore.setState({ session: null, resumeSettled: true })
   useTrailsStore.setState({ loaded: true })
   useActivitiesStore.setState({ loaded: true })
@@ -112,7 +112,7 @@ describe('what the app still loads, read from the stores', () => {
   })
 
   it('names the stores still loading', () => {
-    useMapStore.setState({ launchResolved: false })
+    useMapStore.setState({ launchMount: null })
     useOfflineStore.setState({ loaded: false })
     useRecordingStore.setState({ resumeSettled: false })
     expect(loadingNow()).toEqual(['launch', 'offline packs', 'recording'])

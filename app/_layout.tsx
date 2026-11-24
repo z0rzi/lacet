@@ -8,7 +8,7 @@ import { BottomSheetModalProvider } from '@gorhom/bottom-sheet'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
 import { MapProviderProvider, useOfflineController } from '../src/map/provider'
 import { MapLaunchGate } from '../src/map/MapLaunchGate'
-import { useMapStore } from '../src/store/mapStore'
+import { launchDecided, useMapStore } from '../src/store/mapStore'
 import { mapboxProvider } from '../src/map/providers/mapbox'
 import { ErrorBoundary } from '../src/components/ErrorBoundary'
 import { AppHeader } from '../src/components/AppHeader'
@@ -89,7 +89,7 @@ function LogRetentionHandler() {
 export default function RootLayout() {
   const { success, error } = useDatabaseMigrations()
   const scheme = useColorScheme()
-  const launchResolved = useMapStore((s) => s.launchResolved)
+  const launchResolved = useMapStore(launchDecided)
 
   useEffect(() => {
     if (error || launchResolved) SplashScreen.hide()

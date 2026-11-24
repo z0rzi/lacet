@@ -6,6 +6,7 @@ import { manualPitchProps } from '../../map/followCamera'
 import { logEvent } from '../../log'
 import { MapTokens } from '../../theme/tokens'
 
+const MOUNT = Symbol('launch mount')
 const CAMERA = { center: [6.86, 45.92] as [number, number], zoom: 14, pitch: 45, heading: 30 }
 
 // Mirrors the provider's style list shape (id + semantic satellite flag). The store logic
@@ -29,7 +30,7 @@ describe('store actions', () => {
       northResetNonce: 0,
       pendingFit: null,
       lastCamera: null,
-      launchResolved: false,
+      launchMount: null,
       startingCamera: null,
       overviewToggles: { trails: true, activities: true },
     })
@@ -54,27 +55,27 @@ describe('store actions', () => {
   })
   test('restoreCamera holds the camera for the session, follow off, and seeds pitch and heading', () => {
     useMapStore.setState({ followMode: 'position', pitchControl: 'animated' })
-    useMapStore.getState().restoreCamera(CAMERA)
+    useMapStore.getState().restoreCamera(MOUNT, CAMERA)
     const s = useMapStore.getState()
     expect(s.startingCamera).toEqual(CAMERA)
-    expect(s.launchResolved).toBe(true)
+    expect(s.launchMount).toBe(MOUNT)
     expect(s.followMode).toBe('off')
     expect(s.cameraPitch).toBe(45)
     expect(s.cameraHeading).toBe(30)
     expect(s.pitchControl).toBeNull()
   })
   test('startFollow resolves the launch into the mode and syncs its pitch', () => {
-    useMapStore.getState().startFollow('positionAndBearing')
+    useMapStore.getState().startFollow(MOUNT, 'positionAndBearing')
     const s = useMapStore.getState()
-    expect(s.launchResolved).toBe(true)
+    expect(s.launchMount).toBe(MOUNT)
     expect(s.startingCamera).toBeNull()
     expect(s.followMode).toBe('positionAndBearing')
     expect(s.cameraPitch).toBe(60)
   })
   test('startFollow from a last camera starts the map on it and seeds the heading', () => {
-    useMapStore.getState().startFollow('position', CAMERA)
+    useMapStore.getState().startFollow(MOUNT, 'position', CAMERA)
     const s = useMapStore.getState()
-    expect(s.launchResolved).toBe(true)
+    expect(s.launchMount).toBe(MOUNT)
     expect(s.startingCamera).toEqual(CAMERA)
     expect(s.followMode).toBe('position')
     expect(s.cameraHeading).toBe(30)
@@ -307,7 +308,7 @@ describe('store actions', () => {
     })
     expect(partial).not.toHaveProperty('pendingFit')
     expect(partial).not.toHaveProperty('startingCamera')
-    expect(partial).not.toHaveProperty('launchResolved')
+    expect(partial).not.toHaveProperty('launchMount')
   })
   test('partialize drops an activity selection so it never restores across a restart', () => {
     const partialize = useMapStore.persist.getOptions().partialize!
@@ -329,7 +330,7 @@ describe('hydration', () => {
       followMode: 'position',
       mapStyleId: 'standard',
       lastCamera: null,
-      launchResolved: false,
+      launchMount: null,
       hydrationError: null,
       overviewToggles: { trails: true, activities: true },
     })
@@ -385,7 +386,7 @@ describe('hydration', () => {
   })
   test('a hydration landing after a launch resolved on the defaults keeps the session camera state', async () => {
     const live = { ...CAMERA, zoom: 10 }
-    useMapStore.setState({ launchResolved: true, followMode: 'position', lastCamera: live })
+    useMapStore.setState({ launchMount: MOUNT, followMode: 'position', lastCamera: live })
     getItem.mockResolvedValueOnce(persisted)
     await useMapStore.persist.rehydrate()
     const s = useMapStore.getState()
@@ -396,7 +397,7 @@ describe('hydration', () => {
   test('a failed hydration never writes the defaults over the stored state', async () => {
     getItem.mockRejectedValueOnce(new Error('storage unavailable'))
     await useMapStore.persist.rehydrate()
-    useMapStore.getState().startFollow('position')
+    useMapStore.getState().startFollow(MOUNT, 'position')
     useMapStore.getState().setLastCamera(CAMERA)
     expect(setItem).not.toHaveBeenCalled()
   })
@@ -404,7 +405,7 @@ describe('hydration', () => {
     let land: (value: string) => void = () => {}
     getItem.mockReturnValueOnce(new Promise<string>((resolve) => { land = resolve }))
     const hydration = useMapStore.persist.rehydrate()
-    useMapStore.getState().startFollow('position')
+    useMapStore.getState().startFollow(MOUNT, 'position')
     expect(setItem).not.toHaveBeenCalled()
     land(persisted)
     await hydration
@@ -450,7 +451,7 @@ describe('fit requests in the debug log', () => {
     useMapStore.getState().clearPendingFit()
     useMapStore.getState().selectOnMap('activity', 4)
     useMapStore.getState().clearSelection()
-    useMapStore.getState().restoreCamera(CAMERA)
+    useMapStore.getState().restoreCamera(MOUNT, CAMERA)
     expect(logEvent).not.toHaveBeenCalled()
   })
 })

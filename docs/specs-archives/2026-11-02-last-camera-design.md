@@ -88,8 +88,10 @@ the North button hidden and, 500 ms later, captured the style's default as the l
   `{ kind: 'follow', mode, invalid: <fault> }` (invalid, or free and missing; `mode` is the persisted
   one, `position` when free or when the follow state itself is unknown; the fault is `missing`,
   `unknown-follow-state` or the one `lastCameraFault` returned). It is
-  computed once, from the hydrated state, and held for the session: `lastCamera` keeps changing after
-  launch, the launch decision does not.
+  computed once per mount of the app's UI and held for that mount: `lastCamera` keeps changing after
+  launch, the launch decision does not. A cold launch decides from the hydrated state; a relaunch
+  onto a live JS runtime (a recording keeps one warm) decides again, the same way, from the follow
+  state and last camera the runtime holds ([[T-84-relaunch-old-camera]], ruled 2026-11-18).
 - **Applying it.** `restore` → `MapCanvas` passes the camera as `initialCamera`, follow stays off,
   and the store's `cameraPitch` and `cameraHeading` are seeded from it, so the declarative manual
   pitch (`pitch: cameraPitch` when follow is off) holds the restored tilt instead of flattening it,
