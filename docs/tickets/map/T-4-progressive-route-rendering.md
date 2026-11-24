@@ -2,7 +2,7 @@
 category: enhancement
 size:
 triage: needs-human
-priority:
+priority: later
 origin: owner
 filed: 2026-10-07
 blocked_by: []
@@ -38,7 +38,4 @@ Step 1 built, 11/11 ([[2026-11-11-field-diagnostics-design]], §1) → `ready-fo
 
 ## Waiting on
 
-The number decides. If `route loaded` carries most of the 657 ms, deferring the derivation buys
-little and this closes or turns into a lighter stored geometry; if `route derived` does, it is
-worth a spec, with the size threshold as its open question. Only the owner's phone and the owner's
-long trail give the figure, and the call on what it is worth is theirs.
+The number decides. On the owner's phone, select a long trail **for the first time since launch** (a reselection writes two `route derived` lines, T-107), open Settings → Debug log and read the `ms` of `map route loaded` and `map route derived` side by side. If `route loaded` carries most of it, deferring the derivation buys little and this closes or turns into a lighter stored geometry; if `route derived` does, it is worth a spec, with the size threshold as its open question. The call on what it is worth is the owner's.

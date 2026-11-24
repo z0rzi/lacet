@@ -1,8 +1,8 @@
 ---
 category: bug
 size:
-triage: needs-triage
-priority:
+triage: needs-human
+priority: later
 origin: agent
 filed: 2026-11-02
 from: "device check, 2026-11-02"
@@ -28,3 +28,7 @@ version + trails version, so any trail mutation re-reads the selected activity a
 `MapScreen` a new `Activity` reference (and a new route) while the Map tab is detached. Whether a
 new reference can reset gorhom's position, or whether this is FIELD-2's older cause, needs the
 debug log of a reproduction. Evidence: `.scratch/device-checks/2026-11-02/sheet-*.png`.
+
+## Waiting on
+
+A second occurrence: the time it was seen and the debug-log export of that session (the `sheet settled` entries before it), with the steps that led to it. Without one, nothing can tell the PROP-40 path from FIELD-2's older cause.

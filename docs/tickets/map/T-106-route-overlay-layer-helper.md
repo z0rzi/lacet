@@ -2,7 +2,7 @@
 category: refactor
 size: S
 triage: ready-to-implement
-priority:
+priority: later
 origin: agent
 filed: 2026-11-14
 from: "DUP-5 in [[2026-11-14-full-review]]"

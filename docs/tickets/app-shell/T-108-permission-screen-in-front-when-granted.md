@@ -1,8 +1,8 @@
 ---
 category: bug
-size:
-triage: needs-triage
-priority:
+size: S
+triage: ready-to-implement
+priority: next
 origin: agent
 filed: 2026-11-15
 from: "[[2026-11-15-device-check-speed-rerun]]"
@@ -47,3 +47,25 @@ Seen again on 2026-11-15 in the process-death device check (release build of `ff
 `.scratch/device-checks/2026-11-15/item04/logcat-full.txt`): `REQUEST_PERMISSIONS` started on
 reopens after a process death (18:34:41, twice within 0.1 s, and 18:35:49), with the permission
 already granted.
+
+## Brief
+
+**Summary:** The app asks for a permission only when it does not hold it, so the system's permission screen never comes in front when everything is granted.
+
+**Current behaviour:** `useLocationPermission` calls `requestForegroundAccess` on every map mount (every resume, every reopen after a process death), and `ensureTrackingNotificationAccess` calls `requestTrackingNotificationAccess`, a `PermissionsAndroid.request(POST_NOTIFICATIONS)`, on every recording start. Android starts `GrantPermissionsActivity` even for a request it grants at once, so On Foot is paused for up to 5 s (seen 2026-11-14 and 2026-11-15, on every resume in the T-95 spike).
+
+**Desired behaviour:** each permission is read first (`hasForegroundAccess`, and a check for notifications) and requested only when not granted. When it is missing, the request happens as today. The "Notifications are off" toast still shows once per process when the answer is denied.
+
+**Key interfaces:**
+- the location port (`src/location/`): a read of the notification grant beside `requestTrackingNotificationAccess`, or that function reading before it asks
+- `useLocationPermission`: reads before it asks
+
+**Acceptance criteria:**
+- [ ] Test-first: with foreground location granted, a map mount does not call the request. Fails today
+- [ ] With notifications granted, a recording start does not request them
+- [ ] With either missing, the request is made as today
+- [ ] `npm run verify` green
+- [ ] **User:** on device, with every permission granted, resume the app and start a recording: no `GrantPermissionsActivity` resumed (`dumpsys activity`), no flash
+
+**Out of scope:**
+- Background-location prompting at recording start

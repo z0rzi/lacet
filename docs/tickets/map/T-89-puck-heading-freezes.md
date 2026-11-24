@@ -1,8 +1,8 @@
 ---
 category: bug
 size:
-triage: needs-triage
-priority:
+triage: needs-human
+priority: next
 origin: owner
 filed: 2026-11-09
 from: "field notes, hike of 2026-11-08"
@@ -56,3 +56,18 @@ showing the phone was handled. So a still phone does not always go silent: its c
 about two readings a second over an 11° arc. Read a field sample with `updates` and `spreadDeg`
 well above zero as "the compass kept reporting", which may be noise. It is not proof that the
 phone turned.
+
+## A lead from the SDK (triage, 2026-11-24)
+
+Found while triaging T-87, read from the source only, not seen on a device: in `@rnmapbox/maps`
+10.3.5 (the installed version), `RNMBXCamera`'s `_updateViewportState` sets
+`location.puckBearingEnabled = false` on the shared location component in its position-follow
+branch. That overrides `UserPuck`'s `puckBearingEnabled`, and it runs again on every
+position-follow apply, a `followPadding` change as the card moves included. Position follow is the
+default mode. The arrow would then stay on its last bearing until the puck re-applies its props or
+remounts, which a restart does. 10.3.7 removed that line. If T-87 lands its bump to 10.3.7 or later
+first, a hike on that build says whether this was the cause.
+
+## Waiting on
+
+The next frozen arrow in the field: the time it was noticed and the debug-log export of that hike (Settings → Debug log), read as this Ticket says (`heading sample`, `heading stalled`, `puck mounted`/`unmounted`, `app active`). Or, if T-87 lands first with its `@rnmapbox/maps` bump, a hike with the new build saying whether the freeze is gone.

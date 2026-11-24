@@ -2,7 +2,7 @@
 category: enhancement
 size: M
 triage: ready-to-implement
-priority:
+priority: later
 origin: owner
 filed: 2026-10-26
 from: "split from PROP-5"
@@ -28,7 +28,7 @@ Owner ruling 26/10 → `ready-for-agent`. Kept. The mechanism (where to write be
 **Summary:** Design how a migration failure is recorded so it is readable from Settings → Debug log afterwards.
 
 **Desired behavior:**
-Write the spec under `docs/design/specs/` with `## Existing shape` (the debug log, `docs/architecture/debug-log.md`)
+Write the spec in a Work folder (`docs/work/<slug>/spec.md`) with `## Existing shape` (the debug log, `docs/architecture/debug-log.md`)
 and `## Failure modes` (the fallback store itself failing, a failure on every launch). Keep the
 database seam: SQLite access stays in `src/data/db/`.
 

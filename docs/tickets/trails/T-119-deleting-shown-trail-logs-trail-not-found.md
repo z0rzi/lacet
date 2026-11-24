@@ -1,8 +1,8 @@
 ---
 category: bug
 size: S
-triage: needs-triage
-priority:
+triage: ready-to-implement
+priority: next
 origin: agent
 filed: 2026-11-16
 from: "[[2026-11-15-check-hooks-design]]"
@@ -33,3 +33,24 @@ The same defect class was fixed for an activity's linked trail (PROP-40, seen fi
 `linked trail not found`"). A false `not found` in the log is what a field report is read by.
 The fix may land in `useLoadedEntity`, where T-107 has its
 cause too; if so, the two go together.
+
+## Brief
+
+**Summary:** Deleting a trail while it is shown writes no `trail not found` and fires no "no longer available" toast.
+
+**Current behaviour:** `deleteTrail` removes the trail, then calls `forgetEntity`. Removing it bumps the trails store's `version`, which `useLoadedEntity`'s effect is keyed on, so the shown trail is reloaded before the selection is cleared. The load answers null; the `not found` warn is logged before the liveness check, so it lands even when the effect was cancelled. If the effect is still live, `onUnavailable` fires too: while recording, `announceLostRecordingTrail` toasts "The recording's trail is no longer available" beside the delete's own toast.
+
+**Desired behaviour:** a trail deleted through the app is never reported as missing: no `trail not found` warn, no `onUnavailable`. A trail that is truly missing (bad id, removed elsewhere) still logs the warn and fires `onUnavailable`.
+
+**Key interfaces:**
+- `deleteTrail`: the order of removal and `forgetEntity`
+- `useLoadedEntity`: whether a cancelled load logs
+
+**Acceptance criteria:**
+- [ ] Test-first: delete the selected trail; no `not found` entry and no `onUnavailable` call. Fails today
+- [ ] Same with a recording running: no "no longer available" toast
+- [ ] A load for an id that does not exist still logs `not found` and calls `onUnavailable`
+- [ ] `npm run verify` green
+
+**Out of scope:**
+- T-107's double derivation, same hook: build the two together if one change serves both

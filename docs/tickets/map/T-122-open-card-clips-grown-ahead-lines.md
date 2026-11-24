@@ -1,8 +1,8 @@
 ---
 category: bug
-size:
-triage: needs-triage
-priority:
+size: S
+triage: ready-to-implement
+priority: next
 origin: agent
 filed: 2026-11-18
 from: "device check, 2026-11-17"
@@ -51,3 +51,26 @@ kind of move, so the fix is done when, after any change of the open card's conte
 lines growing, a download's progress, a rename), the card is drawn where its sheet's state says,
 the pip's label agrees, and a `sheet settled` is written for every move. If the repro shows
 another cause, T-121 is unfolded and keeps its own fix.
+
+## Brief
+
+**Summary:** An open card takes up its new measured height when its content grows or shrinks while open, and is drawn where its sheet's state says.
+
+**Current behaviour:** the open height is measured only while the card is collapsed (`appliedOpenHeight`, used by `MapInfoSheet`), so when the ahead lines grow from one line ("Not on the trail") to two while the recording card is open, the climb line sits half under the nav row for the rest of the walk; collapsing and reopening fixes it. T-121 (folded in): after the offline map chooser, the trail card was drawn collapsed while its pip said open, suspected to be the same held height reacting to a download's progress replacing the badge.
+
+**Desired behaviour:** per the owner's ruling of 2026-11-18, D43 is reversed for content that changes while open: the open card re-snaps to its new measured height. It never moves for any other reason, which is what D43 was ruled against. After any change of an open card's content (ahead lines growing, a download's progress, a rename), the card is drawn at its open snap, the pip's label agrees, and a `sheet settled` is written for every move.
+
+**Key interfaces:**
+- `appliedOpenHeight` / `sheetSnapPoints` (`src/map/sheetSnapPoints.ts`): an open card takes a new measurement
+- `MapInfoSheet`: re-snaps on the new open point
+
+**Acceptance criteria:**
+- [ ] First, reproduce T-121: start a download with the trail card open, read `sheet settled` and the pip's label. If the cause is not the held open height, T-121 is unfolded and keeps its own fix
+- [ ] Test-first on the pure height rule: an open card given a new measurement takes it. Fails today
+- [ ] A collapsed card behaves as today
+- [ ] D43's row in `docs/specs-archives/2026-11-06-hiking-ux-design.md` is revised, keeping the reason it was first ruled as what the fix must not bring back
+- [ ] `npm run verify` green
+- [ ] **User:** on device, open the recording card off the trail, walk onto it: both ahead lines stay clear of the nav row, and the pip says open
+
+**Out of scope:**
+- Scrolling the details clear of the nav row (the option the ruling set aside)

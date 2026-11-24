@@ -1,8 +1,8 @@
 ---
 category: bug
 size: S
-triage: needs-triage
-priority:
+triage: ready-to-implement
+priority: next
 origin: agent
 filed: 2026-11-15
 from: "device check of the app-log capture, 2026-11-15"
@@ -40,3 +40,25 @@ set AccessibilityNodeInfo's field 'mSealed'…`. A toast's text is read from a `
 started with the tap; with the capture broken, turning it off in the session's settings
 (`openSession`, `reader.ts:158`) or treating this answer apart loses nothing the reader gives
 today.
+
+## Brief
+
+**Summary:** The device-check toolkit recovers on its own from a reader server that answers its status but fails every screen read, and a toast no longer fails reads.
+
+**Current behaviour:** after `adb install -r` or a USB replug, the reader server answers `/status`, so `ensureRunning` takes it as running, while every `/session/<id>/source` times out on the phone; `readTree` then fails with `the reader gave no answer in 10 s twice in a row` on every later command, `cleanup` included. Separately, while an Android toast is on screen, every source read fails with `Cannot set AccessibilityNodeInfo's field 'mSealed'` (the server's toast capture is broken on Android 13), which `pollScreen` waits through as a screen hand-over: confirm taps with a toast take 4.1–4.6 s and a lone `labels` can fail.
+
+**Desired behaviour:** two failed source reads in a row restart the server once (force-stop its packages, start fresh) and the read is tried again; a second failure after the restart is reported as today. Reads succeed while a toast is shown (toast capture turned off in the session settings, or that answer treated apart).
+
+**Key interfaces:**
+- `readTree`, `ensureRunning`, `openSession` (`tools/device-check/reader.ts`)
+- `pollScreen` (`look.ts`)
+
+**Acceptance criteria:**
+- [ ] Test-first on the pure decision: a status that answers plus two failed source reads leads to one restart, then a retry
+- [ ] A failure after that restart is reported, with no restart loop
+- [ ] A read while a toast is up no longer returns the `mSealed` error (unit test on how the answer is handled, or the session option set)
+- [ ] `npm run verify` green
+- [ ] **User:** after an `adb install -r`, the next `devcheck labels` answers without a manual force-stop
+
+**Out of scope:**
+- Reading a toast's text, which stays with `frames`
