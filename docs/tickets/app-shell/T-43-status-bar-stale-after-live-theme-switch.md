@@ -1,14 +1,16 @@
 ---
-severity: minor
 category: bug
 size: S
 triage: needs-triage
+priority:
 origin: agent
 filed: 2026-11-02
 from: "device check, 2026-11-02"
 blocked_by: []
 ---
 # T-43: the status bar keeps the launch scheme after a live theme switch
+
+**Severity** (before the migration): minor.
 
 Residue of PROP-42, found by its device check on the release build of `overnight/2026-11-01`.
 On a cold start the status bar is right in both schemes: dark icons over the light Trails tab, light

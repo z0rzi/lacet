@@ -1,14 +1,16 @@
 ---
-severity: should-fix
 category: bug
 size:
-triage:
+triage: needs-triage
+priority:
 origin: agent
 filed: 2026-11-16
 from: "[[2026-11-15-check-hooks-design]]"
 blocked_by: []
 ---
 # T-118: `devcheck zoom` cannot pinch on the owner's phone, `sendevent` is refused
+
+**Severity** (before the migration): should-fix.
 
 In the check-hooks final check of 2026-11-16 (its report, part 2, step 7 and "Other
 observations"), `devcheck zoom` failed with `sendevent: /dev/input/event5: Permission denied`.

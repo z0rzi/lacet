@@ -1,14 +1,16 @@
 ---
-severity: minor
 category: bug
 size: S
-triage: ready-for-agent
+triage: ready-to-implement
+priority:
 origin: agent
 filed: 2026-11-07
 from: "device check, 2026-11-07"
 blocked_by: []
 ---
 # T-66: the download percentage goes backwards when one layer of a two-layer download finishes
+
+**Severity** (before the migration): minor.
 
 Seen on the round-2 device check of `hiking-ux` (release build): a trail's offline map downloaded
 with both layers ticked (Default ~5 MB, Satellite ~17 MB) showed the sheet's badge at 44 %, then
@@ -27,7 +29,7 @@ Pre-existing: `status.ts` and the progress clearing are identical on `master`. T
 "downloaded" toast and does not touch the percentage. It does now know which packs one download
 started together, which is the grouping this fix needs.
 
-## Agent Brief
+## Brief
 
 **Category:** bug
 **Summary:** A trail's download percentage never goes down while one download of several packs runs.

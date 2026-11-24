@@ -140,24 +140,24 @@ _Avoid_: pace (minutes per km), speed, fitness
 ### Work
 
 **Ticket**:
-One open unit of internal work, in the worklist. It exists while the work is open and is deleted
-when the work lands or is ruled out.
+Something internal that waits to be dealt with (a bug, a wish, an idea, a question), one file in
+the Worklist. It is deleted when its work closes; one ruled out stays, `rejected`.
 _Avoid_: issue (reserved for outside reports), task, item, finding (once filed)
 
 **Area**:
-The product surface a ticket belongs to — map, recording, trails, activities, elevation, offline,
-settings, app shell. Exactly one per ticket.
+The product surface a Ticket belongs to — map, recording, trails, activities, elevation, offline,
+settings, app shell, tooling. Exactly one per Ticket.
 _Avoid_: project, module, component, domain
 
 **Idea**:
-A ticket that is a parked wish, not committed work: it may be promoted into work, dropped, or sit.
-Nobody is waiting on it.
+A Ticket where whether to do it is undecided (`category: idea`). Parked, it waits on the owner's
+decision to do it: promoted into work, rejected, or left to sit.
 _Avoid_: feature request, backlog item, todo, wish
 
-**Work item**:
-One slice of a plan, built by one worker and gone when it lands. It belongs to its plan, not to
-the worklist, and has no number of its own beyond its place in the plan.
-_Avoid_: ticket (for a plan's slice), task, sub-issue, step
+**Task**:
+One slice of a Work folder's spec, built by one worker and deleted at the work's Close-out. It
+belongs to its Work folder, never to the Tracker, and is addressed `<slug>/NN`.
+_Avoid_: ticket (for a slice of work), work item, sub-issue, step
 
 **Device check**:
 A run of the app on the owner's phone, driven by an agent, that confirms a claim with what the

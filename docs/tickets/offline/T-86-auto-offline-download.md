@@ -1,8 +1,8 @@
 ---
-severity: 
 category: idea
 size:
-triage:
+triage: needs-human
+priority: later
 origin: owner
 filed: 2026-11-09
 from: "field notes, hike of 2026-11-08"
@@ -16,3 +16,7 @@ Owner idea, three parts:
 - on an opened trail, a big button under the description to download its map offline ("I'll do
   it, download offline");
 - a map downloaded automatically is deleted after a month; one downloaded by hand is kept.
+
+## Waiting on
+
+The owner's decision to do it: a parked idea.

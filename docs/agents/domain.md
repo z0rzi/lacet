@@ -24,15 +24,16 @@ suggest filling it in upfront.
 ├── docs/
 │   ├── adr/                           ← exists
 │   ├── architecture/                  ← exists: seams, debug log, native patches
-│   ├── design/                        ← every feature's spec and plan; a plan folder holds its work items
 │   ├── reviews/                       ← review reports
-│   └── tickets/                       ← the worklist, one file per ticket, by area
+│   ├── specs-archives/                ← the specs of finished work
+│   ├── tickets/                       ← the Tickets, one file each, by Area
+│   └── work/                          ← unfinished work, one Work folder each
 └── src/
 ```
 
 ## Use the glossary's vocabulary
 
-When your output names a domain concept (in a worklist entry, a refactor proposal, a hypothesis, a
+When your output names a domain concept (in a Ticket, a refactor proposal, a hypothesis, a
 test name), use the term as defined in `GLOSSARY.md`. Don't drift to synonyms the glossary
 explicitly avoids.
 

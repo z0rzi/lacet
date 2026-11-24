@@ -1,11 +1,11 @@
 ---
-severity:
 category: idea
 size:
-triage:
+triage: needs-human
+priority: later
 origin: agent
 filed: 2026-11-10
-from: "[[T-97-graph-puck-wrong-leg-on-ground-covered-twice]]"
+from: T-97
 blocked_by: []
 ---
 # T-98: on a loop started away from its drawn start, the distance left is not the distance back
@@ -21,4 +21,8 @@ The idea: on a trail whose start and end are the same place, count what is left 
 recording joined the trail, wrapping through the drawn start. To explore: what "a loop" is
 (the trail's two ends within the match radius of each other), what the graph shows (the profile
 as drawn with the puck wrapping, or rotated to start where the walker did), and how it reads
-with a reversed trail ([[T-96-detect-reversed-hike]]).
+with a reversed trail (T-96).
+
+## Waiting on
+
+The owner's decision to do it: a parked idea.

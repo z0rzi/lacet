@@ -1,8 +1,8 @@
 ---
-severity: 
 category: idea
 size:
-triage:
+triage: needs-human
+priority: later
 origin: owner
 filed: 2026-11-09
 from: "field notes, hike of 2026-11-08"
@@ -12,3 +12,7 @@ blocked_by: []
 
 Owner idea. A floating camera button on the map opens the phone's camera app, for a quick photo
 during a hike. A setting hides it.
+
+## Waiting on
+
+The owner's decision to do it: a parked idea.

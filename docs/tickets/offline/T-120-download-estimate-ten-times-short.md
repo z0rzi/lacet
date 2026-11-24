@@ -1,14 +1,16 @@
 ---
-severity: investigate
 category: bug
 size:
-triage:
+triage: needs-triage
+priority:
 origin: agent
 filed: 2026-11-16
 from: "[[2026-11-15-check-hooks-design]]"
 blocked_by: []
 ---
 # T-120: the offline download's size estimate is a tenth of the pack it downloads
+
+**Severity** (before the migration): investigate.
 
 In the check-hooks final check of 2026-11-16 (its report, part 2, step 9 and "Other
 observations"), the download sheet read `~4 MB` for a 300 m trail's Outdoors map before the

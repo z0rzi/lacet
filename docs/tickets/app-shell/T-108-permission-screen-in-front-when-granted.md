@@ -1,14 +1,16 @@
 ---
-severity: investigate
 category: bug
 size:
-triage:
+triage: needs-triage
+priority:
 origin: agent
 filed: 2026-11-15
 from: "[[2026-11-15-device-check-speed-rerun]]"
 blocked_by: []
 ---
 # T-108: the system's permission screen comes in front for a moment, every permission already granted
+
+**Severity** (before the migration): investigate.
 
 Seen twice on the device on 2026-11-14, with location and notifications already granted and no
 dialog shown. `com.google.android.permissioncontroller/…GrantPermissionsActivity` was the resumed

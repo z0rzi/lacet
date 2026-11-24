@@ -4,7 +4,7 @@ A finding can be closed on the code while still carrying a visual or runtime cla
 confirmed; that caveat then lives inside the closed finding's own note, where no ticket surfaces
 it. This file is the one place that lists such a claim — both the ones still waiting and the
 residue a completed check could not reach. Ticket names below predate 2026-11-06 and keep their
-prefix; see `README.md`.
+prefix (`IDEA-18` is `T-18`).
 
 - **ERR-1 and ERR-2** were checked on a device on 2026-10-10, and ERR-2's distinct "no route"
   message on 2026-10-26; the evidence sits in their own notes in the authoritative document. One

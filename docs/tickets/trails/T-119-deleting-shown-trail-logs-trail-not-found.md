@@ -1,14 +1,16 @@
 ---
-severity: minor
 category: bug
 size: S
-triage:
+triage: needs-triage
+priority:
 origin: agent
 filed: 2026-11-16
 from: "[[2026-11-15-check-hooks-design]]"
 blocked_by: []
 ---
 # T-119: deleting a trail while it is shown logs `trail not found`
+
+**Severity** (before the migration): minor.
 
 In the check-hooks final check of 2026-11-16 (its report, part 2, step 15 and "Other
 observations"), a trail shown on the map and deleted through Trail actions → Delete trail left
@@ -29,5 +31,5 @@ Recording without a trail`. Not seen here, as no recording ran.
 The same defect class was fixed for an activity's linked trail (PROP-40, seen fixed on
 2026-11-02 in `device-checks.md`: "deleting a linked trail with its activity selected logs no
 `linked trail not found`"). A false `not found` in the log is what a field report is read by.
-The fix may land in `useLoadedEntity`, where [[T-107-reselection-derives-route-twice]] has its
+The fix may land in `useLoadedEntity`, where T-107 has its
 cause too; if so, the two go together.

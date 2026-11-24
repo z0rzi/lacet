@@ -1,14 +1,16 @@
 ---
-severity: minor
 category: enhancement
 size: S
-triage:
+triage: needs-triage
+priority:
 origin: agent
 filed: 2026-11-14
 from: "code review of DUP-2 ([[2026-11-14-full-review]])"
 blocked_by: []
 ---
 # T-101: a native rejection reaches the debug log as `errorClass: 'Error'`, its code dropped
+
+**Severity** (before the migration): minor.
 
 Since DUP-2, every handled failure logs `{ errorClass: errorClass(error) }`, the error's `name`
 (`src/log/errorClass.ts:2-4`). Expo's `CodedError` never sets `name`

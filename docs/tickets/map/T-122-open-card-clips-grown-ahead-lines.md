@@ -1,14 +1,16 @@
 ---
-severity: minor
 category: bug
 size:
-triage:
+triage: needs-triage
+priority:
 origin: agent
 filed: 2026-11-18
 from: "device check, 2026-11-17"
 blocked_by: []
 ---
 # T-122: an open recording card keeps its height when the ahead lines grow, hiding the climb line
+
+**Severity** (before the migration): minor.
 
 Seen in the device check of 2026-11-17 (release build of `9c71917`, agent session along
 `DEVCHECK owed climb`, mocked GPS). The recording card was opened right after the start, while the
@@ -40,7 +42,7 @@ not bring back.
 
 ## T-121 folded in (owner, 2026-11-18)
 
-[[T-121-card-pip-says-open-on-a-collapsed-card]] (after the offline map chooser, the trail card is
+T-121 (after the offline map chooser, the trail card is
 drawn collapsed while its pip still says open) suspects the same held open height reacting to
 content that changes while the card is open: a download's progress replacing the badge. Its cause
 is not traced. Its repro comes first: start a download with the trail card open and read

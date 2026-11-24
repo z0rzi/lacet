@@ -1,14 +1,16 @@
 ---
-severity: investigate
 category: enhancement
 size:
-triage:
+triage: needs-triage
+priority:
 origin: owner
 filed: 2026-11-15
 from: "owner, test-phone discussion, 2026-11-15"
 blocked_by: []
 ---
 # T-111: a recording is checked against one manufacturer's battery manager only
+
+**Severity** (before the migration): investigate.
 
 The app is meant to record a hike on any Android phone. Manufacturers add their own background
 killers on top of stock Android's Doze and app standby: Samsung's sleeping and deep-sleeping apps,

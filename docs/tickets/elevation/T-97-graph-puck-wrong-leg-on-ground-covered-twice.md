@@ -1,14 +1,16 @@
 ---
-severity: should-fix
 category: bug
 size: L
-triage:
+triage: needs-triage
+priority:
 origin: owner
 filed: 2026-11-10
 from: "[[2026-11-06-hiking-ux-design]]"
 blocked_by: []
 ---
 # T-97: the graph puck takes the wrong leg on ground the trail covers twice, and never corrects
+
+**Severity** (before the migration): should-fix.
 
 Where a trail passes over the same ground twice (an out-and-back, a lollipop's stem), the puck can
 land on the wrong pass and stay there for the rest of the hike. The open card's ahead lines
@@ -17,7 +19,7 @@ wrong with it. This is the limit the T-23 design recorded as "deliberate shortcu
 rare, self-corrects"; on doubled ground it does not self-correct.
 
 Feature-sized: it goes brainstorm → spec → plan, and the spec absorbs
-[[T-96-detect-reversed-hike]], which the owner ruled to be the same rule (below).
+T-96, which the owner ruled to be the same rule (below).
 
 ## Reproduced
 

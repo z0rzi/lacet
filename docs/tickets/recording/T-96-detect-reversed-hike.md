@@ -1,12 +1,11 @@
 ---
-severity:
 category: idea
 size:
-triage:
+triage: rejected
+priority:
 origin: owner
 filed: 2026-11-10
-from:
-blocked_by: ["[[T-97-graph-puck-wrong-leg-on-ground-covered-twice]]"]
+blocked_by: []
 ---
 # T-96: detect a hike walked in reverse and reverse the trail
 
@@ -21,7 +20,7 @@ trail is being walked until the shared stretch is left behind.
 
 ## Folded into T-97 (owner, 2026-11-10)
 
-The detection is the rule of [[T-97-graph-puck-wrong-leg-on-ground-covered-twice]], and the two are
+The detection is the rule of T-97, and the two are
 specified together: once the walker has gone a flip distance against the trail (500 m as the
 working figure), the matcher takes them to be going the other way. On ground covered twice that
 is the other pass, and the trail is not flipped. On ground covered once there is no other pass, so
@@ -47,3 +46,7 @@ it is the trail reversed. An out-and-back walked home early therefore never flip
 - **The first flip distance of a hike walked wholly in reverse** reads the wrong way. A shorter
   distance for a recording that starts at the trail's end would fix it with a second threshold;
   on a loop the start and the end are the same place, so it would not help there.
+
+## Rejected
+
+Folded into T-97 (owner, 2026-11-10): T-97 carries what moved.

@@ -1,14 +1,16 @@
 ---
-severity: minor
 category: refactor
 size: M
-triage:
+triage: needs-triage
+priority:
 origin: agent
 filed: 2026-11-14
 from: "DEAD-1 in [[2026-11-14-full-review]]"
 blocked_by: []
 ---
 # T-102: 86 unused-export exemptions carry the placeholder rationale `'pre-existing, triage'`
+
+**Severity** (before the migration): minor.
 
 The unused-export gate (`c527106`) exempted every export it found unused on the day it landed, under
 `PRE_EXISTING = 'pre-existing, triage'` (`src/architecture/unusedExports.ts:18`). 86 entries use it.

@@ -1,11 +1,10 @@
 ---
-severity:
 category: enhancement
 size:
-triage: ready-for-human
+triage: needs-human
+priority:
 origin: owner
 filed: 2026-10-07
-from:
 blocked_by: []
 ---
 # T-4: progressive route rendering
@@ -37,7 +36,7 @@ Owner ruling 26/10 → `ready-for-agent`. Step 1 only: an agent writes to the de
 
 Step 1 built, 11/11 ([[2026-11-11-field-diagnostics-design]], §1) → `ready-for-human`. Two entries, each `{ kind, points, ms }`: `map route loaded`, the load of the selected trail or activity (the SQLite read and the `JSON.parse` together, both blocking JS), and `map route derived`, the profile and banding pass. The parse is not timed alone: that would put the log inside the database seam. The owner selects a long trail, opens Settings → Debug log and reads the two `ms` side by side. Not yet seen on a device.
 
-## Why a human
+## Waiting on
 
 The number decides. If `route loaded` carries most of the 657 ms, deferring the derivation buys
 little and this closes or turns into a lighter stored geometry; if `route derived` does, it is

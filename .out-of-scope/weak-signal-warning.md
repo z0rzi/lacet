@@ -4,7 +4,7 @@ On Foot does not tell the walker when the GPS signal is too weak to record.
 
 ## Why this is out of scope
 
-Since the fix gate (`docs/design/specs/2026-10-27-fix-gate-design.md`), a fix whose accuracy is worse
+Since the fix gate (`docs/specs-archives/2026-10-27-fix-gate-design.md`), a fix whose accuracy is worse
 than 50 m is never stored. Two field situations then record nothing for as long as they last: a
 canyon or dense cover where every fix is coarse, and approximate-only location permission (Android
 12+), where every fix reads in the kilometres. The line and the distance stall; when good fixes

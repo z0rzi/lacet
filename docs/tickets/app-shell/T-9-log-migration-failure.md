@@ -1,14 +1,16 @@
 ---
-severity: minor
 category: enhancement
 size: M
-triage: ready-for-agent
+triage: ready-to-implement
+priority:
 origin: owner
 filed: 2026-10-26
 from: "split from PROP-5"
 blocked_by: []
 ---
 # T-9: a migration-failure launch leaves no trace in the debug log
+
+**Severity** (before the migration): minor.
 
 The log lives in the SQLite database, so when `useDatabaseMigrations` fails (`app/_layout.tsx:52`)
 nothing can be logged; the app shows `Database failed to initialize: <message>` and the next
@@ -20,7 +22,7 @@ successful launch has no record of it.
 
 Owner ruling 26/10 → `ready-for-agent`. Kept. The mechanism (where to write before the database exists, how to bring it back into the log) goes through brainstorm → spec → plan before any code.
 
-## Agent Brief
+## Brief
 
 **Category:** enhancement
 **Summary:** Design how a migration failure is recorded so it is readable from Settings → Debug log afterwards.

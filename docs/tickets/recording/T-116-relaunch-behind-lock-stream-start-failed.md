@@ -1,14 +1,16 @@
 ---
-severity: investigate
 category: bug
 size:
-triage: needs-info
+triage: needs-investigation
+priority:
 origin: agent
 filed: 2026-11-15
 from: "[[2026-11-14-recording-survives-process-death-design]]"
 blocked_by: []
 ---
 # T-116: a relaunch run at the unlock fails to start capture once, then recovers
+
+**Severity** (before the migration): investigate.
 
 Seen once, in the process-death device check of 2026-11-15 (release build of `ffcba43`, mock walk,
 `.scratch/device-checks/2026-11-15/item04/debuglog-capture.txt`). The app was opened at 19:19 while
@@ -30,4 +32,4 @@ not catch would leave the recording without a live stream.
 
 Arbitrage utilisateur 15/11 → `needs-info`. Ticket à investiguer. On attend une reproduction : ouvrir
 l'app derrière le verrou pendant un enregistrement, déverrouiller, et lire le message natif de
-l'erreur dans logcat ([[T-101-error-class-carries-native-code]] donnerait le code dans le journal).
+l'erreur dans logcat (T-101 donnerait le code dans le journal).

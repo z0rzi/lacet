@@ -1,8 +1,8 @@
 ---
-severity: 
 category: idea
 size:
-triage:
+triage: needs-human
+priority: later
 origin: owner
 filed: 2026-11-12
 from: "[[2026-11-11-overview-on-map-design]]"
@@ -17,3 +17,7 @@ its parameters sit in `src/map/providers/mapbox/overviewPins.tsx` and `pinLayout
 The tag image, `src/map/providers/mapbox/overview-pin-tag.png`, has no generator yet
 (ARCH-4 in [[2026-11-14-full-review]]). When this ticket redraws the pins, draw the tag in
 `overview-pins.py` with them, so the image is drawn once.
+
+## Waiting on
+
+The owner's decision to do it: a parked idea.

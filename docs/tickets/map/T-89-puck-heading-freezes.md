@@ -1,14 +1,16 @@
 ---
-severity: investigate
 category: bug
 size:
-triage:
+triage: needs-triage
+priority:
 origin: owner
 filed: 2026-11-09
 from: "field notes, hike of 2026-11-08"
 blocked_by: []
 ---
 # T-89: the puck's direction freezes until the app restarts
+
+**Severity** (before the migration): investigate.
 
 Seen by the owner on a hike, more than once: the puck's direction arrow stops turning and stays on
 one bearing while the position keeps moving. Restarting the app fixes it. When it starts (after

@@ -1,14 +1,16 @@
 ---
-severity: should-fix
 category: enhancement
 size: M
-triage:
+triage: needs-triage
+priority:
 origin: owner
 filed: 2026-11-15
 from: "[[2026-11-15-device-check-speed-rerun]]"
 blocked_by: []
 ---
 # T-109: a device check cannot tell which build is on the phone, and still sends raw key presses
+
+**Severity** (before the migration): should-fix.
 
 Two gaps of the device-check toolkit, both seen in the measurement of
 [[2026-11-14-device-check-speed-design]]: they cost the most wall time, and they are what the

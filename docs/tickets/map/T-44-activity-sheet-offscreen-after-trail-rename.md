@@ -1,14 +1,16 @@
 ---
-severity: investigate
 category: bug
 size:
 triage: needs-triage
+priority:
 origin: agent
 filed: 2026-11-02
 from: "device check, 2026-11-02"
 blocked_by: []
 ---
 # T-44: the activity sheet was left off-screen after renaming its linked trail
+
+**Severity** (before the migration): investigate.
 
 Seen once during the PROP-40 device check (release build of `overnight/2026-11-01`), not
 reproduced in two retries. Steps: select an activity linked to a trail, drag its sheet to the

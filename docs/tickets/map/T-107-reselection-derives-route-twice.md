@@ -1,14 +1,16 @@
 ---
-severity: minor
 category: bug
 size: S
-triage:
+triage: needs-triage
+priority:
 origin: agent
 filed: 2026-11-15
 from: "[[2026-11-15-device-check-speed-rerun]]"
 blocked_by: []
 ---
 # T-107: selecting again a trail or activity just shown derives its route twice
+
+**Severity** (before the migration): minor.
 
 Seen on the device on 2026-11-14 (release build of `c7f942b`). An activity was saved, shown,
 cleared with **Stop showing activity**, then selected again from the Activities list. The debug

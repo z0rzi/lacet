@@ -73,7 +73,7 @@ Expo registers the background-location delivery as a persisted `JobScheduler` jo
 requires `RECEIVE_BOOT_COMPLETED`, and on some OEMs the persisted job crashed background location
 outright. The only capability lost is a recording surviving a device reboot, which the app does not
 promise. Designed in
-`docs/design/specs/2026-08-22-onfoot-rn-record-activity-design.md` (§ the permission's
+`docs/specs-archives/2026-08-22-onfoot-rn-record-activity-design.md` (§ the permission's
 "belt-and-suspenders" note).
 
 **If dropped:** background location may crash on affected OEMs, and the `RECEIVE_BOOT_COMPLETED`
@@ -98,7 +98,7 @@ once, while the loader's own decision (destroy the host unless an activity is bo
 on the main thread. With an activity bound, the host survives without its task manager: every
 delivery is queued, none finishes, and the recording and every later one in that process stall.
 Three hunks make an entry live exactly as long as its module. Designed in
-`docs/design/specs/2026-11-14-recording-survives-process-death-design.md` (Causes 2, Solution 2).
+`docs/specs-archives/2026-11-14-recording-survives-process-death-design.md` (Causes 2, Solution 2).
 
 | Hunk | Where | Does | Marker, logged each time it acts |
 | --- | --- | --- | --- |
@@ -158,7 +158,7 @@ hangs through the bottom margin and off the screen. Gesture Handler's Android hi
 unclipped views (`GestureHandlerOrchestrator.kt`, `isClipping`), so a vertical drag that starts in
 the margin under the card moved the card instead of the map. With `box-none`, the pan is recorded
 only when the touch lands on the card's own views. Designed in
-`docs/design/specs/2026-11-06-hiking-ux-design.md` (D74).
+`docs/specs-archives/2026-11-06-hiking-ux-design.md` (D74).
 
 **If dropped:** a vertical drag starting in the margin under the collapsed card moves the card.
 

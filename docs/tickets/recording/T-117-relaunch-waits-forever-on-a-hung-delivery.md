@@ -1,14 +1,16 @@
 ---
-severity: should-fix
 category: bug
 size: S
-triage: ready-for-agent
+triage: ready-to-implement
+priority:
 origin: agent
 filed: 2026-11-15
 from: "[[2026-11-14-recording-survives-process-death-design]]"
 blocked_by: []
 ---
 # T-117: a relaunch waits without end behind a delivery that never settles
+
+**Severity** (before the migration): should-fix.
 
 `resumeAfterProcessDeath` (`src/recording/recordingController.ts:240`) reads the track and hydrates
 the store as one turn of `deliveryQueue` (`src/recording/deliveryQueue.ts`), so that no delivery is
@@ -22,7 +24,7 @@ not this consequence on the screen. No hung delivery was seen in the 2026-11-15 
 delivery stalls every later one too, so the recording is lost either way; bounding the wait gives the
 owner back a screen from which to stop and save it.
 
-## Agent Brief
+## Brief
 
 > *Comment written by an AI agent.*
 

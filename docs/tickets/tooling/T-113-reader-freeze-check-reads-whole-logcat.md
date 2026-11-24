@@ -1,14 +1,16 @@
 ---
-severity: should-fix
 category: bug
 size: S
-triage:
+triage: needs-triage
+priority:
 origin: agent
 filed: 2026-11-15
 from: "[[2026-11-15-app-log-capture-design]]"
 blocked_by: []
 ---
 # T-113: the reader's freeze check reads logcat's whole buffer, past its own timeout on a large buffer
+
+**Severity** (before the migration): should-fix.
 
 `refuseFrozen` (`tools/device-check/reader.ts:118`) runs `logcat -d -b main | grep -F
 'io.appium.uiautomator2.server pids:'` (`reader.ts:121`) under `TIMEOUT.logcat`, 15 s

@@ -1,8 +1,8 @@
 ---
-severity: 
 category: bug
 size:
-triage:
+triage: needs-triage
+priority:
 origin: owner
 filed: 2026-11-09
 from: "field notes, hike of 2026-11-08"

@@ -1,14 +1,16 @@
 ---
-severity: minor
 category: enhancement
 size: M
-triage:
+triage: needs-triage
+priority:
 origin: agent
 filed: 2026-11-15
 from: "[[2026-11-15-app-log-capture-design]]"
 blocked_by: []
 ---
 # T-115: native errors still live only in logcat's buffer, which rotates in under a minute
+
+**Severity** (before the migration): minor.
 
 The recorder keeps only the debug-log mirror's lines (`-s ReactNativeJS`, `OnFootLog`). `devcheck
 native-errors` still reads logcat itself (`tools/device-check/nativeErrors.ts:18`), and at the

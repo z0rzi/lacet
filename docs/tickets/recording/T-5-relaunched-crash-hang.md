@@ -1,14 +1,16 @@
 ---
-severity: investigate
 category: bug
 size:
-triage: needs-info
+triage: needs-human
+priority:
 origin: agent
 filed: 2026-09-10
 from: "[[2026-09-10-full-review]]"
 blocked_by: []
 ---
 # T-5: a crash in a relaunched recording process can hang instead of dying
+
+**Severity** (before the migration): investigate.
 
 Seen once, unconfirmed. Ironically harder to reproduce now that `FIELD-4` — the crash that
 produced it — is fixed.
@@ -43,3 +45,7 @@ process started within 2 s and handled its first job at the reopen. The other tw
 `am crash` throws on the main thread from outside, not from inside the app the way `FIELD-4` did,
 so this rules out a relaunched process that cannot die, not a crash of the app's own that hangs.
 The error handler set in bootstrap would give such a crash a trace, in a headless runtime too.
+
+## Waiting on
+
+A second occurrence from the field: the debug-log export and the `adb` exit-info/dropbox evidence of that run, and whether the hang was in the relaunched recording process or in the UI process (see Triage Notes).

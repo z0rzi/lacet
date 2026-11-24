@@ -1,14 +1,16 @@
 ---
-severity: should-fix
 category: bug
 size: S
-triage:
+triage: needs-triage
+priority:
 origin: agent
 filed: 2026-11-15
 from: "device check of the app-log capture, 2026-11-15"
 blocked_by: []
 ---
 # T-112: the reader goes stale after an app install or a USB replug, and the toolkit never restarts it
+
+**Severity** (before the migration): should-fix.
 
 Seen twice in the app-log capture's device check of 2026-11-15: once right after `adb install -r`
 of a new build (21:13), once right after the phone's cable was pulled and plugged back (21:31).

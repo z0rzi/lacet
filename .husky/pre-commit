@@ -1,0 +1,7 @@
+# Tracker standard: refuse the commit while the Worklist does not conform.
+tickets="$HOME/.claude/skills/setup-ticket-tracker/tickets"
+if [ -x "$tickets" ]; then
+  "$tickets" check || exit 1
+else
+  echo "pre-commit: $tickets not found, Worklist not checked" >&2
+fi

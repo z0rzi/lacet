@@ -1,8 +1,8 @@
 ---
-severity: minor
 category: refactor
 size: S
-triage: ready-for-agent
+triage: ready-to-implement
+priority:
 origin: agent
 filed: 2026-11-14
 from: "DUP-5 in [[2026-11-14-full-review]]"
@@ -10,12 +10,14 @@ blocked_by: []
 ---
 # T-106: `RouteOverlay` repeats its casing, line and arrows block for each source
 
+**Severity** (before the migration): minor.
+
 `src/map/providers/mapbox/adapter.tsx:238-276`: the slope source and the plain source each declare
 a casing `LineLayer`, a line `LineLayer` and the arrows layer. The blocks differ only in their ids
 (`${tier}-slope-casing` / `${tier}-line-casing`, …) and `lineColor`, and each is under the
 duplication gate's 8-line window.
 
-## Agent Brief
+## Brief
 
 **Category:** refactor
 **Summary:** One `routeLineLayers(idPrefix, lineColor)` helper inside the adapter, used by both

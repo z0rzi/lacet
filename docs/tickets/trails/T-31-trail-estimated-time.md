@@ -1,11 +1,10 @@
 ---
-severity:
 category: idea
 size:
-triage:
+triage: needs-human
+priority: later
 origin: owner
 filed: 2026-10-26
-from:
 blocked_by: []
 ---
 # T-31: estimated time on trails
@@ -15,3 +14,7 @@ the personal factor of the owner's past hikes (the estimator the hiking-ux ahead
 
 Owner idea (2026-11-09): tell the walker during a hike whether they are faster or slower than usual,
 by comparing the hike's personal factor with the one from their past hikes.
+
+## Waiting on
+
+The owner's decision to do it: a parked idea.

@@ -1,8 +1,8 @@
 ---
-severity:
 category: idea
 size:
-triage:
+triage: needs-human
+priority: later
 origin: owner
 filed: 2026-11-11
 from: "[[2026-11-11-overview-on-map-design]]"
@@ -21,3 +21,7 @@ the card.
 
 If built, it lifts three rules: the toast of D114, the question asked before switching trail from
 the list (hiking-ux §4.7), and the refusal to open an activity while recording.
+
+## Waiting on
+
+The owner's decision to do it: a parked idea.

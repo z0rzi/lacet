@@ -42,7 +42,7 @@ seam, import-rule, export-rule, module-entry and unused-export gates model the a
 the unused-export gate would also misread `tools/device-check/cli.ts`, an entry point nothing imports.
 
 `headlessEntry.ts` holds the bundle entry, which Android also runs for a background location
-delivery with no route rendered (`docs/design/specs/2026-11-14-recording-survives-process-death-design.md`
+delivery with no route rendered (`docs/specs-archives/2026-11-14-recording-survives-process-death-design.md`
 §1). It reads the root `index.ts`, outside the scan roots, and `package.json`'s `main` beside the
 app's source: `main` is `index.ts`, which imports `src/bootstrap` then `expo-router/entry` and
 nothing else; bootstrap imports `src/recording/locationTask` last; nothing under `app/` imports it;

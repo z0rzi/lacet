@@ -1,14 +1,16 @@
 ---
-severity: should-fix
 category: bug
 size: S
-triage: ready-for-agent
+triage: ready-to-implement
+priority:
 origin: agent
 filed: 2026-11-09
 from: "device check of T-74, 2026-11-09"
 blocked_by: []
 ---
 # T-84: a relaunch mid-recording does not bring back the last camera
+
+**Severity** (before the migration): should-fix.
 
 Observed, not investigated, in the device check of T-74 (2026-11-09, release build of
 `hiking-ux-field` at e6b06c4): the app was killed from Recents mid-recording, the camera free after
@@ -82,7 +84,7 @@ the check session") fit the same cause if those relaunches also found a live pro
   this cause; if it comes back, the `fit requested` entries name what asked for it, and it is filed
   as a new ticket.
 
-## Agent Brief
+## Brief
 
 **Category:** bug
 **Summary:** a relaunch onto a live JS runtime opens the map on the first launch's camera, because

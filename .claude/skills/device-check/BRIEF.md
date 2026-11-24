@@ -10,8 +10,8 @@ brief: the plan says what to check and how to reach it; what is allowed stays th
 
 ## The check plan
 
-For a plan, the claims come from its final check (`docs/agents/issue-tracker.md`, Plan work
-items): its `Device:` lines, put in run order, with its waits and feel items.
+For a Work folder, the claims come from its final-check Task (`docs/agents/ticket-tracker.md`,
+Project extras): its `Device:` lines, put in run order, with its waits and feel items.
 
 - **Build.** The commit the build must hold, for `devcheck build-has --commit` (`HEAD` when the
   change is uncommitted in the checkout the agent runs from).
@@ -36,7 +36,7 @@ items): its `Device:` lines, put in run order, with its waits and feel items.
   - the waits the claim sets itself (a walk at `walk` pace, an app timer, a stretch dead or in the
     background), with their length;
   - the part that is feel, marked `owner to verify`.
-- **Owed claims**: the entries of `docs/tickets/device-checks.md` the same build reaches, each
+- **Owed claims**: the entries of `docs/device-checks.md` the same build reaches, each
   written as a claim like the others and placed in the run order.
 - **Waits**: every claim's waits, owed claims' among them, and their total. Read the total before
   dispatching: it is time the run spends on the clock whatever the phone does, so a wait a
@@ -53,4 +53,4 @@ claims left `blocked`.
 The plan is a starting script: the agent runs it, trusts the screen in front of it over the plan,
 and reports where it departed from it. Done when every claim has its reason, an expected
 observation copied from the source, its stage, and steps by its cheapest evidence, the waits
-carry their total, and `docs/tickets/device-checks.md` has been read for owed claims.
+carry their total, and `docs/device-checks.md` has been read for owed claims.

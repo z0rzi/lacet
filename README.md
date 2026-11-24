@@ -61,9 +61,11 @@ entry with a rationale. Lint rules are heuristics and may instead be answered by
 | `src/log/` | The in-app debug log — the first place to look for a bug reported from the field |
 | `src/architecture/` | The gates above, and `seams.ts`, which declares the boundaries |
 | `docs/architecture/` | Why the seams, the lint policy, and the debug log are the way they are |
-| `docs/design/` | Every feature's spec and plan; features go brainstorm → spec → plan, not straight to code. Since 2026-11 a plan is a folder: `plan.md` plus one file per work item, deleted as it lands |
+| `docs/work/` | Unfinished work, one Work folder each: its spec, plan and Tasks; features go brainstorm → spec → plan, not straight to code |
+| `docs/specs-archives/` | The specs of finished work |
 | `docs/reviews/` | Whole-codebase reviews, dated snapshots; the 2026-09-10 one stays authoritative for its findings |
-| `docs/tickets/` | The worklist: one file per open ticket, in a folder per product area; `tickets.base` is the Obsidian view |
+| `docs/tickets/` | The Tickets, one file each, in a folder per Area; `docs/agents/ticket-tracker.md` gives the format |
+| `docs/device-checks.md` | Device claims no device has confirmed yet |
 
 ## Database changes
 
@@ -78,7 +80,7 @@ safe against an existing install. A recording's background deliveries run the ne
 in a runtime with no screen: after an update under a live recording, the recording handler writes
 points and sessions against the old schema until the app is opened. A query the old schema cannot
 answer throws and those fixes are lost, as [the
-spec](docs/design/specs/2026-11-14-recording-survives-process-death-design.md) accepts. A migration
+spec](docs/specs-archives/2026-11-14-recording-survives-process-death-design.md) accepts. A migration
 that transforms existing rows (rather than adding or dropping a table or a column) must therefore be
 correct on rows the new code wrote before it ran, or leave the recording tables alone.
 

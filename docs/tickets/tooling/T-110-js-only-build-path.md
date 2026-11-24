@@ -1,14 +1,16 @@
 ---
-severity: minor
 category: enhancement
 size: M
-triage:
+triage: needs-triage
+priority:
 origin: agent
 filed: 2026-11-15
 from: "[[2026-11-15-device-check-speed-rerun]]"
 blocked_by: []
 ---
 # T-110: a JS-only change still waits on a release build before its device check
+
+**Severity** (before the migration): minor.
 
 The release build was the largest single cost of a device check: about 20 of the re-run's 58.5 min
 in [[2026-11-15-device-check-speed-rerun]], and as much in the original it was set against. Timed

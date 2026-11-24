@@ -42,8 +42,8 @@ uphold the original design, do not let it erode one expedient change at a time.
   rendering, gestures, and camera behaviour are verified on-device, not unit-tested. An agent
   verifies on the device what its evidence shows, through the `device-check` skill; feel
   (gestures, animation, field GPS) is the user's step and is never claimed on their behalf. A
-  plan's device verification is its final check, run once, at its end; no other item does device
-  work (`docs/agents/issue-tracker.md`, Plan work items).
+  Work folder's device verification is its final-check Task, run once, at its end; no other Task
+  does device work (`docs/agents/ticket-tracker.md`, Project extras).
 - **Persist the minimum.** Only state that must survive a restart is persisted (Zustand
   `partialize`); session/UI state stays in-memory.
 - **Hold the type and quality line.** No new `any`/`as any`/`@ts-ignore`/`eslint-disable`
@@ -67,7 +67,7 @@ uphold the original design, do not let it erode one expedient change at a time.
   redundant. Prove a fix with a test that fails before it and passes after. Fixing a hot path
   or extracting a helper is not a licence to stop reading the surrounding code, and never
   codify accidental drift into a shared API.
-- **Features go through brainstorm → spec → plan** (`docs/design/`), not
+- **Features go through brainstorm → spec → plan** (a Work folder, `docs/work/<slug>/`), not
   straight-to-code. Small changes still get a design thought through before implementation.
   Every spec carries an **`## Existing shape`** section: the closest existing feature of the
   same shape (or "none"), what will be reused from it, and what is extracted to be shared.
@@ -93,24 +93,21 @@ or longitude. See `docs/architecture/debug-log.md`.
 
 # Agent skills
 
-## Issue tracker
+## Ticket tracker
 
-In-repo markdown: the worklist is one file per ticket in `docs/tickets/<area>/` (the
-`scan-tickets` skill checks them all before one is filed or worked), with specs and plans under
-`docs/design/`. A plan's work items live in the plan's own folder, not in the worklist. GitHub Issues is reserved for
-reports from **outside** the development process and holds nothing today. The split is by
-**source**, not by user impact: a user-visible bug found by the owner or an agent is still an
-internal finding and goes in the worklist. Never run `gh issue create` for internal work. See `docs/agents/issue-tracker.md`.
+In-repo markdown, to the Tracker standard: Tickets in `docs/tickets/<area>/`, unfinished work in
+`docs/work/<slug>/`, finished specs in `docs/specs-archives/`. The project part,
+`docs/agents/ticket-tracker.md`, names the standard and holds this project's extras; read both
+before touching the Worklist. GitHub Issues is reserved for reports from **outside** the
+development process and holds nothing today. The split is by **source**, not by user impact: a
+user-visible bug found by the owner or an agent is still an internal finding and goes in the
+Worklist. Never run `gh issue create` for internal work.
 
 ## Scratch space
 
 Throwaway agent output (brainstorm drafts, notes, device-check jottings) goes in `.scratch/`,
 which is gitignored. It is never a tracker: nothing there is open work until it lands in the
-worklist or `docs/design/`.
-
-## Triage labels
-
-The five canonical roles, each label string equal to its name. See `docs/agents/triage-labels.md`.
+Worklist.
 
 ## Domain docs
 
