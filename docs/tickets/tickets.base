@@ -4,7 +4,7 @@ filters:
     - file.ext == "md"
 formulas:
   area: file.folder.split("/").reverse()[0]
-  rank: if(severity == "should-fix", 1, if(severity == "minor", 2, if(severity == "investigate", 3, 4)))
+  rank: if(priority == "now", 1, if(priority == "next", 2, if(priority == "later", 3, 4)))
 properties:
   file.name:
     displayName: Ticket
@@ -12,12 +12,12 @@ properties:
     displayName: Area
   category:
     displayName: Category
-  severity:
-    displayName: Severity
   size:
     displayName: Size
   triage:
-    displayName: Triage
+    displayName: Label
+  priority:
+    displayName: Priority
   origin:
     displayName: Origin
   filed:
@@ -29,30 +29,34 @@ properties:
 views:
   - type: table
     name: By area
+    filters:
+      and:
+        - triage != "rejected"
     groupBy:
       property: formula.area
       direction: ASC
     order:
       - file.name
       - category
-      - severity
+      - priority
       - size
       - triage
       - filed
       - from
       - blocked_by
     sort:
+      - property: formula.rank
+        direction: ASC
       - property: filed
         direction: DESC
-      - property: file.name
-        direction: ASC
     columnSize:
-      note.severity: 116
+      note.priority: 80
       note.size: 63
   - type: table
-    name: By severity
+    name: By label
     filters:
       and:
+        - triage != "rejected"
         - category != "idea"
     groupBy:
       property: triage
@@ -60,7 +64,7 @@ views:
     order:
       - file.name
       - formula.area
-      - severity
+      - priority
       - category
       - size
       - filed
@@ -71,20 +75,38 @@ views:
       - property: filed
         direction: DESC
     columnSize:
-      note.severity: 116
+      note.priority: 80
       note.size: 63
   - type: table
-    name: Ready for agent
+    name: Ready to implement
     filters:
       and:
-        - category != "idea"
-        - triage == "ready-for-agent"
+        - triage == "ready-to-implement"
         - blocked_by.isEmpty()
     order:
       - file.name
       - formula.area
       - category
-      - severity
+      - priority
+      - size
+      - filed
+      - from
+    sort:
+      - property: formula.rank
+        direction: ASC
+      - property: filed
+        direction: DESC
+  - type: table
+    name: Waiting on you
+    filters:
+      and:
+        - triage == "needs-human"
+        - category != "idea"
+    order:
+      - file.name
+      - formula.area
+      - category
+      - priority
       - size
       - filed
       - from
@@ -98,12 +120,14 @@ views:
     filters:
       and:
         - category == "idea"
+        - triage != "rejected"
     groupBy:
       property: formula.area
       direction: ASC
     order:
       - file.name
       - origin
+      - priority
       - filed
       - from
     sort:
@@ -113,6 +137,9 @@ views:
         direction: ASC
   - type: table
     name: By from
+    filters:
+      and:
+        - triage != "rejected"
     groupBy:
       property: from
       direction: ASC
@@ -120,7 +147,7 @@ views:
       - file.name
       - formula.area
       - category
-      - severity
+      - priority
       - origin
       - filed
     sort:
@@ -128,3 +155,19 @@ views:
         direction: DESC
       - property: file.name
         direction: ASC
+  - type: table
+    name: Rejected
+    filters:
+      and:
+        - triage == "rejected"
+    groupBy:
+      property: formula.area
+      direction: ASC
+    order:
+      - file.name
+      - category
+      - origin
+      - filed
+    sort:
+      - property: filed
+        direction: DESC
