@@ -1,7 +1,7 @@
 ---
 category: bug
 size:
-triage: needs-investigation
+triage: rejected
 priority: now
 origin: owner
 filed: 2026-11-25
@@ -60,3 +60,7 @@ was turned back off afterwards.
 Ruled out: the overview columns at insert, the store reload after `addTrail`, the lines file (it
 held 16 trails), the left-out key after deselection. Not known: when or how the Trails layer was
 turned off; toggle changes are not logged.
+
+## Rejected
+
+Works as intended: the Trails layer was off, so linked activities stood in for their trails and a new trail with none showed nothing; rejected on the owner's word, 2026-11-25.
