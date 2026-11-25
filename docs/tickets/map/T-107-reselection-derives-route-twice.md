@@ -68,7 +68,7 @@ derived {"kind":"activity","points":7,"ms":0.1}`, `map mode`, `route loaded
 - [ ] Reselecting after the entity was edited (version bumped) derives the new route
 - [ ] A first selection, nothing held, still derives once
 - [ ] `npm run verify` green
-- [ ] **User:** on device, clear and reselect an activity; Settings → Debug log holds one `route derived` for it
+- [ ] Device: clear and reselect an activity; Settings → Debug log holds one `route derived` for it
 
 **Out of scope:**
 - T-4's deferred derivation

@@ -66,7 +66,8 @@ The same 10.3.5 branch disables the puck's bearing on every position-follow appl
 - [ ] `@rnmapbox/maps` at 10.3.7 or later, lockfile updated, `/deps-check` clean
 - [ ] `docs/architecture/mapbox-gotchas.md` and the stale comments (the `mapStore` claim that the follow viewport snaps north) describe the new behaviour
 - [ ] `npm run verify` green
-- [ ] **User:** on device, while following in both modes: 3D toggle and tilt drag keep follow; North from compass follow ends north-up and still following; the puck's arrow keeps turning (T-89)
+- [ ] Device: while following in both modes, the 3D toggle keeps follow (`state`) and changes the pitch; North from compass follow ends north-up and still following
+- [ ] **User:** the tilt drag while following feels smooth, and in the field the puck's arrow keeps turning (T-89)
 
 **Out of scope:**
 - Turning follow off for fits

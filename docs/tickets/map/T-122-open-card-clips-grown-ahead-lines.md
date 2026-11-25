@@ -70,7 +70,7 @@ another cause, T-121 is unfolded and keeps its own fix.
 - [ ] A collapsed card behaves as today
 - [ ] D43's row in `docs/specs-archives/2026-11-06-hiking-ux-design.md` is revised, keeping the reason it was first ruled as what the fix must not bring back
 - [ ] `npm run verify` green
-- [ ] **User:** on device, open the recording card off the trail, walk onto it: both ahead lines stay clear of the nav row, and the pip says open
+- [ ] Device: open the recording card off the trail, walk onto it: both ahead lines stay clear of the nav row, and the pip says open
 
 **Out of scope:**
 - Scrolling the details clear of the nav row (the option the ruling set aside)

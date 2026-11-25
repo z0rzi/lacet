@@ -65,7 +65,7 @@ already granted.
 - [ ] With notifications granted, a recording start does not request them
 - [ ] With either missing, the request is made as today
 - [ ] `npm run verify` green
-- [ ] **User:** on device, with every permission granted, resume the app and start a recording: no `GrantPermissionsActivity` resumed (`dumpsys activity`), no flash
+- [ ] Device: with every permission granted, resume the app and start a recording: no `GrantPermissionsActivity` resumed (`dumpsys activity`), no flash
 
 **Out of scope:**
 - Background-location prompting at recording start

@@ -58,7 +58,7 @@ today.
 - [ ] A failure after that restart is reported, with no restart loop
 - [ ] A read while a toast is up no longer returns the `mSealed` error (unit test on how the answer is handled, or the session option set)
 - [ ] `npm run verify` green
-- [ ] **User:** after an `adb install -r`, the next `devcheck labels` answers without a manual force-stop
+- [ ] Device: after an `adb install -r`, the next `devcheck labels` answers without a manual force-stop
 
 **Out of scope:**
 - Reading a toast's text, which stays with `frames`

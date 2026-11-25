@@ -64,7 +64,7 @@ re-run is dropped from it.
 - [ ] `do` accepts `home` as a step
 - [ ] The skill's command table and `do` list name it
 - [ ] `npm run verify` green
-- [ ] **User:** on the phone, `devcheck home` from the map lands on the launcher
+- [ ] Device: `devcheck home` from the map lands on the launcher
 
 **Out of scope:**
 - The cold Opus and Sonnet re-run of the speed measurement
