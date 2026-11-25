@@ -1,7 +1,7 @@
 ---
 category: idea
 size:
-triage: needs-human
+triage: rejected
 priority: later
 origin: owner
 filed: 2026-10-26
@@ -11,6 +11,6 @@ blocked_by: []
 
 Owner idea. Close to `T-30` (default activity title); decide them together.
 
-## Waiting on
+## Rejected
 
-The owner's decision to do it: a parked idea.
+Duplicate of T-30 (owner, 2026-11-25): merged there, a default title taken from the followed trail when there is one.

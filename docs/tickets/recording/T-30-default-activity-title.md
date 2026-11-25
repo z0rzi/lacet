@@ -9,7 +9,8 @@ blocked_by: []
 ---
 # T-30: an activity has no default title
 
-Owner idea. Close to `T-12` (name an activity from its trail); decide them together.
+Owner idea: a saved activity gets a default title. Merged with T-12 (2026-11-25): when the
+recording followed a trail, the title comes from that trail's name.
 
 ## Waiting on
 
