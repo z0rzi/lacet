@@ -8,11 +8,12 @@ filed: 2026-11-25
 from: T-97
 blocked_by: [T-97]
 ---
-# T-125: the graph, the arrows and the ahead lines read a trail walked in reverse the way it is walking
+# T-125: asked before a trail is reversed, the graph, the arrows and the ahead lines then read it the way it is walked
 
 Split from T-97 (owner, 2026-11-24). T-97's matcher decides, per the owner's rulings of 2026-11-10,
 when a hike is walked against the trail on ground covered once ("the trail reversed", T-96's rule),
-and gives a reversed flag beside the puck's `s`. This Ticket is what reads that flag: the elevation
+and signals it; it never reverses the trail by itself (owner, 2026-11-25): **the walker is always
+asked first**. This Ticket is that question, and what reads the reversed flag once they confirm: the elevation
 graph, the direction arrows on the map, and the open card's ahead lines (`trailAhead`, which counts
 toward the trail's own end, `leftMeters: profile.totalDistance - at`).
 
@@ -23,6 +24,10 @@ what the same ahead lines count toward on a loop; a design here should leave it 
 
 ## Open decisions
 
+- Settled (owner, 2026-11-25): the trail is never reversed without the walker's yes.
+- How the walker is asked: a prompt on the recording card, a toast with an action, the recording notification when the screen is off, or several: *fine for grilling*
+- What "no" does: not asked again for this recording, or asked again after another flip distance: *fine for grilling*
+- What the puck and the ahead lines show while the question waits: *fine for grilling*
 - The elevation graph on a reversed trail: the profile mirrored so the walker moves left to right, or drawn as is with the puck running right to left: *fine for grilling*
 - The direction arrows on a reversed trail: flipped for this recording, or hidden: *fine for grilling*
 - The ahead lines: "Trail end" counts toward the drawn start, and the next climb is the next rise in the walker's direction: *fine for grilling*

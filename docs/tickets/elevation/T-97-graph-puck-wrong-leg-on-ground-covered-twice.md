@@ -79,6 +79,14 @@ it is believed:
   rule with the above. Where another pass runs the walker's way the puck takes it and the trail is
   not flipped; the trail flips only when none does.
 
+## What the owner ruled (2026-11-25)
+
+- **The trail never reverses by itself.** When the walker seems to be walking the trail backwards
+  (against it, on ground covered once, for the flip distance), the walker is asked before the trail
+  is reversed. Until they confirm, the trail keeps its drawn direction. This amends the last bullet
+  above: the matcher detects, the walker decides. Moving the puck to another pass on doubled ground
+  is not a reversal and stays automatic.
+
 ## Direction
 
 Of the fifteen proposals, three families survived their authors:
@@ -121,7 +129,7 @@ The owner's rulings point at scored hypotheses. It stays a pure fold, so `advanc
 **Current behaviour:** `stepAlongTrail` chooses among the passes within the radius by closeness to the previous `s` alone, and that `s` crosses an off-trail stretch unchanged; direction is read only inside one pass. On doubled ground a rejoin heading home lands on the outward pass and continuity keeps it for the rest of the hike (see "Reproduced": 200 where 1800 and 2800 are right).
 
 **Desired behaviour:** the rulings above (What the owner ruled), as a pure fold:
-- walking a flip distance (500 m working figure) against the pass the puck is on moves it to a pass that runs the walker's way, where one exists; with none, the trail is read as reversed (`length − s`) and the matcher says so with a reversed flag;
+- walking a flip distance (500 m working figure) against the pass the puck is on moves it to a pass that runs the walker's way, where one exists; with none, the matcher signals that the walker seems to walk the trail in reverse, and never reverses it by itself: the reversed reading (`length − s`, a reversed flag) applies only once the walker has confirmed (owner, 2026-11-25), which T-125 asks;
 - under the flip distance nothing moves (the dropped glove); a long walk back that was not a retreat may jump twice, as ruled;
 - laps over the same ground in the same direction stay on continuity with `s`.
 The "scored hypotheses" direction (one `{s, cost}` per candidate pass, a cost for walking against a pass, a jump cost equal to the flip distance, "the trail reversed" one more hypothesis) is where the owner's rulings point; the spec confirms it or names why not, sets the weights, and decides whether a recording that starts at the trail's end takes a shorter first flip distance.
@@ -135,10 +143,11 @@ The "scored hypotheses" direction (one `{s, cost}` per candidate pass, a cost fo
 - [ ] The three reproduced cases above are tests, red first: 1800, 2800 and 1600
 - [ ] The prototype scenarios listed above are reproduced as tests before they are believed, and pass where the rulings cover them
 - [ ] `out-and-back turned early` is reversed per the ruling; the four closed-loop scenarios under "For the spec" are tests and keep their current results
-- [ ] A recording walked against a trail on ground covered once sets the reversed flag after the flip distance; one walked with it never does
+- [ ] A recording walked against a trail on ground covered once raises the "walking in reverse" signal after the flip distance; one walked with it never does
+- [ ] Without the walker's confirmation the matcher never reads the trail reversed; once confirmed, it reads `length − s` and sets the reversed flag
 - [ ] The weights are checked by replaying real recorded activities against their trails, not only synthetic walks
 - [ ] `npm run verify` green
 
 **Out of scope:**
-- What the graph, the arrows and the ahead lines do with the reversed flag (T-125)
+- Asking the walker, and what the graph, the arrows and the ahead lines do with the reversed flag (T-125)
 - The distance left on a loop started away from its drawn start (T-98)
