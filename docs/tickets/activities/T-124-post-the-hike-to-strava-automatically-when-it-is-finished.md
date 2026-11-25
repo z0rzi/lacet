@@ -1,8 +1,8 @@
 ---
 category: enhancement
-size:
-triage: needs-triage
-priority:
+size: L
+triage: needs-grilling
+priority: later
 origin: owner
 filed: 2026-11-24
 blocked_by: [T-11]
@@ -41,3 +41,13 @@ Found by the scan on 2026-11-24:
   is listed as future work (`docs/specs-archives/2026-08-26-onfoot-rn-offline-connectivity-design.md:224`).
 - **Still open:** whether a rename or edit after the upload (T-15) reaches Strava, and whether
   a retry runs in the background, where the battery managers of T-111 kill it.
+
+## Open decisions
+
+- Settled (owner, 2026-11-24): T-11's GPX writer comes first, and the upload is GPX.
+- Settled (triage, 2026-11-25): the upload starts after the save, outside the controller's `exclusive` queue; the offline download's toggle, net gate, consent and Retry are the existing shape to reuse.
+- What the walker connects and controls in Settings: the Strava login (OAuth), where the token is kept, an on/off toggle, a disconnect: *worth more brainstorming*
+- Whether a rename or edit after the upload (T-15) reaches Strava, or the upload is once and final: *worth more brainstorming*
+- The retry: only while the app is open, or in the background where T-111's battery managers kill it; and whether it waits on the connectivity port's `subscribe`, still future work: *worth more brainstorming*
+- What a failed upload shows the walker, and where: *fine for grilling*
+- The Strava client's seam in `src/architecture/seams.ts`: *fine for grilling*
