@@ -1,8 +1,8 @@
 ---
 category: enhancement
-size:
-triage: needs-triage
-priority:
+size: L
+triage: needs-grilling
+priority: later
 origin: owner
 filed: 2026-11-15
 from: "owner, test-phone discussion, 2026-11-15"
@@ -38,12 +38,12 @@ A device check cannot show any of this while the phone is on a cable. Charging l
 most manufacturer killers ignore a charging app. Measuring needs an unplugged phone, the screen
 off, for an hour or more.
 
-Feature-sized: it goes brainstorm → spec → plan, now that T-95 has landed (2026-11-15) and a killed
-process keeps its track on this phone. What the spec has to settle:
+Feature-sized: it goes brainstorm → spec → plan, now that T-95 has landed (2026-11-15).
 
-- which manufacturers, in what order (by market share: Samsung, then Xiaomi);
-- how each is measured: a field walk, or an unplugged phone at home under a mock walk;
-- the response: ask for the battery-optimisation exemption (check Play's policy on
-  `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` before choosing it over the settings screen), a
-  per-manufacturer hint pointing at the right setting, or both, and where the walker sees it;
-- adding the manufacturer to the debug log's header, so a field gap can be read per brand.
+## Open decisions
+
+- Settled: the app is meant to record on any Android phone; T-95 (a killed process keeps its track) has landed on the owner's OnePlus.
+- Which manufacturers, in what order (by market share: Samsung, then Xiaomi), and on which phones, since the owner has one: *worth more brainstorming*
+- How each is measured: a field walk, or an unplugged phone at home under a mock walk, screen off for an hour or more: *worth more brainstorming*
+- The response: ask for the battery-optimisation exemption (Play's policy on `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` first), a per-manufacturer hint pointing at the right setting, or both, and where the walker sees it: *worth more brainstorming*
+- The manufacturer (`Platform.constants.Manufacturer`) in the debug log's header, so a field gap reads per brand: *fine for grilling*
