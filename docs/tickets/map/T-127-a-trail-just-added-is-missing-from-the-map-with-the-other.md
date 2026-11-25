@@ -35,3 +35,28 @@ new file, or the selection's left-out key (`lineFocus.ts`, fed by `loadedRoute` 
 Where the dig starts: the debug log right after an import and a deselection (an `overview file
 write failed` or `overview derivation failed` entry); then on the phone, whether the trail returns
 after a relaunch, which splits a data or store problem from a file or source refresh problem.
+
+## Investigation, 2026-11-25
+
+Reproduced on the owner's phone, build 9420f89 (code identical to master at 14b92a2): the trail
+imported at 15:38 from Telegram ("Open with", a `VIEW` intent), id 436, selected, then deselected.
+Selected, its route is drawn in full; deselected, nothing of it is left on the map.
+
+Cause: **the map's Trails layer was off**, as `overviewToggles: { trails: false, activities: true }`
+in the persisted map store (`onfoot-map`) shows. With trails hidden, an activity linked to a trail
+is drawn in its place (`shownClasses` in `lineFocus.ts`, D104), in the activity colour (pink,
+`#E91E63`). So the lines read as "the other trails" were the owner's activities on those trails; a
+trail with no activity yet has nothing to stand in for it, and its own line (purple, `#9C27B0`) and
+pin are hidden with the layer. A selection is drawn by the route overlay whatever the toggles, which
+is why the new trail showed until deselected.
+
+Evidence: the snapshot's trail 436 holds an overview geometry and a start, like the 15 others; the
+debug log shows `overview loaded {"trails":16,...}` right after the import, then `overview pins
+written {"pins":18}` throughout: the 18 activities, no trail pin. Turning Trails on in the layers
+sheet drew trail 436's purple line and its `6.2 km` pin
+(`.scratch/device-checks/2026-11-25/17-t127-trails-on.half.png`, not kept in the repo); the toggle
+was turned back off afterwards.
+
+Ruled out: the overview columns at insert, the store reload after `addTrail`, the lines file (it
+held 16 trails), the left-out key after deselection. Not known: when or how the Trails layer was
+turned off; toggle changes are not logged.
