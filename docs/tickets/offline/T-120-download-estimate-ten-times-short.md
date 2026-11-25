@@ -1,8 +1,8 @@
 ---
 category: bug
-size:
-triage: needs-triage
-priority:
+size: M
+triage: needs-investigation
+priority: next
 origin: agent
 filed: 2026-11-16
 from: "[[2026-11-15-check-hooks-design]]"
@@ -33,3 +33,43 @@ read `~13 MB` before the download and `✓ Downloaded · 49 MB` once done: 3.8 t
 10 for the 300 m trails. Across the three, the actual size is about the estimate plus 36 MB (4 →
 40, 13 → 49), which fits the guess above: the per-tile part about right, a fixed part the count
 leaves out. So "ten times" holds for short trails only.
+
+## Triage (2026-11-24), read from the source, not measured
+
+- **The estimate** is `tileCountForBounds(bounds, 10, 16)` times 25 KB (vector) or 90 KB (raster):
+  one source's tiles, no style JSON, sprites or glyphs, and no difference between styles (Default,
+  a 3D Standard style, is counted like Outdoors). It feeds the chooser rows,
+  `planOfflineChanges().toDownloadBytes` and `guardDownload`, so the disk refusal (estimate plus the
+  100 MB reserve) and the mobile-data prompt.
+- **The size shown after** is the region's `completedResourceSize` (Android sends no
+  `completedTileSize`), every resource the region references; Settings sums it per pack.
+- **The likely fixed part is the style pack.** rnmapbox 10.3.5's `startLoading` passes
+  `StylePackLoadOptions` (glyphs `IDEOGRAPHS_RASTERIZED_LOCALLY`) inside the tileset descriptor, so
+  each region downloads and counts the style JSON, the @2x sprite and the glyph PBFs of every font
+  stack the style uses, all Unicode ranges but CJK. Size-independent, which fits "estimate + 36 MB".
+  Zooms 10–12 are a handful of tiles whatever the length: near-fixed, too small to make 36 MB.
+- **The terrain DEM is not in any pack**: it is a runtime `RasterDemSource` in the adapter, outside
+  the style JSON. Touches T-25.
+- **Shared resources are likely counted per pack**: TileStore stores style resources once, while
+  each region's size counts all it references, so two trails on one style each read ~40 MB and
+  the Settings total over-reports disk use.
+- **Two data points only** (the two 300 m trails are one), so a fixed-plus-slope fit is exact by
+  construction: "the per-tile part about right" is not shown yet.
+- **A native estimate exists, unexposed**: Mapbox Common 24.23.1 (in the build) has
+  `TileStore.estimateTileRegion` (`transferSize`, `storageSize`, `errorMargin`); rnmapbox 10.3.5
+  does not wrap it. Using it means a native module in the Mapbox provider, an optional port member
+  (MapLibre has no equivalent) with the tile-count fallback, and a `seams.ts` entry.
+- The 100 MB reserve hides the shortfall for small packs; the mobile-data prompt is where it shows.
+
+The fix is a choice, made once the measurement is in: a measured overhead per style added to the
+tile estimate (S; drifts with Mapbox style updates, over-asks for a second pack on a style already
+held) or the native estimate behind the port (M–L). Also open for then: what the shown size means
+(bytes to transfer, the pack's storage, the disk delta), whether the Settings over-count is fixed
+here or filed apart, and whether the DEM goes into packs (T-25).
+
+**The next dig** (owner ruling 2026-11-24: measure first), on the phone with a release build: for
+one short and one long trail, per style (Outdoors, Default, Satellite), the size reported for the
+first pack on a style and for a second pack on the same style, and the app's data-folder size
+before and after each (`du` on the TileStore), so the style pack's share, the per-tile slope and
+the double count are each a number.
+
