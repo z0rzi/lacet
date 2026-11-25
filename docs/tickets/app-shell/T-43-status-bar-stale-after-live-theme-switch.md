@@ -1,7 +1,7 @@
 ---
 category: bug
 size: S
-triage: needs-investigation
+triage: ready-to-implement
 priority: next
 origin: agent
 filed: 2026-11-02
@@ -78,3 +78,61 @@ steps as above. If the compat path is the one that fails, the fix is between key
 (an upstream report or a `patches/` patch, recorded in `docs/architecture/native-patches.md`) and
 not letting it override `StatusBarManager`.
 
+## Cause, on the device (2026-11-25)
+
+Release build of master with a log line in `react-native-keyboard-controller` 1.21.9's
+`StatusBarManagerCompatModuleImpl.setStyle`, from a throwaway worktree (evidence
+`.scratch/device-checks/2026-11-25/t43-*`, not kept in the repo).
+
+- The launch's first `setStyle` arrives before `KeyboardProvider`'s `EdgeToEdgeReactViewGroup` is
+  active (`enabled=false`) and falls through to React Native's `StatusBarModule`:
+  `Window.setStatusBarStyle`, then `insetsController.setSystemBarsAppearance`. The window is then
+  `APPEARANCE_CONTROLLED`, its appearance fixed at that value (`appearance=24` on a light launch,
+  `0` on a dark one).
+- Every later call has `enabled=true` and goes through
+  `WindowInsetsControllerCompat(window, decorView).isAppearanceLightStatusBars`, with the same
+  cached controller, activity and `window.insetsController` each time: the cache is not stale. In
+  androidx core 1.18.0 (the resolved version), `setAppearanceLight` with a window sets or clears only
+  the legacy `SYSTEM_UI_FLAG_LIGHT_STATUS_BAR` (`vsysui` moved 272 ↔ 8464 at each write) and never
+  calls `setSystemBarsAppearance`; Android 13 ignores the legacy flag on an `APPEARANCE_CONTROLLED`
+  window, so `apr=` in `dumpsys window` keeps the launch value.
+- keyboard-controller 1.24.0, the latest, has the same `setStyle` and `getController`: an upgrade
+  does not fix it.
+
+Owner, 2026-11-25: patch `setStyle` to always hand the call to React Native's own module, and draft
+an upstream report.
+
+## Brief
+
+**Summary:** the status bar's icons follow every style React Native's `StatusBar` asks for, not
+only the one asked at launch.
+
+**Current behaviour:** after the first `setStyle` of a launch, every later style (a live
+dark/light switch, the Map's bar over Satellite or Outdoors, a pushed screen's `style="auto"`)
+goes through keyboard-controller's compat writer, which changes only the legacy flag Android 13
+ignores; the icons keep the launch colour until a cold start.
+
+**Desired behaviour:** keyboard-controller's `StatusBarManagerCompatModuleImpl.setStyle` always
+hands the call to React Native's own status-bar module, whatever its edge-to-edge state, through a
+`patch-package` patch pinned to 1.21.9. The patch's entry in `docs/architecture/native-patches.md`
+says what breaks when it is dropped and what to re-test on an upgrade. An upstream report to
+`react-native-keyboard-controller` is drafted from the cause above and shown to the owner, who
+decides whether to post it; the agent does not post it.
+
+**Key interfaces:**
+- `StatusBarManagerCompatModuleImpl.setStyle` (keyboard-controller, Android): delegates to React
+  Native's `StatusBarModule` style call
+- The patch pins gate (`patchPins`): knows the new patch
+
+**Acceptance criteria:**
+- [ ] `patches/react-native-keyboard-controller+1.21.9.patch` exists and `postinstall` applies it
+- [ ] The release build compiles the patched source (the APK holds the change, not a prebuilt artifact)
+- [ ] `docs/architecture/native-patches.md` has the patch's entry: what it changes, what breaks without it, what to re-test
+- [ ] The upstream report is drafted and shown to the owner, not posted
+- [ ] Device: after a light launch, `cmd uimode night yes` turns the icons light (`apr=` in `dumpsys window` loses `LIGHT_STATUS_BARS`) on Trails and Settings
+- [ ] Device: on the map, Satellite gives light icons and Outdoors dark ones, both ways
+- [ ] Device: a cold start in dark then the Outdoors map gives dark icons
+
+**Out of scope:**
+- Stopping keyboard-controller from replacing `StatusBarManager`
+- The keyboard behaviour itself
