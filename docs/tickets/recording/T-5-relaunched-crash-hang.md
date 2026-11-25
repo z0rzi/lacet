@@ -1,8 +1,8 @@
 ---
 category: bug
 size:
-triage: needs-human
-priority:
+triage: rejected
+priority: later
 origin: agent
 filed: 2026-09-10
 from: "[[2026-09-10-full-review]]"
@@ -46,6 +46,6 @@ process started within 2 s and handled its first job at the reopen. The other tw
 so this rules out a relaunched process that cannot die, not a crash of the app's own that hangs.
 The error handler set in bootstrap would give such a crash a trace, in a headless runtime too.
 
-## Waiting on
+## Rejected
 
-A second occurrence from the field: the debug-log export and the `adb` exit-info/dropbox evidence of that run, and whether the hang was in the relaunched recording process or in the UI process (see Triage Notes).
+Not reproduced (owner, 2026-11-24): its trigger FIELD-4 is fixed, and six forced crashes of the 2026-11-15 check, four on a relaunched process, all died at once; a new occurrence is filed fresh with its debug log.
