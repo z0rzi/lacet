@@ -1,8 +1,8 @@
 ---
 category: enhancement
-size: M
-triage: needs-triage
-priority:
+size: S
+triage: ready-to-implement
+priority: later
 origin: owner
 filed: 2026-11-15
 from: "[[2026-11-15-device-check-speed-rerun]]"
@@ -38,3 +38,33 @@ native fingerprint of the installed build. The leaving-the-app half stays here. 
 the same check is run once more by a cold Opus and a cold Sonnet, with the waits the claims require
 counted the same way, for the speed-up figure the first measurement could not give and the model
 decision of the speed spec's item 07.
+
+## Triage (2026-11-24)
+
+The build-identity half is done: check-hooks (`5b4c865`) gave `state` the installed build's commit,
+uncommitted changes and native fingerprint, and `build-has --commit` reads it. The toolkit still has
+no command that leaves On Foot. The owner kept this Ticket to that alone; the cold Opus and Sonnet
+re-run is dropped from it.
+
+## Brief
+
+**Summary:** The device-check toolkit has a guarded way home, so a check never sends a raw Home key.
+
+**Current behaviour:** `back`, `type` and `scroll` run behind the foreground guard, but nothing leaves On Foot; the skill allows raw `input` only for the app switcher and waking the screen, and an agent left the app with the raw Home key three times in the 2026-11-15 trial.
+
+**Desired behaviour:** a `devcheck home` command that refuses, like the other screen commands, when another app is in front; otherwise sends Home and waits for On Foot to leave the foreground, then reports what is in front. It is a `do` step like `back`. The device-check skill lists it, and its rule on raw input stays as it is.
+
+**Key interfaces:**
+- `commandLine.ts` / `cli.ts` (`tools/device-check/`): the new command and its `do` step
+- `.claude/skills/device-check/SKILL.md`: the command table and the `do` list
+
+**Acceptance criteria:**
+- [ ] Test-first: `home` with another app in front is refused without sending a key
+- [ ] `home` with On Foot in front sends Home, then reports the app now in front
+- [ ] `do` accepts `home` as a step
+- [ ] The skill's command table and `do` list name it
+- [ ] `npm run verify` green
+- [ ] **User:** on the phone, `devcheck home` from the map lands on the launcher
+
+**Out of scope:**
+- The cold Opus and Sonnet re-run of the speed measurement
