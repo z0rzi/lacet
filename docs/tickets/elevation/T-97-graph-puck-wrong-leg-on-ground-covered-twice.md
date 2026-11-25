@@ -1,8 +1,8 @@
 ---
 category: bug
-size: L
-triage: needs-triage
-priority:
+size: M
+triage: ready-to-implement
+priority: next
 origin: owner
 filed: 2026-11-10
 from: "[[2026-11-06-hiking-ux-design]]"
@@ -18,8 +18,9 @@ land on the wrong pass and stay there for the rest of the hike. The open card's 
 wrong with it. This is the limit the T-23 design recorded as "deliberate shortcut skipping ahead,
 rare, self-corrects"; on doubled ground it does not self-correct.
 
-Feature-sized: it goes brainstorm → spec → plan, and the spec absorbs
-T-96, which the owner ruled to be the same rule (below).
+Split on 2026-11-24 (owner): this Ticket is the matcher, which carries T-96's rule (folded in,
+below) as one more hypothesis and gives a reversed flag beside `s`. What reads that flag (the graph,
+the arrows, the ahead lines) is T-125.
 
 ## Reproduced
 
@@ -112,3 +113,32 @@ The owner's rulings point at scored hypotheses. It stays a pure fold, so `advanc
 - Whether a recording that starts at the trail's end takes a shorter flip distance, at the price of
   a second threshold: a hike walked wholly in reverse otherwise reads the wrong way for its first
   flip distance.
+
+## Brief
+
+**Summary:** The graph puck picks the pass the walker is actually on, by direction as well as position, on ground the trail covers twice, and detects a trail walked in reverse, per the owner's rulings of 2026-11-10.
+
+**Current behaviour:** `stepAlongTrail` chooses among the passes within the radius by closeness to the previous `s` alone, and that `s` crosses an off-trail stretch unchanged; direction is read only inside one pass. On doubled ground a rejoin heading home lands on the outward pass and continuity keeps it for the rest of the hike (see "Reproduced": 200 where 1800 and 2800 are right).
+
+**Desired behaviour:** the rulings above (What the owner ruled), as a pure fold:
+- walking a flip distance (500 m working figure) against the pass the puck is on moves it to a pass that runs the walker's way, where one exists; with none, the trail is read as reversed (`length − s`) and the matcher says so with a reversed flag;
+- under the flip distance nothing moves (the dropped glove); a long walk back that was not a retreat may jump twice, as ruled;
+- laps over the same ground in the same direction stay on continuity with `s`.
+The "scored hypotheses" direction (one `{s, cost}` per candidate pass, a cost for walking against a pass, a jump cost equal to the flip distance, "the trail reversed" one more hypothesis) is where the owner's rulings point; the spec confirms it or names why not, sets the weights, and decides whether a recording that starts at the trail's end takes a shorter first flip distance.
+
+**Key interfaces:**
+- `stepAlongTrail` / `advanceReplay` (`src/elevation/trailProgress.ts`): still a pure fold; `replay equals step-by-step` holds; the result gains the reversed flag
+- `useGraphPuck`: unchanged for the puck itself
+
+**Acceptance criteria:**
+- [ ] Goes through `/to-spec`: the spec carries `## Existing shape` and `## Failure modes` (noisy fixes, a silent gap at a turnaround, a pause near a fold)
+- [ ] The three reproduced cases above are tests, red first: 1800, 2800 and 1600
+- [ ] The prototype scenarios listed above are reproduced as tests before they are believed, and pass where the rulings cover them
+- [ ] `out-and-back turned early` is reversed per the ruling; the four closed-loop scenarios under "For the spec" are tests and keep their current results
+- [ ] A recording walked against a trail on ground covered once sets the reversed flag after the flip distance; one walked with it never does
+- [ ] The weights are checked by replaying real recorded activities against their trails, not only synthetic walks
+- [ ] `npm run verify` green
+
+**Out of scope:**
+- What the graph, the arrows and the ahead lines do with the reversed flag (T-125)
+- The distance left on a loop started away from its drawn start (T-98)
