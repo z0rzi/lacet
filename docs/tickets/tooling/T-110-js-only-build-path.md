@@ -1,8 +1,8 @@
 ---
-category: enhancement
+category: idea
 size: M
-triage: needs-triage
-priority:
+triage: needs-human
+priority: later
 origin: agent
 filed: 2026-11-15
 from: "[[2026-11-15-device-check-speed-rerun]]"
@@ -52,4 +52,8 @@ from (pulled from the phone, or kept on the host from the last full build), how 
 refuses the JS-only path on a fingerprint mismatch rather than installing a bundle against the
 wrong native code, and how the report names a build made that way.
 
-Feature-sized: goes brainstorm → spec → plan, this ticket then points at the spec.
+Parked by the owner on 2026-11-24: the architecture narrowing (`dce597f`) took most of the gain.
+
+## Waiting on
+
+The owner's decision to do it: a parked idea. Worth reopening if device checks keep landing in fresh worktrees, where the prebuild and native build are the cost left.
