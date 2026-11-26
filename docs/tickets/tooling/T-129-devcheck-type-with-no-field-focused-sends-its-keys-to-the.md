@@ -5,7 +5,7 @@ triage: ready-to-implement
 priority: next
 origin: agent
 filed: 2026-11-26
-blocked_by: []
+blocked_by: [T-112]
 ---
 # T-129: `devcheck type` with no field focused sends its keys to the app, and a space started a recording
 
