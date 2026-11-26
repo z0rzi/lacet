@@ -118,8 +118,11 @@ prefix (`IDEA-18` is `T-18`).
   summary with the badge on one line; the graph puck's centre on the line near the first metre, at
   the lowest and highest points and at the last metre, whole, reaching into the card's margin; then
   in dark scheme the recording card (Along row, summary row, ahead lines, no grid) and both lists.
-  Owed: the description divider and the next-climb and climbing lines in dark; the scrub cursor
-  passing under the puck. Seen in passing and filed as
+  On 2026-11-26, release build of `40cd38c`, in dark scheme along `DEVCHECK owed dark climb` (a
+  flat, a 10 % climb, a flat) with a description set through the trail form: "Next climb in 3 min
+  (180 m) · 49 m to climb", then "Climbing · 6 min to the top (34 m up)", the hairline divider under
+  the ahead lines and the description under it in the secondary text. Owed, the owner's: the scrub
+  cursor passing under the puck (the toolkit has no drag). Seen in passing and filed as
   [[T-122-open-card-clips-grown-ahead-lines]]: a card opened while "Not on the trail" hides the
   climb line under the nav row once the two ahead lines arrive.
 - **draped-route-overlay/01, the in-tier layer order** (T-78, D83, D102)
@@ -246,7 +249,11 @@ prefix (`IDEA-18` is `T-18`).
   badge with the date beside it, and its five tiles; the save-activity form's three tiles; the
   Activities list's ⋮ menu opening and deleting. On 2026-11-17, in both schemes, a trail name over
   three lines wrapped beside its ⋮ with the `Hard` badge under it, the pill keeping it on one line.
-  Owed: the download progress in dark; `⚠ Failed`, which needs a failed download.
+  On 2026-11-26, release build of `40cd38c`, in dark scheme: `⬇ 0%` to `93%` beside the name, the
+  progress bar and `Downloading Outdoors · N%` in the badge's place, then `✓ Offline`. Unobserved:
+  `⚠ Failed`. A network drop does not reach it: airplane mode on at 4 % left the card at
+  "Downloading Default, Satellite · 4%" for 4.5 minutes, with nothing logged, and Mapbox resumed
+  once the network was back (T-130). It needs a download that Mapbox itself fails.
 - **The app-log capture** ([[2026-11-15-app-log-capture-design]]) was checked on the device on
   2026-11-15: a recorder started 1.5 min after a launch holds it; a kill and relaunch 2 min later
   shows both processes; an unplug and replug leaves one gap marker, no line twice, entries after
