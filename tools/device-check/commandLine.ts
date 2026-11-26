@@ -352,7 +352,10 @@ const COMMANDS = {
   }),
   type: entry({
     usage: 'type <text>',
-    help: ['type the text into the focused field (printable ASCII; spaces as they are)'],
+    help: [
+      'type the text into the focused text field (printable ASCII; spaces as they are);',
+      'refused, with no key sent, unless a text field has the focus',
+    ],
     parse: (args: string[]) => {
       const [text] = exactly(args, 1, "type '<text>'")
       usage(() => typingScript(text))

@@ -1,4 +1,19 @@
-import { typingScript } from '../typing'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { refuseWithoutField, typingScript } from '../typing'
+import { parseUiDump } from '../uiDump'
+
+const fixture = (name: string) => readFileSync(join(__dirname, '..', 'fixtures', name), 'utf8')
+
+// No fixture was taken with a node focused, so the focus is written onto the first node whose tag
+// holds the marker.
+function focusedOn(name: string, marker: string) {
+  const xml = fixture(name)
+  const at = xml.indexOf(marker)
+  if (at === -1) throw new Error(`${marker} is not in ${name}`)
+  const tag = xml.indexOf('focused="false"', xml.lastIndexOf('<', at))
+  return parseUiDump(`${xml.slice(0, tag)}focused="true"${xml.slice(tag + 'focused="false"'.length)}`)
+}
 
 describe('typingScript', () => {
   it('types a text with spaces as one argument, the spaces kept', () => {
@@ -30,5 +45,26 @@ describe('typingScript', () => {
 
   it('refuses an empty text', () => {
     expect(() => typingScript('')).toThrow('nothing to type')
+  })
+})
+
+describe('refuseWithoutField', () => {
+  it('refuses when nothing has focus', () => {
+    expect(() => refuseWithoutField(parseUiDump(fixture('server-map-idle.xml')))).toThrow('nothing has focus: tap a field first')
+  })
+
+  it('refuses a focused control that is not a field, naming it by its label', () => {
+    const startFocused = focusedOn('server-map-idle.xml', 'content-desc="Start recording"')
+    expect(() => refuseWithoutField(startFocused)).toThrow('focus is on "Start recording", not a text field: tap a field first')
+  })
+
+  it('names a focused control with no label by its class', () => {
+    const rootFocused = focusedOn('server-map-idle.xml', 'class="android.widget.FrameLayout"')
+    expect(() => refuseWithoutField(rootFocused)).toThrow('focus is on android.widget.FrameLayout, not a text field: tap a field first')
+  })
+
+  it('lets a focused text field be typed into', () => {
+    const descriptionFocused = focusedOn('ui-save-activity.xml', 'text="Optional"')
+    expect(() => refuseWithoutField(descriptionFocused)).not.toThrow()
   })
 })

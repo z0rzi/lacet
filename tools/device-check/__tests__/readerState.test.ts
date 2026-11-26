@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { answerError, createdSession, frozenByBatteryManager, installedReader, pageSource, PINNED_READER_VERSION, readerSession, readerState } from '../readerState'
+import { answerError, createdSession, freezeCheckLogcat, frozenByBatteryManager, installedReader, nextRead, pageSource, PINNED_READER_VERSION, type ReadAttempt, type ReadEvent, readerSession, readerState, SESSION_SETTINGS } from '../readerState'
 
 const fixture = (name: string) => readFileSync(join(__dirname, '..', 'fixtures', name), 'utf8')
 
@@ -50,6 +50,14 @@ describe('frozenByBatteryManager', () => {
   it('leaves another process of the reader alone, and reads an unfreeze as no freeze', () => {
     expect(frozenByBatteryManager(hans, 31981)).toBe(false)
     expect(frozenByBatteryManager(hans.split('\n').filter((l) => !/\sfreeze uid/.test(l)).join('\n'), 30503)).toBe(false)
+  })
+})
+
+describe('freezeCheckLogcat', () => {
+  it("reads the battery manager's lines from the window's start on", () => {
+    expect(freezeCheckLogcat('11-26 09:55:00.000')).toBe(
+      "logcat -d -b main -T \"11-26 09:55:00.000\" | grep -F 'io.appium.uiautomator2.server pids:' || true",
+    )
   })
 })
 
@@ -123,5 +131,58 @@ describe('pageSource', () => {
   it('reads an answer with no tree as an error', () => {
     expect(pageSource('')).toEqual({ kind: 'error', message: 'no tree in the answer' })
     expect(pageSource('{"value":""}')).toEqual({ kind: 'error', message: 'no tree in the answer' })
+  })
+})
+
+describe('nextRead', () => {
+  const noAnswer: ReadAttempt = { kind: 'no-answer', waitedMs: 10_000 }
+  const lostSession: ReadAttempt = { kind: 'no-session' }
+  const started: ReadEvent = { kind: 'started' }
+  const answered: ReadAttempt = { kind: 'error', message: 'unknown error: Could not get the root node' }
+  const tree: ReadAttempt = { kind: 'tree', xml: '<hierarchy/>' }
+
+  it('reads again after one failed read', () => {
+    expect(nextRead([], noAnswer)).toEqual({ kind: 'retry' })
+    expect(nextRead([], lostSession)).toEqual({ kind: 'retry' })
+  })
+
+  it('restarts a reader that answered its status but failed two reads in a row', () => {
+    expect(nextRead([noAnswer], noAnswer)).toEqual({ kind: 'restart' })
+    expect(nextRead([lostSession], noAnswer)).toEqual({ kind: 'restart' })
+  })
+
+  it('fails a read that still fails after the restart, naming it, and never restarts twice', () => {
+    expect(nextRead([noAnswer, noAnswer, started], noAnswer)).toEqual({
+      kind: 'fail',
+      message: 'the reader still gave no answer in 10 s after a restart',
+    })
+    expect(nextRead([noAnswer, lostSession, started], lostSession)).toEqual({
+      kind: 'fail',
+      message: 'the reader still lost its session after a restart',
+    })
+  })
+
+  it('fails without a restart when the reader was already started again after a failed read', () => {
+    expect(nextRead([noAnswer, started], noAnswer)).toEqual({
+      kind: 'fail',
+      message: 'the reader still gave no answer in 10 s after a restart',
+    })
+  })
+
+  it('passes an error the server answered on, whatever came before, and never restarts for it', () => {
+    expect(nextRead([], answered)).toEqual({ kind: 'answered-error', message: 'unknown error: Could not get the root node' })
+    expect(nextRead([noAnswer], answered)).toEqual({ kind: 'answered-error', message: 'unknown error: Could not get the root node' })
+    expect(nextRead([noAnswer, noAnswer, started], answered)).toEqual({ kind: 'answered-error', message: 'unknown error: Could not get the root node' })
+  })
+
+  it('takes the tree a read answered, before or after a restart', () => {
+    expect(nextRead([], tree)).toEqual({ kind: 'tree', xml: '<hierarchy/>' })
+    expect(nextRead([noAnswer, noAnswer, started], tree)).toEqual({ kind: 'tree', xml: '<hierarchy/>' })
+  })
+})
+
+describe('SESSION_SETTINGS', () => {
+  it('turns off the toast capture that fails every read under a toast, beside a zero idle wait', () => {
+    expect(SESSION_SETTINGS).toEqual({ waitForIdleTimeout: 0, enableNotificationListener: false })
   })
 })

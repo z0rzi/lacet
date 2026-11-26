@@ -5,6 +5,7 @@ import { adbBinary, sleep } from './adb'
 import { appLogEntries } from './appLog'
 import { alreadyWritten, captureLine, endsOnGap, gapMarker, recorderLogcat, resumePoint } from './capture'
 import { errorMessage } from './errorMessage'
+import { windowStartCommand } from './logcat'
 import { capturePath, recorderFailurePath, takeRecorderLock } from './phoneStore'
 
 // The recorder: a host process started detached by `recorder.ts`, one per phone, that appends the
@@ -60,7 +61,7 @@ const WINDOW_S = 600
 // The start of the window in logcat's time format, by the phone's clock.
 async function windowStart(): Promise<string> {
   let start = ''
-  await runAdb(['shell', `date -d @$(( $(date +%s) - ${WINDOW_S} )) '+%m-%d %H:%M:%S.000'`], (line) => (start = line.trim()))
+  await runAdb(['shell', windowStartCommand(WINDOW_S)], (line) => (start = line.trim()))
   if (start === '') throw new Error("could not read the phone's clock for the capture's window")
   return start
 }

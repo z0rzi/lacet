@@ -1,4 +1,5 @@
 import { quote } from './adb'
+import { isEditable, labelsOf, type UiNode } from './uiDump'
 
 // `input text` maps each character through the virtual keyboard's key map, which holds the
 // printable ASCII characters; any other character makes the whole call fail.
@@ -23,4 +24,14 @@ export function typingScript(text: string): string {
     .split(/(?<=%)(?=s)/)
     .map((part) => `input text ${quote(part)}`)
     .join(' && ')
+}
+
+// Keys sent with no text field focused reach whichever control has the focus.
+export function refuseWithoutField(nodes: UiNode[]): void {
+  const focused = nodes.find((node) => node.focused)
+  if (focused === undefined) throw new Error('nothing has focus: tap a field first')
+  if (isEditable(focused)) return
+  const [label] = labelsOf(focused)
+  const named = label === undefined ? focused.className : `"${label}"`
+  throw new Error(`focus is on ${named}, not a text field: tap a field first`)
 }

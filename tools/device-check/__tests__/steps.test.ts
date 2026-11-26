@@ -1,5 +1,6 @@
 import { REFUSED, STEPS, USAGE, UsageError } from '../commandLine'
 import { parseSteps, runSteps } from '../steps'
+import { refuseWithoutField } from '../typing'
 
 const commands = (texts: string[]) => parseSteps(texts).map((s) => s.command)
 
@@ -116,6 +117,22 @@ describe('runSteps', () => {
     expect(r.ran).toEqual(['labels', 'tap', 'back'])
     expect(r.reported).toEqual([lost])
     expect(r.printed.slice(-2)).toEqual(['[3/4] back', 'step 3 of 4 failed (exit 3): 1 step not run'])
+  })
+
+  it('ends the list at a type refused for want of a focused field, the steps after it not run', async () => {
+    const typing = parseSteps(['labels', "type 'a b'", "tap 'Save activity'"])
+    const refusal = (() => {
+      try {
+        refuseWithoutField([])
+      } catch (error) {
+        return error as Error
+      }
+      throw new Error('a screen with nothing focused was not refused')
+    })()
+    const r = runner({ command: 'type', error: refusal })
+    expect(await runSteps(typing, r)).toBe(1)
+    expect(r.ran).toEqual(['labels', 'type'])
+    expect(r.printed.at(-1)).toBe('step 2 of 3 failed (exit 1): 1 step not run')
   })
 
   it('counts the steps left after a failure, none after the last', async () => {

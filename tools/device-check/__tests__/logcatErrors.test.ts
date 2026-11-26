@@ -18,6 +18,11 @@ describe('nativeErrors', () => {
     ])
   })
 
+  it("leaves out Mapbox's attribution warning, which names sources but is no style error", () => {
+    const attribution = String.raw`11-15 09:12:03.441 30112 30112 W Mapbox  : [maps-android\MbxAttribution]: Attribution must be enabled if you use data from sources that require it`
+    expect(nativeErrors(`${attribution}\n${attribution}\n`)).toEqual([])
+  })
+
   it('finds nothing in a clean log', () => {
     expect(nativeErrors('--------- beginning of main\n11-12 10:52:06.101 21603 21603 I ReactNativeJS: Running "main"\n')).toEqual([])
   })

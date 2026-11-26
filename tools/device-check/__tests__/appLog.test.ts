@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { appLogEntries } from '../appLog'
+import { appLogEntries, coldStartTime } from '../appLog'
 
 const logcat = readFileSync(join(__dirname, '..', 'fixtures', 'logcat-app-log.txt'), 'utf8')
 
@@ -13,5 +13,15 @@ describe('appLogEntries', () => {
       { time: '11-15 09:15:06.120', pid: 23111, area: 'recording', text: 'warn recording fix batch write failed {"class":"SQLiteError","near":"<position>"}' },
     ])
   })
+})
 
+describe('coldStartTime', () => {
+  it("gives the time of the dump's first launch cold start entry", () => {
+    const relaunched = `${logcat}11-15 09:20:00.000 21603 21650 I ReactNativeJS: OnFootLog {"t":1763194800000,"level":"info","area":"launch","message":"cold start","detail":{}}\n`
+    expect(coldStartTime(relaunched)).toBe('11-15 09:12:01.640')
+  })
+
+  it('gives none for a dump without one', () => {
+    expect(coldStartTime(logcat.split('\n').filter((line) => !line.includes('"cold start"')).join('\n'))).toBeNull()
+  })
 })

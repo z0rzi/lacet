@@ -8,10 +8,14 @@ export interface NativeError { kind: NativeErrorKind; line: string }
 
 const atLeast = (level: string, floor: 'W' | 'E') => (floor === 'W' ? /[WEF]/ : /[EF]/).test(level)
 
+// Mapbox heads each message with its component in brackets, as `[maps-android\MbxAttribution]: `.
+const fromAttributionComponent = (message: string) => /^\[[^\]]*\bMbxAttribution\]/.test(message)
+
 // Mapbox warns of a source or layer the style cannot bind; anything else it warns of (a style
-// config, a tile request) is not a style error. The rnmapbox wrapper logs under RNMBX tags.
+// config, a tile request, attribution) is not a style error. The rnmapbox wrapper logs under
+// RNMBX tags.
 function kindOf({ level, tag, message }: LogLine): NativeErrorKind | null {
-  if (tag === 'Mapbox' && atLeast(level, 'W') && /\b(source|layer)s?\b|sourceId|layerId/i.test(message)) return 'mapbox'
+  if (tag === 'Mapbox' && atLeast(level, 'W') && !fromAttributionComponent(message) && /\b(source|layer)s?\b|sourceId|layerId/i.test(message)) return 'mapbox'
   if (tag.startsWith('RNMBX') && atLeast(level, 'E')) return 'mapbox'
   if (tag === 'ReactNativeJS' && atLeast(level, 'E')) return 'js'
   if (tag === 'AndroidRuntime' && atLeast(level, 'E')) return 'fatal'

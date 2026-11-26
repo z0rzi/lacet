@@ -319,3 +319,16 @@ prefix (`IDEA-18` is `T-18`).
   of a launch) or in a session whose hydration failed (it needs a failing AsyncStorage), leaving
   the other preferences as storage held them; `src/settings/__tests__/preferencesStore.test.ts`
   holds it.
+- **device-check-reliability** (T-112, T-113, T-114, T-129, [[2026-11-26-device-check-reliability]]) was
+  checked on the device on 2026-11-26, with this branch's toolkit and the installed build `40cd38c`
+  (no app code changed). Confirmed: `native-errors` on a fresh launch exits 0 and prints the
+  launch's `cold start` time (`11-26 17:27:32.954`, matching the capture), with no attribution
+  line. `labels` taken while the `Trail deleted` toast is on screen answers with a tree (no
+  `mSealed`), and the confirm tap settles in 1.1 s. `type 'a b'` on the map refuses with `nothing
+  has focus` and no recording starts. After tapping a trail form's description field, `type`
+  types into it, and the reader reports that field `focused="true"`. The owner replugged the USB
+  cable with the reader running, and the next `labels` answered in 0.55 s. Owed: the reader's
+  one restart on a stale server. Two `adb install -r` and one replug did not leave the reader stale,
+  so `reader was answering its status but not reads` never showed. It shows when the stale state
+  comes back by itself during a check. Also owed: a toast taken in the moment between a fresh reader
+  start and its session's settings.

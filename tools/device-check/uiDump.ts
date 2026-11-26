@@ -9,6 +9,7 @@ export interface UiNode {
   className: string
   bounds: Bounds
   scrollable: boolean
+  focused: boolean
 }
 
 export type LabelMatch = { node: UiNode; seen?: undefined } | { node: null; seen: string[] }
@@ -43,6 +44,7 @@ export function parseUiDump(xml: string): UiNode[] {
       className: attrs.class ?? '',
       bounds: parseBounds(attrs.bounds),
       scrollable: attrs.scrollable === 'true',
+      focused: attrs.focused === 'true',
     })
   }
   return nodes
@@ -66,6 +68,9 @@ export function labelsOf(node: UiNode): string[] {
   if (!hasArea(node.bounds)) return []
   return [readable(node.desc), readable(node.text)].filter((l) => l.length > 0)
 }
+
+// On Foot's text inputs report the platform's text field class.
+export const isEditable = (node: UiNode) => node.className === 'android.widget.EditText'
 
 const within = (inner: Bounds, outer: Bounds) =>
   inner.left >= outer.left && inner.top >= outer.top && inner.right <= outer.right && inner.bottom <= outer.bottom

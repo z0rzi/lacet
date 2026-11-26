@@ -173,7 +173,7 @@ Report those as `owner to verify` and never claim them.
 | `tap <label> [--hold MS] [--until <label> \| --until-gone <label>] [--timeout S]` | taps (or long-presses) by accessibility label or text once it stands still, then waits for the label to appear or go (default 10 s) or, with none named, for the screen to settle; prints what it caused and the labels on screen |
 | `scroll up\|down` | drags the largest list on screen by a third of its height, inside it (`down` brings the rows below), then waits for it to settle; prints what it caused and the labels on screen |
 | `back` | presses the back key, then waits for the screen to settle as a tap does; prints what it caused and the labels on screen |
-| `type '<text>'` | types into the focused field (tap it first), spaces as they are; printable ASCII only, another character is refused by name |
+| `type '<text>'` | types into the focused text field (tap it first), spaces as they are; reads the screen first and refuses, sending no key, when nothing has focus (`nothing has focus`) or the focus is on a control that is not a text field, named by its label or class; printable ASCII only, another character is refused by name |
 | `zoom in\|out [--at X,Y] [--steps N]` | two-finger pinch about a point (default the screen centre) |
 | `wait-for <label> [--gone] [--timeout S]` | waits for a label to appear or go, prints the time waited |
 | `build` | computes the build's identity (commit, uncommitted changes, native fingerprint), then builds the release with check hooks for the phone's architecture only, installs and opens it; run it in `nix-shell ../shell.nix`, in the background |
@@ -188,8 +188,13 @@ Every read of the screen (`labels`, `shot`, `tap`, `wait-for`, `scroll`, `back`)
 **reader**, the Appium UiAutomator2 server on the phone, which reads any screen in well under a
 second, while On Foot records and while a walk moves too; a hook never uses it. A read starts it
 when it does not answer (`reader … started in N s` on stderr; a restart mid-check is worth a line
-in the report when it repeats), and `cleanup` stops it. One reader serves every worktree. A reader
-that is missing or at another version fails pointing at Phone setup: `blocked`.
+in the report when it repeats), and `cleanup` stops it. A reader that answers but cannot read, as
+after an `adb install -r` or a USB replug, is restarted once (`reader was answering its status but
+not reads: started in N s`). A read that fails again after that restart ends the command with
+`the reader still … after a restart`: replug or reboot the phone, `blocked` until then. A toast on
+screen does not fail a read, and its text is not in the read: take it from `frames`. One reader
+serves every worktree. A reader that is missing or at another version fails pointing at Phone
+setup: `blocked`.
 
 Every command but `route`, `build`, `cleanup`, `walk status` and `walk stop` first makes sure the
 **recorder** runs (`recorder started in N s` on stderr): a process on the host that copies the
@@ -226,8 +231,9 @@ label, named.
   settles and spends the whole cap.
 - **Name the screen a step needs before the step.** A tap reads the screen in front: a target on
   a screen that has not started to appear fails at once with the labels seen. `back` waits for
-  the screen to settle as a tap with no label named does. `type` returns once the text is sent,
-  without a read, so tap a field before you `type` into it. `back` on the map leaves On Foot and
+  the screen to settle as a tap with no label named does. `type` reads the screen once and refuses,
+  sending no key, unless a text field has the focus, so tap the field before you `type` into it;
+  it returns once the text is sent, without a read after. `back` on the map leaves On Foot and
   fails with another app in front: relaunch it (Rules).
 - **Batch with `do`** once you know the next steps: one call for the list, every step checked
   before the first runs, and the first failure ends it with that step's output, so no step acts

@@ -10,6 +10,10 @@ export function threadtimeLine(raw: string): LogLine | null {
   return m ? { time: m[1], pid: Number(m[2]), level: m[3], tag: m[4], message: m[5] } : null
 }
 
+// A shell command, run on the phone, printing the time `seconds` before now on the phone's clock in
+// logcat's `MM-DD HH:MM:SS.mmm`: the `-T` bound of a read of recent logcat only.
+export const windowStartCommand = (seconds: number) => `date -d @$(( $(date +%s) - ${seconds} )) '+%m-%d %H:%M:%S.000'`
+
 const KEYED = /\b(lat|lng|lon|latitude|longitude)\b(["']?\s*[:=]\s*)-?\d+(?:\.\d+)?/gi
 const PAIR = /-?\d{1,3}\.\d{2,}(?:\s*[,;]\s*|\s+)-?\d{1,3}\.\d{2,}/g
 

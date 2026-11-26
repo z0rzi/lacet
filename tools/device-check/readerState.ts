@@ -50,6 +50,15 @@ export function frozenByBatteryManager(hansLog: string, pid: number): boolean {
   return [...freezes].some((m) => m[1].split(',').map((p) => Number(p.trim())).includes(pid))
 }
 
+// The freeze check reads the battery manager's lines of the last 5 minutes. It freezes 10 s after
+// the last activity, so a freeze that silences the reader now is in the window.
+export const FREEZE_WINDOW_S = 300
+
+// The freeze check's logcat, from `start`, the window's start in logcat's time format by the
+// phone's clock.
+export const freezeCheckLogcat = (start: string) =>
+  `logcat -d -b main -T "${start}" | grep -F '${READER_PACKAGE} pids:' || true`
+
 export type InstalledReader = { kind: 'installed' } | { kind: 'missing'; packages: string[] } | { kind: 'other-version'; version: string }
 
 // From `pm list packages io.appium.uiautomator2` and `dumpsys package` of the server. The test
@@ -82,6 +91,11 @@ export function answerError(body: string): string | null {
   return typeof error === 'string' ? `${error}: ${String(field(value, 'message') ?? '')}` : null
 }
 
+// The settings every session is given. A read never waits for the screen to idle. The server's
+// toast capture is off: on Android 13 it fails every read taken while a toast is up (`Cannot set
+// AccessibilityNodeInfo's field 'mSealed'`), and a toast's text is read from `frames`.
+export const SESSION_SETTINGS = { waitForIdleTimeout: 0, enableNotificationListener: false }
+
 export type PageSource = { kind: 'tree'; xml: string } | { kind: 'no-session' } | { kind: 'error'; message: string }
 
 // From the body of `GET /session/<id>/source`. A session is lost when another one replaced it.
@@ -90,4 +104,30 @@ export function pageSource(body: string): PageSource {
   if (typeof value === 'string' && value.length > 0) return { kind: 'tree', xml: value }
   if (field(value, 'error') === 'invalid session id') return { kind: 'no-session' }
   return { kind: 'error', message: answerError(body) ?? 'no tree in the answer' }
+}
+
+// One read of the page source: what the server answered, or nothing in the time waited.
+export type ReadAttempt = PageSource | { kind: 'no-answer'; waitedMs: number }
+
+// What happened during one screen read: each read, and each start of the reader after a failed one.
+export type ReadEvent = ReadAttempt | { kind: 'started' }
+
+type NextRead =
+  | { kind: 'tree'; xml: string }
+  | { kind: 'answered-error'; message: string }
+  | { kind: 'retry' }
+  | { kind: 'restart' }
+  | { kind: 'fail'; message: string }
+
+// From what happened so far during one screen read and the read just made, on a server that
+// answered its status. A server that answers its status but fails two reads in a row, as one does
+// after an app install or a USB replug, is restarted. A read that fails after a start fails.
+export function nextRead(history: ReadEvent[], attempt: ReadAttempt): NextRead {
+  if (attempt.kind === 'tree') return attempt
+  if (attempt.kind === 'error') return { kind: 'answered-error', message: attempt.message }
+  if (history.some((event) => event.kind === 'started')) {
+    const lost = attempt.kind === 'no-answer' ? `gave no answer in ${attempt.waitedMs / 1000} s` : 'lost its session'
+    return { kind: 'fail', message: `the reader still ${lost} after a restart` }
+  }
+  return history.length === 0 ? { kind: 'retry' } : { kind: 'restart' }
 }

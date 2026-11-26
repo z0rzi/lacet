@@ -2,8 +2,11 @@ import { execFileSync } from 'node:child_process'
 import { adb, AdbFailed, shell, sleep, TIMEOUT } from './adb'
 import {
   answerError,
+  FREEZE_WINDOW_S,
+  freezeCheckLogcat,
   frozenByBatteryManager,
   installedReader,
+  nextRead,
   pageSource,
   PINNED_READER_VERSION,
   READER_PACKAGE,
@@ -11,7 +14,11 @@ import {
   readerSession,
   readerState,
   createdSession,
+  type ReadAttempt,
+  type ReadEvent,
+  SESSION_SETTINGS,
 } from './readerState'
+import { windowStartCommand } from './logcat'
 import { underStartLock } from './phoneStore'
 
 // The reader answers HTTP on the phone's port, reached through an adb forward of the same port on
@@ -114,29 +121,45 @@ async function state(serial: string) {
 }
 
 // A server that is up and silent may be frozen by OxygenOS's battery manager, which stalls every
-// read after a pause. It is stopped, so the next run starts one the exemption covers.
+// read after a pause. It is stopped, so the next run starts one the exemption covers. A phone
+// whose clock cannot be read shows no freeze.
 async function refuseFrozen(): Promise<void> {
   const pid = Number((await shell(`pidof ${READER_PACKAGE} || true`)).trim())
   if (!Number.isInteger(pid) || pid <= 0) return
-  if (frozenByBatteryManager(await shell(`logcat -d -b main | grep -F '${READER_PACKAGE} pids:' || true`, TIMEOUT.logcat), pid)) {
+  const start = (await shell(`${windowStartCommand(FREEZE_WINDOW_S)} || true`)).trim()
+  if (start === '') return
+  if (frozenByBatteryManager(await shell(freezeCheckLogcat(start), TIMEOUT.logcat), pid)) {
     await stopReader()
     throw new Error(`the reader was frozen by the phone's battery manager and is stopped: allow its background activity (${SETUP})`)
   }
 }
 
-const otherVersionRunning = (version: string) => new Error(`the reader running is ${version}, not the pinned ${PINNED_READER_VERSION} (${SETUP})`)
-
-async function ensureRunning(serial: string): Promise<void> {
-  const first = await state(serial)
-  if (first.kind === 'running') return
-  if (first.kind === 'other-version') throw otherVersionRunning(first.version)
-  await underStartLock(serial, 'reader', START_TIMEOUT_MS * 2, async () => {
-    const now = await state(serial)
-    if (now.kind === 'running') return
-    if (now.kind === 'other-version') throw otherVersionRunning(now.version)
-    await start(now.kind === 'suppressing' ? 'was suppressing accessibility services' : 'was not answering')
+// The reader started under the phone's start lock, for the reason `reasonToStart` gives once the
+// lock is held, or left as it is when it gives none: another run started it meanwhile. `waited` is
+// whether this run waited on another one's start.
+async function startLocked(serial: string, reasonToStart: (waited: boolean) => Promise<string | null>): Promise<void> {
+  await underStartLock(serial, 'reader', START_TIMEOUT_MS * 2, async (waited) => {
+    const reason = await reasonToStart(waited)
+    if (reason === null) return
+    await start(reason)
     servicesChecked = true
   })
+}
+
+const otherVersionRunning = (version: string) => new Error(`the reader running is ${version}, not the pinned ${PINNED_READER_VERSION} (${SETUP})`)
+
+// Whether the reader was started, by this run or another one it waited on.
+async function ensureRunning(serial: string): Promise<boolean> {
+  const first = await state(serial)
+  if (first.kind === 'running') return false
+  if (first.kind === 'other-version') throw otherVersionRunning(first.version)
+  await startLocked(serial, async () => {
+    const now = await state(serial)
+    if (now.kind === 'running') return null
+    if (now.kind === 'other-version') throw otherVersionRunning(now.version)
+    return now.kind === 'suppressing' ? 'was suppressing accessibility services' : 'was not answering'
+  })
+  return true
 }
 
 let session: string | null = null
@@ -150,31 +173,41 @@ export class ReaderAnsweredError extends Error {
 }
 
 // The server holds one session; a new one replaces it and resets its settings, so the one held is
-// reused. The idle wait is zero: a read never waits for the screen to idle.
+// reused and given the settings again.
 async function openSession(): Promise<string> {
   const held = readerSession((await request('GET', '/sessions', STATUS_TIMEOUT_MS)) ?? '')
   const id = held ?? createdSession((await request('POST', '/session', STATUS_TIMEOUT_MS, { capabilities: {} })) ?? '')
   if (id === null) throw new Error('the reader opened no session')
-  const set = await request('POST', `/session/${id}/appium/settings`, STATUS_TIMEOUT_MS, { settings: { waitForIdleTimeout: 0 } })
+  const set = await request('POST', `/session/${id}/appium/settings`, STATUS_TIMEOUT_MS, { settings: SESSION_SETTINGS })
   const refused = set === null ? 'no answer' : answerError(set)
-  if (refused !== null) throw new Error(`the reader refused a zero idle wait: ${refused}`)
+  if (refused !== null) throw new Error(`the reader refused its session settings: ${refused}`)
   return id
 }
 
+// A run that waited on another one's start reads the reader that run started, and does not stop it.
+// The wait tells, not the status: a server that fails reads still answers its status.
+const restart = (serial: string) => startLocked(serial, async (waited) => (waited ? null : 'was answering its status but not reads'))
+
 // The screen's accessibility tree as XML, read through the reader, started first if it does not
-// answer. A reader that dies or loses its session during the read is taken up again once.
+// answer. A reader that dies or loses its session during the read is taken up again, and restarted
+// once when that keeps happening.
 export async function readTree(serial: string): Promise<string> {
-  let lost = ''
-  for (let attempt = 0; attempt < 2; attempt++) {
-    await ensureRunning(serial)
+  const events: ReadEvent[] = []
+  for (;;) {
+    if ((await ensureRunning(serial)) && events.length > 0) events.push({ kind: 'started' })
     session ??= await openSession()
     const body = await request('GET', `/session/${session}/source`, SOURCE_TIMEOUT_MS)
-    const source = body === null ? null : pageSource(body)
-    if (source?.kind === 'tree') return source.xml
-    if (source?.kind === 'error') throw new ReaderAnsweredError(source.message)
-    if (source === null) await confirmPhone()
-    lost = source === null ? `gave no answer in ${SOURCE_TIMEOUT_MS / 1000} s` : 'lost its session'
+    if (body === null) await confirmPhone()
+    const attempt: ReadAttempt = body === null ? { kind: 'no-answer', waitedMs: SOURCE_TIMEOUT_MS } : pageSource(body)
+    const next = nextRead(events, attempt)
+    events.push(attempt)
+    if (next.kind === 'tree') return next.xml
+    if (next.kind === 'answered-error') throw new ReaderAnsweredError(next.message)
+    if (next.kind === 'fail') throw new Error(next.message)
     session = null
+    if (next.kind === 'restart') {
+      await restart(serial)
+      events.push({ kind: 'started' })
+    }
   }
-  throw new Error(`the reader ${lost} twice in a row`)
 }

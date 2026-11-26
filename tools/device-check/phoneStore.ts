@@ -109,18 +109,20 @@ export function acquireMove(serial: string): void {
 export const releaseMove = (serial: string) => releaseLock(moveLockPath(serial))
 
 // Runs `start` once no other toolkit run is starting the same process for this phone, so one starts
-// it and the others, once they have waited, find it running.
-export async function underStartLock<T>(serial: string, which: PerPhoneProcess, waitMs: number, start: () => Promise<T>): Promise<T> {
+// it and the others, once they have waited, find it running. `waited` is whether another run held
+// the lock first.
+export async function underStartLock<T>(serial: string, which: PerPhoneProcess, waitMs: number, start: (waited: boolean) => Promise<T>): Promise<T> {
   const path = startLockPath(serial, which)
   const waitedFrom = Date.now()
   let holder = tryLock(path)
+  const waited = holder !== null
   while (holder !== null) {
     if (Date.now() - waitedFrom > waitMs) throw new Error(`another toolkit run (pid ${holder}) has been starting the ${which} for too long`)
     await sleep(START_POLL_MS)
     holder = tryLock(path)
   }
   try {
-    return await start()
+    return await start(waited)
   } finally {
     releaseLock(path)
   }

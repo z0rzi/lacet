@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { coldStartJson, isColdStart } from './appLog'
 import { parseCapture } from './capture'
 
 // A build's identity: the commit it was built from, the hash of the uncommitted changes it carried
@@ -59,7 +60,6 @@ export function uncommittedHash(diff: Buffer, untracked: UntrackedFile[]): strin
   return hash.digest('hex').slice(0, 12)
 }
 
-const COLD_START = 'info launch cold start '
 const COMMIT = /^[0-9a-f]{40}$/
 const HASH = /^[0-9a-f]+$/
 
@@ -81,10 +81,10 @@ function detailOf(json: string): unknown {
 }
 
 export function launchFromCapture(capture: string): Launch | null {
-  const launches = parseCapture(capture).flatMap((item) => (item.kind === 'entry' && item.entry.text.startsWith(COLD_START) ? [item.entry] : []))
+  const launches = parseCapture(capture).flatMap((item) => (item.kind === 'entry' && isColdStart(item.entry) ? [item.entry] : []))
   const last = launches[launches.length - 1]
   if (!last) return null
-  const detail = detailOf(last.text.slice(COLD_START.length))
+  const detail = detailOf(coldStartJson(last))
   const build = typeof detail === 'object' && detail !== null ? (detail as Record<string, unknown>).build : null
   return { time: last.time, identity: identityOf(build) }
 }

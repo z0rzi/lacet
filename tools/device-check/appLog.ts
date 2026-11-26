@@ -3,6 +3,7 @@ import { redactPositions, threadtimeLine } from './logcat'
 // The app mirrors every debug-log entry to logcat as `OnFootLog {json}` under `ReactNativeJS`
 // (`src/log/logcatLine.ts`); the cross-check test holds this reader to that writer.
 const MARK = 'OnFootLog '
+const COLD_START = 'info launch cold start '
 
 export interface AppLogEntry { time: string; pid: number; area: string | null; text: string }
 
@@ -35,3 +36,12 @@ export function appLogEntries(logcat: string): AppLogEntry[] {
   }
   return entries
 }
+
+// The app's `launch cold start` entry, logged once per launch, and the JSON detail it carries.
+export const isColdStart = (entry: AppLogEntry) => entry.text.startsWith(COLD_START)
+export const coldStartJson = (entry: AppLogEntry) => entry.text.slice(COLD_START.length)
+
+// When the launch of a `logcat -v threadtime` dump of one process began: the time of its
+// `launch cold start` entry, null when the dump holds none. A dump of one pid is one launch, so its
+// first cold start is the launch.
+export const coldStartTime = (logcat: string): string | null => appLogEntries(logcat).find(isColdStart)?.time ?? null
