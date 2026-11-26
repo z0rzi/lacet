@@ -35,13 +35,19 @@ ELAPSED 32:10), and `pid 5505, started 10:01:12` for one that launched at 10:05:
 printed time is wrong: the logcat read is filtered by pid. The launch time is the pid's first
 logcat line, or the app's own `launch cold start` entry.
 
+## Start time from `launch cold start` (owner, 2026-11-26)
+
+Ruled at the scan of 2026-11-26: the start time comes from the app's `launch cold start` entry
+alone. T-115 moves `native-errors` onto the capture, which keeps only `ReactNativeJS` and may
+open after the launch, so the pid's first logcat line would not survive it.
+
 ## Brief
 
 **Summary:** The reader's freeze check reads only recent logcat, and `native-errors` prints when On Foot really launched.
 
 **Current behaviour:** `refuseFrozen` runs `logcat -d -b main | grep -F '<reader> pids:'` under the 15 s `TIMEOUT.logcat`; a 16 MiB buffer took 28 s on 2026-11-15, so the check times out exactly when it runs (the reader silent). `reportNativeErrors` prints the pid's start from `ps -o STIME=`, which on Android is when the zygote pre-forked the process (USAP pool), up to half an hour before the launch.
 
-**Desired behaviour:** the freeze check reads a bounded recent window (`-T`, as the recorder's `recorderLogcat` does), long enough to hold a recent freeze. The start time printed is the launch: the pid's first logcat line, or the app's `launch cold start` entry.
+**Desired behaviour:** the freeze check reads a bounded recent window (`-T`, as the recorder's `recorderLogcat` does), long enough to hold a recent freeze. The start time printed is the launch, read from the app's `launch cold start` entry.
 
 **Key interfaces:**
 - `refuseFrozen` (`tools/device-check/reader.ts`)
@@ -49,7 +55,7 @@ logcat line, or the app's own `launch cold start` entry.
 
 **Acceptance criteria:**
 - [ ] The freeze check's logcat command is bounded by `-T` (test on the command built)
-- [ ] The start time printed comes from the pid's first log line or `launch cold start`, not `ps STIME` (test on the pure parse)
+- [ ] The start time printed comes from the app's `launch cold start` entry, not `ps STIME` (test on the pure parse)
 - [ ] `npm run verify` green
 
 **Out of scope:**
