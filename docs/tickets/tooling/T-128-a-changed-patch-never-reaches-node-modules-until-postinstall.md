@@ -34,3 +34,13 @@ prevents it happening again.
 Where the fix goes: a check that fails when a patch under `patches/` is not applied to
 `node_modules` (patch-package's own apply, or a marker check), run by `npm run verify` and by
 `devcheck build` before it compiles, so a stale `node_modules` stops the build instead of shipping.
+
+## Comments
+
+> *Comment written by an AI agent.*
+
+2026-11-26: the build on the owner's phone now, installed 2026-11-25 16:08:28 with identity
+`40cd38c` (after the hand repair), holds all three `TaskService` markers (keep-host,
+invalidate-only, clear-both) and `last location task failed`, read from the strings of the pulled
+APK's dex. So the phone is back on a fully patched build; the half-patched one above was an earlier
+install.
