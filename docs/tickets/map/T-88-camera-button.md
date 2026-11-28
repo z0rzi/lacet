@@ -18,8 +18,7 @@ with two uses:
 
 - **While recording**: it takes a photo, which is attached to the activity with its position. No
   QR detection runs then.
-- **When not recording**: it scans a QR code, to pair the phone with a website (the website's own
-  Ticket): download a trail drawn on a computer, or send the phone's activities to a computer for
+- **When not recording**: it scans a QR code, to pair the phone with a website (T-135): download a trail drawn on a computer, or send the phone's activities to a computer for
   one session.
 
 Found in the conversation, not checked in code:
