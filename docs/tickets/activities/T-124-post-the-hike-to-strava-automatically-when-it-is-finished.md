@@ -42,6 +42,8 @@ Found by the scan on 2026-11-24:
 - **Still open:** whether a rename or edit after the upload (T-15) reaches Strava, and whether
   a retry runs in the background, where the battery managers of T-111 kill it.
 
+**Note, 2026-11-28** (scan for T-132). T-132 (features) adds fields to an activity (rating, weather, people, tags, description); the open decision on an edit reaching Strava widens with them.
+
 ## Open decisions
 
 - Settled (owner, 2026-11-24): T-11's GPX writer comes first, and the upload is GPX.

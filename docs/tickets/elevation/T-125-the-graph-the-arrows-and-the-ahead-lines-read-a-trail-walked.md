@@ -22,6 +22,8 @@ Proposed in T-96, not ruled: the flag is per recording, and the stored trail is 
 Overlap: T-98 (parked idea, the distance left on a loop started away from its drawn start) changes
 what the same ahead lines count toward on a loop; a design here should leave it reachable.
 
+**Note, 2026-11-28** (scan for T-132). T-132 (features) would later move the ahead lines (trail end, next climb) into its list as features; what they read on a reversed trail is decided here and is kept.
+
 ## Open decisions
 
 - Settled (owner, 2026-11-25): the trail is never reversed without the walker's yes.

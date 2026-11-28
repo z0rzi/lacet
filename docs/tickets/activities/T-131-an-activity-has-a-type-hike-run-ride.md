@@ -56,6 +56,8 @@ to what they were (D87, D90, D92). An estimator per type, or a factor per type, 
 rulings. T-31 (estimated time on trails) is written on the same premise, one estimator and one
 factor, and a trail has no type.
 
+**Note, 2026-11-28** (scan for T-132). T-132 (features: fields, sections, figures from one list) is blocked by this Ticket and keeps its choices per type. The type's column, form field and badge should be written so T-132's field registry can take them over, not as a second way of adding one.
+
 ## Open decisions
 
 - Settled (owner, 2026-11-25): an activity has a type, and it is added before V0 reaches users.

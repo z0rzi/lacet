@@ -23,6 +23,8 @@ recording joined the trail, wrapping through the drawn start. To explore: what "
 as drawn with the puck wrapping, or rotated to start where the walker did), and how it reads
 with a reversed trail (T-96).
 
+**Note, 2026-11-28** (scan for T-132). T-132 (features) would later move the ahead lines into its list as features; what the distance left counts toward is decided here and is kept.
+
 ## Waiting on
 
 The owner's decision to do it: a parked idea.

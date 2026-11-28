@@ -1,7 +1,7 @@
 ---
 category: idea
 size:
-triage: needs-human
+triage: rejected
 priority: later
 origin: owner
 filed: 2026-10-26
@@ -11,6 +11,6 @@ blocked_by: []
 
 Owner idea. Record who you hiked with, with autocomplete.
 
-## Waiting on
+## Rejected
 
-The owner's decision to do it: a parked idea.
+Folded into T-132, the features Ticket, which takes its content (owner, 2026-11-28).

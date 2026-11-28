@@ -52,6 +52,8 @@ lines growing, a download's progress, a rename), the card is drawn where its she
 the pip's label agrees, and a `sheet settled` is written for every move. If the repro shows
 another cause, T-121 is unfolded and keeps its own fix.
 
+**Note, 2026-11-28** (scan for T-132). T-132 (features) keeps this Ticket's rule, the open card re-snaps to its measured height, and adds scrolling only past a threshold, proposed as the existing 80% cap. This Ticket goes first.
+
 ## Brief
 
 **Summary:** An open card takes up its new measured height when its content grows or shrinks while open, and is drawn where its sheet's state says.

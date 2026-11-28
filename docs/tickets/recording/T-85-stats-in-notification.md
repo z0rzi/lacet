@@ -1,7 +1,7 @@
 ---
 category: idea
 size:
-triage: needs-human
+triage: rejected
 priority: later
 origin: owner
 filed: 2026-11-09
@@ -15,6 +15,6 @@ your activity". Today the text is a constant in `RECORDING_OPTIONS.notification`
 (`src/recording/options.ts`), handed once to the location port when background tracking starts;
 whether the port can update it mid-recording is unchecked.
 
-## Waiting on
+## Rejected
 
-The owner's decision to do it: a parked idea.
+Folded into T-132, the features Ticket, which takes its content (owner, 2026-11-28).
