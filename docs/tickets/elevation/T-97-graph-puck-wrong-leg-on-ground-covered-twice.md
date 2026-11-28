@@ -2,7 +2,7 @@
 category: bug
 size: M
 triage: ready-to-implement
-priority: next
+priority: now
 origin: owner
 filed: 2026-11-10
 from: "[[2026-11-06-hiking-ux-design]]"

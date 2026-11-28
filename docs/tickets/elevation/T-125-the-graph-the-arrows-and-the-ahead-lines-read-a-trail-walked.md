@@ -2,7 +2,7 @@
 category: bug
 size: M
 triage: needs-grilling
-priority: next
+priority: now
 origin: owner
 filed: 2026-11-25
 from: T-97

@@ -2,7 +2,7 @@
 category: bug
 size: M
 triage: needs-grilling
-priority: next
+priority: now
 origin: agent
 filed: 2026-11-26
 from: "[[2026-08-24-onfoot-rn-offline-maps-design]]"

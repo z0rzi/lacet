@@ -2,7 +2,7 @@
 category: bug
 size: S
 triage: ready-to-implement
-priority: next
+priority: now
 origin: agent
 filed: 2026-11-15
 from: "[[2026-11-15-device-check-speed-rerun]]"
