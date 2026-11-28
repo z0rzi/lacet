@@ -10,8 +10,32 @@ blocked_by: []
 ---
 # T-88: floating button that opens the camera app
 
-Owner idea. A floating camera button on the map opens the phone's camera app, for a quick photo
-during a hike. A setting hides it.
+Owner idea. A floating camera button on the map, for a quick photo during a hike. A setting hides
+it.
+
+Widened in the brainstorm of 2026-11-25 to 2026-11-28 (parked as T-132). The owner sees one button
+with two uses:
+
+- **While recording**: it takes a photo, which is attached to the activity with its position. No
+  QR detection runs then.
+- **When not recording**: it scans a QR code, to pair the phone with a website (the website's own
+  Ticket): download a trail drawn on a computer, or send the phone's activities to a computer for
+  one session.
+
+Found in the conversation, not checked in code:
+
+- A photo needs no camera view in the app: the system camera can be launched and hand the picture
+  back.
+- A QR scan could go through the phone's own camera and a link that opens On Foot, but the owner's
+  phone (OnePlus Nord) does not read QR codes from its default camera, so the scan has to be in the
+  app.
+- The two uses are separate pieces of work: the photo stands alone, the QR scan is worth nothing
+  before the website exists.
+
+Neighbours (scan of 2026-11-28): T-27 (pictures on trails) needs the same photo storage, and this
+would be its first instance; photos were set out of scope twice in archived specs (trails-add-gpx,
+activities-list-and-view). T-87 edits `src/map/MapControls.tsx`, where the button would sit. In
+T-132, photos would be a section of the activity's details.
 
 ## Waiting on
 
