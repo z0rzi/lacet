@@ -1,8 +1,8 @@
 ---
 category: enhancement
-size:
-triage: needs-triage
-priority:
+size: M
+triage: needs-grilling
+priority: next
 origin: owner
 filed: 2026-12-01
 blocked_by: []
@@ -37,3 +37,30 @@ where (first on a button, or the second) and how each case is routed is the firs
 Neighbours: T-87 changes `MapControls`' 3D toggle and tilt drag; T-88 would add a button to the
 same cluster. A pinch cannot be driven over adb on the owner's phone (T-118), so the gesture is
 the owner's to check.
+
+## Triage (2026-12-01)
+
+The supposition above is confirmed from the source, not on the device. In React Native 0.86 a
+control's native view, `ReactViewGroup`, takes every finger that lands on it: its `onTouchEvent`
+returns true whenever `pointerEvents` lets it be a target
+(`node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/views/view/ReactViewGroup.kt:281`).
+Android splits a multi-touch gesture by finger, each going to the view it went down on, and
+nothing in React Native, gesture-handler or rnmapbox turns that splitting off. So a finger that
+lands on a button never reaches the map, and switching `pointerEvents` once two fingers are seen
+does not hand that finger back: it is already the button's. The owner's wording, "when 2 touches
+are detected, the buttons are pass-through", cannot work as written; the wish stands.
+
+Two cases differ:
+
+- first finger on the map, second on a button: the button holds the second finger;
+- first finger on a button, second on the map: the map sees one finger only.
+
+Already done: no; the only `pointerEvents` switch over the map is `HideableOverlay`'s, tied to the
+sheet. Already filed: none of the 69 Tickets.
+
+## Open decisions
+
+- Settled (owner, 2026-12-01): a pinch that touches a control still zooms the map; one finger keeps the controls as today.
+- The mechanism: controls pass-through while a finger is on the map (switched from JS, so a race against a fast second finger), a native touch wrapper in the provider that routes a finger from a control to the map (a new seam entry, and a MapLibre counterpart), or a layout change that keeps fingers off the controls (smaller targets, another position): *worth more brainstorming*
+- Whether a pinch that starts with its first finger on a button must work too, or only one whose second finger lands there: *fine for grilling*
+- Whether `MapStatusPill` and the record or paused controls count as controls here, beside `MapControls`: *fine for grilling*
