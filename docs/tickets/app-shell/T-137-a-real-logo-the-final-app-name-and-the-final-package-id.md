@@ -35,3 +35,7 @@ What a change of package id or scheme touches, read by the scan, not checked fur
 T-131 (an activity has a type) repositions the app from hiking to walking, running and cycling,
 and has the rewording of "A hiking companion" among its open decisions: the name and the logo
 follow from that answer.
+
+**Note, 2026-12-01** (owner, brainstorm of T-131). A name the owner is considering: "Explore" or
+"Xplore", the app worded as an exploration companion, since "On Foot" sits oddly once an activity
+can be a ride. Not decided: it wants a brainstorm of its own.
