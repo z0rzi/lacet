@@ -13,6 +13,8 @@ Owner idea. On the save screen, ask the user whether to keep the walking-around 
 
 **Note, 2026-11-28** (scan for T-132). T-132 (features) rewrites the save form as a list of fields; a question about pauses on save should not be added to it another way.
 
+**Note, 2026-12-02** (scan for T-145). T-145 trims a saved activity by hand: it drops points from a saved track and recomputes its stats. Cutting the walking-around of a pause is the same write, so this reuses T-145's rather than writing a second one (owner's ruling: separate Tickets, no order).
+
 ## Waiting on
 
 The owner's decision to do it: a parked idea.
