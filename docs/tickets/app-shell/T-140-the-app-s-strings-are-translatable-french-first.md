@@ -33,4 +33,4 @@ What the scan read, not checked further:
 
 Neighbours, none ruled: T-19 (units) lands in the same formatter layer, which should leave a unit
 system reachable; T-131 rewords strings this would translate; T-132 (T-85 folded into it) replaces the notification text;
-T-30 generates a default title.
+T-131 generates a default title (T-30, folded there).

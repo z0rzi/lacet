@@ -1,7 +1,7 @@
 ---
 category: idea
 size:
-triage: needs-human
+triage: rejected
 priority: later
 origin: owner
 filed: 2026-10-26
@@ -14,6 +14,6 @@ recording followed a trail, the title comes from that trail's name.
 
 **Note, 2026-11-28** (scan for T-132). T-132 (features) rewrites the save form (`ActivityForm.tsx`) as a list of fields; the default title feeds the same form.
 
-## Waiting on
+## Rejected
 
-The owner's decision to do it: a parked idea.
+Folded into T-131, which prefills the name from the sport and the followed trail (owner, 2026-12-02).

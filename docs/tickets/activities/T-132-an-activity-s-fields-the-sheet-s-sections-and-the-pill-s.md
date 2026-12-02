@@ -133,6 +133,8 @@ screen (`OPEN_TOP_MAX_RATIO`, `src/map/sheetSnapPoints.ts`, D68).
 T-131 holds open where the type is chosen and shown. Built as this Ticket's first field in all but
 name, it should not write a second way of adding a column, a form field and a badge.
 
+**Note, 2026-12-02** (grilling of T-131, owner's word). T-131 is this Ticket's piece 1, "sports", and is ready: read "sport" where this Ticket says "type". The cut, in order: (1) T-131, sports; (2) the field registry and the fields, people among them; (3) T-144, the learned estimate, which needs 1 and 2; (4) sections, the head, figures and the per-sport settings; (5) what is built on top (kcal, splits, the notification's stats). Pieces 2, 4 and 5 stay here. Moving time leaves step 7: T-144 holds it. T-131 already keeps the pace-or-speed choice per sport, the first of the per-sport choices, and prefills the activity's name (T-30, folded there). ADR 0005 records that a sport is settings, never a branch in the code.
+
 ## Open decisions
 
 - Settled (owner, 2026-11-28): T-131 first; storage by columns; the field set; the toggle hides the input only; no feature is tied to a type in code.
