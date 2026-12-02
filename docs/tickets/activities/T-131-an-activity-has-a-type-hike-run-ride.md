@@ -184,7 +184,7 @@ recording. The jump rule rejects anything above 36 km/h.
 **Acceptance criteria:**
 
 - [ ] A test ties the list of sports to the columns: each stored value is one of its codes, and an unknown code reads as hike
-- [ ] A migration test replays over fixture rows: every stored activity, session and trail ends up a hike
+- [ ] Device: after the migration, every activity and trail already on the phone shows as a hike (the test that replays migrations is T-132's, owner, 2026-12-02)
 - [ ] ▶ opens the start sheet after the permission prompts; no session exists until "Start now", and closing the sheet leaves none
 - [ ] The start sheet preselects the shown trail's intended sport, and the last sport used when no trail is shown
 - [ ] A session started from the sheet carries the sport chosen, and still does after a relaunch
