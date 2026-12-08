@@ -145,7 +145,12 @@ Report those as `owner to verify` and never claim them.
   force-stopped, never the owner's apps. Relaunch with `adb shell monkey -p com.zorzi.onfootrn -c android.intent.category.LAUNCHER 1`
   rather than `am force-stop`, which leaves the package `stopped=true` and blocks background
   wake-ups. To kill as the owner does: `input keyevent KEYCODE_APP_SWITCH`, then swipe the card
-  up (`input swipe 540 1200 540 200`).
+  up (`input swipe 540 1200 540 200`). That swipe ends the process only when no recording runs:
+  a live recording's foreground service keeps it alive, and the relaunch logs `launch action
+  held`. For a **process death** with a recording live, `adb shell am crash com.zorzi.onfootrn`
+  (approved by the owner, 2026-12-08): Android restarts the service within seconds, and the
+  relaunch with `monkey` starts a fresh JS runtime in it. Confirm the death in `dumpsys activity
+  exit-info com.zorzi.onfootrn` (`APP CRASH(EXCEPTION)`).
 
 ## The toolkit
 
