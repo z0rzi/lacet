@@ -1,0 +1,101 @@
+jest.mock('../../log', () => ({ ...jest.requireActual('../../log/errorClass'), logEvent: jest.fn() }))
+
+let mockScheme: 'light' | 'dark' = 'light'
+jest.mock('../../theme/useTheme', () => ({ useTheme: () => jest.requireActual('../../theme/colors').getColors(mockScheme) }))
+
+import { Ionicons } from '@expo/vector-icons'
+import { Switch, Text } from 'react-native'
+import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer'
+import { darkColors, lightColors } from '../../theme/colors'
+import { usePreferencesStore } from '../preferencesStore'
+import { FeatureList } from '../FeatureList'
+
+let root: ReactTestRenderer
+
+beforeEach(() => {
+  mockScheme = 'light'
+  usePreferencesStore.setState({ featureSwitches: {} })
+  act(() => {
+    root = create(<FeatureList />)
+  })
+})
+
+afterEach(() => act(() => root.unmount()))
+
+const texts = () => root.root.findAllByType(Text).map((node) => [node.props.children].flat().join(''))
+
+const switches = (): ReactTestInstance[] => root.root.findAllByType(Switch)
+
+const effortSwitch = () => switches().find((node) => node.props.accessibilityLabel === 'Effort')!
+
+const switchStates = () => switches().map((node) => [node.props.accessibilityLabel, node.props.accessibilityState.checked])
+
+test('a line at the top says the cards and the pill are arranged from the card\'s Edit', () => {
+  expect(texts()[0]).toMatch(/cards and the pill.*card's Edit/)
+})
+
+test('the features are listed in order, each with its icon, its name and its description', () => {
+  const names = ['Time', 'Distance', 'Pace', 'Elevation', 'Ahead', 'Effort', 'Description']
+  expect(texts().filter((text) => names.includes(text))).toEqual(names)
+  expect(texts()).toContain('How hard an outing felt, asked when you save it.')
+  expect(root.root.findAllByType(Ionicons).map((icon) => icon.props.name)).toEqual([
+    'time-outline',
+    'footsteps-outline',
+    'speedometer-outline',
+    'trending-up-outline',
+    'flag-outline',
+    'barbell-outline',
+    'reader-outline',
+  ])
+})
+
+test('Effort and Description carry a switch, labelled by the feature, on by default', () => {
+  expect(switchStates()).toEqual([
+    ['Effort', true],
+    ['Description', true],
+  ])
+})
+
+test('a switch turns its feature off and on again, at once', () => {
+  act(() => {
+    effortSwitch().props.onValueChange(false)
+  })
+  expect(usePreferencesStore.getState().featureSwitches).toEqual({ effort: false })
+  expect(switchStates()).toEqual([
+    ['Effort', false],
+    ['Description', true],
+  ])
+  act(() => {
+    effortSwitch().props.onValueChange(true)
+  })
+  expect(usePreferencesStore.getState().featureSwitches).toEqual({})
+  expect(switchStates()[0]).toEqual(['Effort', true])
+})
+
+const switchLook = (node: ReactTestInstance) => ({
+  value: node.props.value,
+  thumbColor: node.props.thumbColor,
+  trackColor: node.props.trackColor,
+})
+
+test.each([
+  ['light', lightColors],
+  ['dark', darkColors],
+] as const)('in the %s scheme, a switch wears the theme\'s thumb and track colours, on and off, and shows the stored switch', (name, colors) => {
+  mockScheme = name
+  act(() => root.update(<FeatureList />))
+  const tracks = { true: colors.switchTrackOn, false: colors.switchTrackOff }
+  expect(switchLook(effortSwitch())).toEqual({ value: true, thumbColor: colors.switchThumbOn, trackColor: tracks })
+  act(() => {
+    usePreferencesStore.getState().setFeatureOn('effort', false)
+  })
+  expect(switchLook(effortSwitch())).toEqual({ value: false, thumbColor: colors.switchThumbOff, trackColor: tracks })
+})
+
+test('a switch stays the same switch when it is turned, so the platform slides its thumb', () => {
+  const before = effortSwitch()
+  act(() => {
+    before.props.onValueChange(false)
+  })
+  expect(effortSwitch()).toBe(before)
+})

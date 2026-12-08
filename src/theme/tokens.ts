@@ -65,3 +65,9 @@ export const MapTokens = {
   holdToStopMs: 1000,
   recordRingWidth: 3,
 } as const
+
+// The app's controls, outside the map's.
+export const ControlTokens = {
+  // A control that cannot be pressed now.
+  disabledOpacity: 0.5,
+} as const

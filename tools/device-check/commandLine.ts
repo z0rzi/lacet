@@ -117,6 +117,11 @@ const noArguments = (name: string) => (args: string[]) => {
 // difficulties are.
 export const EFFORTS = ['Easy', 'Moderate', 'Hard', 'Max']
 
+function effortOption(value: string): string {
+  if (!EFFORTS.includes(value)) throw new UsageError(`--effort must be one of ${EFFORTS.join(', ')}`)
+  return value.toLowerCase()
+}
+
 // The app's sports (src/sport/sport.ts) as it stores them; held as the difficulties are.
 export const SPORTS = ['walk', 'hike', 'run', 'trail-run', 'ride']
 export const DEFAULT_SPORT = 'hike'
@@ -241,12 +246,16 @@ const COMMANDS = {
     help: [
       'save the paused agent session as the activity DEVCHECK <name>, linked to',
       "the trail shown, with the recording's sport unless --sport says otherwise",
+      'and no effort unless --effort gives one',
     ],
     parse: (args: string[]) => {
-      const { values, positionals } = options(args, { effort: { type: 'string', default: 'Easy' }, sport: { type: 'string' } })
+      const { values, positionals } = options(args, { effort: { type: 'string' }, sport: { type: 'string' } })
       const name = devcheckName(exactly(positionals, 1, 'record save <name>')[0])
-      if (!EFFORTS.includes(values.effort)) throw new UsageError(`--effort must be one of ${EFFORTS.join(', ')}`)
-      return { name, effort: values.effort.toLowerCase(), sport: values.sport === undefined ? undefined : sportOption(values.sport) }
+      return {
+        name,
+        effort: values.effort === undefined ? undefined : effortOption(values.effort),
+        sport: values.sport === undefined ? undefined : sportOption(values.sport),
+      }
     },
     run: async (c) => recordReport('record-save', await hookData('record-save', { name: c.name, effort: c.effort, sport: c.sport })),
     step: { refused: AN_AGENT_SESSION },

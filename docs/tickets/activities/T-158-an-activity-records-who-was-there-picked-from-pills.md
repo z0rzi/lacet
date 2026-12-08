@@ -6,7 +6,7 @@ priority: next
 origin: owner
 filed: 2026-12-08
 from: T-132
-blocked_by: [T-132]
+blocked_by: []
 ---
 # T-158: an activity records who was there, picked from pills
 

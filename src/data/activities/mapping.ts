@@ -1,18 +1,17 @@
-import { readSport, type Sport } from '../../sport/sport'
+import { readFieldValues, writeFieldValues, type FieldColumns } from '../../fields/storedFields'
+import { readSport } from '../../sport/sport'
 import { metricsForSegments } from '../geo/metrics'
 import { OverviewColumns, overviewColumns, overviewFromColumns, simplifyToOverview } from '../geo/overview'
 import { movingDurationMs } from './duration'
 import {
-  Activity, ActivityGeometry, ActivityMetrics, ActivityOverviewRow, ActivitySummary,
-  Effort, LiveTrackPoint, NewActivityInput, RecordingSession, TrackPoint,
+  Activity, ActivityFormFields, ActivityGeometry, ActivityMetrics, ActivityOverviewRow, ActivitySummary,
+  LiveTrackPoint, NewActivityInput, RecordingSession, TrackPoint,
 } from './types'
 
-export interface ActivityRow extends OverviewColumns {
+export interface ActivityRow extends OverviewColumns, FieldColumns {
   id: number
   name: string
-  effort: string
   sport: string
-  comments: string | null
   linkedTrailId: number | null
   geometry: string
   distanceMeters: number
@@ -24,7 +23,7 @@ export interface ActivityRow extends OverviewColumns {
   createdAt: number
 }
 
-type ActivitySummaryRow = Omit<ActivityRow, 'comments' | 'geometry' | 'endedAt'>
+type ActivitySummaryRow = Omit<ActivityRow, 'geometry' | 'endedAt'>
 
 export type ActivityInsertValues = Omit<ActivityRow, 'id'>
 
@@ -50,13 +49,6 @@ export interface RecordingPointRow {
 }
 
 export type RecordingPointInsertValues = Omit<RecordingPointRow, 'id'>
-
-export interface ActivityFormFields {
-  name: string
-  effort: Effort
-  sport: Sport
-  comments: string | null
-}
 
 export function serializeActivityGeometry(geometry: ActivityGeometry): string {
   return JSON.stringify(geometry)
@@ -108,8 +100,8 @@ export function rowToSummary(row: ActivitySummaryRow): ActivitySummary {
   return {
     id: row.id,
     name: row.name,
-    effort: row.effort as Effort,
     sport: readSport(row.sport),
+    ...readFieldValues(row),
     metrics: {
       distanceMeters: row.distanceMeters,
       durationSeconds: row.durationSeconds,
@@ -129,7 +121,6 @@ export function rowToOverviewRow(row: ActivitySummaryRow): ActivityOverviewRow {
 export function rowToActivity(row: ActivityRow): Activity {
   return {
     ...rowToSummary(row),
-    comments: row.comments,
     geometry: deserializeActivityGeometry(row.geometry),
     endedAt: row.endedAt,
   }
@@ -157,10 +148,7 @@ export function buildNewActivityInput(
 ): NewActivityInput {
   const endedAt = session.pausedAt ?? lastTrackPoint(segments)?.t ?? session.startedAt
   return {
-    name: form.name,
-    effort: form.effort,
-    sport: form.sport,
-    comments: form.comments,
+    ...form,
     linkedTrailId: session.linkedTrailId,
     geometry: { segments },
     metrics: activityMetricsFromSegments(segments, session.startedAt, endedAt, session.pausedMs),
@@ -172,9 +160,8 @@ export function buildNewActivityInput(
 export function inputToActivityValues(input: NewActivityInput, now: number): ActivityInsertValues {
   return {
     name: input.name,
-    effort: input.effort,
     sport: input.sport,
-    comments: input.comments,
+    ...writeFieldValues(input),
     linkedTrailId: input.linkedTrailId,
     geometry: serializeActivityGeometry(input.geometry),
     ...overviewColumns(simplifyToOverview(input.geometry.segments)),

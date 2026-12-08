@@ -123,6 +123,7 @@ describe('historyActivityIds', () => {
     name: `Activity ${id}`,
     effort: 'moderate',
     sport,
+    comments: null,
     metrics: { distanceMeters, durationSeconds: 3600, elevationGainMeters: 100, elevationLossMeters: 100 },
     linkedTrailId: null,
     startedAt,

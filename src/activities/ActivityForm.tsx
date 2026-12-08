@@ -1,30 +1,25 @@
 import { useCallback, useState } from 'react'
 import { Alert, Pressable, StyleSheet, Text } from 'react-native'
-import { ActivityMetrics, Effort } from '../data/activities/types'
+import type { ActivityFormFields, ActivityMetrics } from '../data/activities/types'
 import { EnumSelector } from '../components/EnumSelector'
 import { MetricsGrid } from '../components/MetricsGrid'
+import { HeaderAction } from '../components/HeaderAction'
 import { FormField, FormScreen, FormTextInput, SubmitButton } from '../components/form'
 import { sportField, type Sport } from '../sport/sport'
+import { readEnumValue } from '../fields/enumValue'
+import { fieldsOn, savedFieldValues, type FieldInput } from '../fields/fields'
+import type { StoredFields } from '../fields/storedFields'
+import { usePreferencesStore } from '../settings/preferencesStore'
 import { saveFormName } from './defaultName'
-import { effortField } from './effort'
 import { activityMetricTiles } from './format'
 import { useTheme } from '../theme/useTheme'
 import { errorClass, logEvent } from '../log'
-
-export interface ActivityFormValues {
-  name: string
-  effort: Effort
-  sport: Sport
-  comments: string | null
-}
 
 export function ActivityForm({
   metrics,
   initialSport,
   linkedTrailName,
   startedAt,
-  initialEffort,
-  initialComments,
   onSave,
   onDiscard,
 }: {
@@ -32,9 +27,7 @@ export function ActivityForm({
   initialSport: Sport
   linkedTrailName: string | null
   startedAt: number
-  initialEffort: Effort | null
-  initialComments: string
-  onSave: (values: ActivityFormValues) => Promise<void>
+  onSave: (values: ActivityFormFields) => Promise<void>
   onDiscard: () => Promise<void>
 }) {
   const c = useTheme()
@@ -42,29 +35,24 @@ export function ActivityForm({
   const [chosenSport, setSport] = useState<Sport | null>(null)
   const sport = chosenSport ?? initialSport
   const [typedName, setTypedName] = useState<string | null>(null)
-  const [effort, setEffort] = useState<Effort | null>(initialEffort)
-  const [comments, setComments] = useState(initialComments)
+  const [entered, setEntered] = useState<StoredFields>({})
   const [busy, setBusy] = useState(false)
+  const switches = usePreferencesStore((s) => s.featureSwitches)
   const name = saveFormName(typedName, sport, linkedTrailName, startedAt)
+  const fieldValues = savedFieldValues(entered, switches)
 
-  const canSave = name.trim().length > 0 && effort !== null && !busy
+  const canSave = name.trim().length > 0 && !busy
 
   const handleSave = useCallback(async () => {
-    if (effort === null) return
     setBusy(true)
     try {
-      await onSave({
-        name: name.trim(),
-        effort,
-        sport,
-        comments: comments.trim().length > 0 ? comments.trim() : null,
-      })
+      await onSave({ name: name.trim(), sport, ...fieldValues })
     } catch (error) {
       logEvent('error', 'error', 'saving the activity failed', { errorClass: errorClass(error) })
       Alert.alert('Could not save activity', 'Something went wrong while saving. Please try again.')
       setBusy(false)
     }
-  }, [comments, effort, name, onSave, sport])
+  }, [fieldValues, name, onSave, sport])
 
   const handleDiscard = useCallback(() => {
     Alert.alert('Discard activity?', 'This recording will be permanently deleted.', [
@@ -86,6 +74,8 @@ export function ActivityForm({
 
   return (
     <FormScreen>
+      <HeaderAction icon="save-outline" accessibilityLabel="Save" disabled={!canSave} onPress={handleSave} />
+
       <MetricsGrid items={activityMetricTiles(metrics, 'form')} />
 
       <FormField label="Sport *">
@@ -96,13 +86,19 @@ export function ActivityForm({
         <FormTextInput value={name} onChangeText={setTypedName} placeholder="Activity name" />
       </FormField>
 
-      <FormField label="Effort *">
-        <EnumSelector field={effortField} value={effort} onChange={setEffort} />
-      </FormField>
+      {fieldsOn(switches).map((field) => (
+        <FormField key={field.code} label={field.label}>
+          <FieldControl
+            input={field.input}
+            value={entered[field.column] ?? null}
+            onChange={(value) => setEntered((prev) => ({ ...prev, [field.column]: value }))}
+          />
+        </FormField>
+      ))}
 
-      <FormField label="Comments">
-        <FormTextInput value={comments} onChangeText={setComments} placeholder="Optional" multiline />
-      </FormField>
+      <Pressable accessibilityLabel="Discard activity" disabled={busy} onPress={handleDiscard} style={styles.discard}>
+        <Text style={[styles.discardLabel, { color: c.danger }]}>Discard</Text>
+      </Pressable>
 
       <SubmitButton
         accessibilityLabel="Save activity"
@@ -112,14 +108,28 @@ export function ActivityForm({
         onPress={handleSave}
       />
       {!canSave && !busy && (
-        <Text style={[styles.hint, { color: c.onSurfaceVariant }]}>Name and effort are needed.</Text>
+        <Text style={[styles.hint, { color: c.onSurfaceVariant }]}>A name is needed.</Text>
       )}
-
-      <Pressable accessibilityLabel="Discard activity" disabled={busy} onPress={handleDiscard} style={styles.discard}>
-        <Text style={[styles.discardLabel, { color: c.danger }]}>Discard</Text>
-      </Pressable>
     </FormScreen>
   )
+}
+
+// A field's input: an enum field's chips, through the selector the sport's chips use, or a text box.
+function FieldControl({
+  input,
+  value,
+  onChange,
+}: {
+  input: FieldInput
+  value: string | null
+  onChange: (value: string) => void
+}) {
+  switch (input.kind) {
+    case 'enum':
+      return input.field.open((field) => <EnumSelector field={field} value={readEnumValue(field, value)} onChange={onChange} />)
+    case 'text':
+      return <FormTextInput value={value ?? ''} onChangeText={onChange} placeholder="Optional" multiline={input.multiline} />
+  }
 }
 
 const styles = StyleSheet.create({

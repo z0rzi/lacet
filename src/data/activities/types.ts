@@ -1,6 +1,6 @@
+import type { FieldValues } from '../../fields/storedFields'
 import type { Sport } from '../../sport/sport'
 import { OverviewFields } from '../geo/overview'
-export type Effort = 'easy' | 'moderate' | 'hard' | 'max'
 
 export interface TrackPoint { lat: number; lng: number; ele: number | null; t: number }
 export interface LiveTrackPoint extends TrackPoint { segment: number }
@@ -13,11 +13,13 @@ export interface ActivityMetrics {
   elevationLossMeters: number | null
 }
 
-export interface NewActivityInput {
+// What the save form gives.
+export interface ActivityFormFields extends FieldValues {
   name: string
-  effort: Effort
   sport: Sport
-  comments: string | null
+}
+
+export interface NewActivityInput extends ActivityFormFields {
   linkedTrailId: number | null
   geometry: ActivityGeometry
   metrics: ActivityMetrics
@@ -25,10 +27,9 @@ export interface NewActivityInput {
   endedAt: number
 }
 
-export interface ActivitySummary {
+export interface ActivitySummary extends FieldValues {
   id: number
   name: string
-  effort: Effort
   sport: Sport
   metrics: ActivityMetrics
   linkedTrailId: number | null
@@ -37,7 +38,6 @@ export interface ActivitySummary {
 }
 
 export interface Activity extends ActivitySummary {
-  comments: string | null
   geometry: ActivityGeometry
   endedAt: number
 }

@@ -515,6 +515,12 @@ describe('the hooks on an agent session', () => {
     expect(kept).toBeNull()
   })
 
+  it('saves with no effort when none is given', async () => {
+    anAgentSession(true)
+    await expect(dispatch('record-save', { name: 'DEVCHECK climb' })).resolves.toMatchObject({ reply: 'ok' })
+    expect(cores.saveRecording).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ effort: null }))
+  })
+
   it("keeps the recording's sport when no sport is given", async () => {
     anAgentSession(true)
     await dispatch('record-save', { name: 'DEVCHECK climb', effort: 'easy' })
@@ -546,6 +552,7 @@ describe('the hooks on an agent session', () => {
   it.each([
     [{ effort: 'easy' }, 'name must be a string'],
     [{ name: 'DEVCHECK climb', effort: 'brutal' }, 'effort must be one of easy, moderate, hard, max'],
+    [{ name: 'DEVCHECK climb', effort: null }, 'effort must be one of easy, moderate, hard, max'],
     [{ name: 'DEVCHECK climb', effort: 'easy', comments: 'x' }, 'unknown arguments: comments'],
     [{ name: 'DEVCHECK climb', effort: 'easy', sport: 'unicycle' }, 'sport must be one of walk, hike, run, trail-run, ride'],
     [{ name: 'DEVCHECK climb', effort: 'easy', sport: null }, 'sport must be one of walk, hike, run, trail-run, ride'],

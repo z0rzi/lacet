@@ -4,13 +4,14 @@ import type { NativeStackHeaderProps } from 'expo-router'
 import { useTheme } from '../theme/useTheme'
 import { useGoBackOrHome } from './useGoBackOrHome'
 import { RecordingBanner } from '../recording/RecordingBanner'
-import { IconButton } from './IconButton'
+import { HeaderIcon } from './HeaderAction'
 
 const ROW_HEIGHT = 56
 
 // The root stack's header for every pushed screen: it owns the status-bar inset, so screens lay out
 // from under it, and it shows the recording banner while a recording runs, unless the screen opts
-// out. The title comes from the screen's options, declared once in app/_layout.tsx.
+// out. The title comes from the screen's options, declared once in app/_layout.tsx; an action right
+// of it comes from the screen's `headerRight` option, which a screen sets with HeaderAction.
 export function AppHeader({ options, route, recordingBanner = true }: NativeStackHeaderProps & { recordingBanner?: boolean }) {
   const c = useTheme()
   const insets = useSafeAreaInsets()
@@ -20,10 +21,11 @@ export function AppHeader({ options, route, recordingBanner = true }: NativeStac
   return (
     <View style={[styles.header, { paddingTop: insets.top, backgroundColor: c.surface, borderBottomColor: c.panelDivider }]}>
       <View style={styles.titleRow}>
-        <IconButton icon="arrow-back" size={24} color={c.onSurface} accessibilityLabel="Back" onPress={goBack} />
+        <HeaderIcon icon="arrow-back" accessibilityLabel="Back" onPress={goBack} />
         <Text style={[styles.title, { color: c.onSurface }]} numberOfLines={1} accessibilityRole="header">
           {title}
         </Text>
+        {options.headerRight?.({})}
       </View>
       {recordingBanner && <RecordingBanner />}
     </View>

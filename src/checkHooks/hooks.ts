@@ -1,8 +1,7 @@
-import { EFFORTS } from '../activities/effort'
 import type { ShowActivityOutcome } from '../activities/showActivity'
+import type { ActivityFormFields } from '../data/activities/types'
 import type { Difficulty } from '../data/trails/types'
-import type { ActivityFormFields } from '../data/activities/mapping'
-import type { Effort } from '../data/activities/types'
+import { EFFORTS, readFieldValues, type Effort } from '../fields/storedFields'
 import type { FollowMode } from '../map/followCamera'
 import type { MapMode } from '../map/mapMode'
 import type { LoadedRecording } from '../recording/mapRecording'
@@ -132,6 +131,14 @@ function difficulty(value: unknown): Difficulty {
   return known
 }
 
+// The effort a request names, none when it names none.
+function givenEffort(value: unknown): Effort | null {
+  if (value === undefined) return null
+  const known = EFFORTS.find((effort) => effort === value)
+  if (!known) throw new Error(`effort must be one of ${EFFORTS.join(', ')}`)
+  return known
+}
+
 // The sport a request names, if it names one.
 function givenSport(value: unknown): Sport | undefined {
   if (value === undefined) return undefined
@@ -203,7 +210,8 @@ function startArguments(args: Record<string, unknown>): { sport: Sport } {
 
 interface SaveArguments {
   name: string
-  effort: Effort
+  // None when no effort is given.
+  effort: Effort | null
   // The sport that replaces the recording's; the recording's when absent.
   sport: Sport | undefined
 }
@@ -212,8 +220,7 @@ function saveArguments(args: Record<string, unknown>): SaveArguments {
   const { name, effort, sport: chosen, ...rest } = args
   noOtherArguments(rest)
   if (typeof name !== 'string') throw new Error('name must be a string')
-  if (!EFFORTS.includes(effort as Effort)) throw new Error(`effort must be one of ${EFFORTS.join(', ')}`)
-  return { name, effort: effort as Effort, sport: givenSport(chosen) }
+  return { name, effort: givenEffort(effort), sport: givenSport(chosen) }
 }
 
 // Every hook the app answers, by the name the toolkit sends.
@@ -271,7 +278,7 @@ export const HOOKS: Record<string, Hook<Cores>> = {
       await cores.stopForSave()
       const recording = await cores.loadRecording()
       if (!recording || recording.session.id !== sessionId) throw new Error('the agent session ended before its save')
-      const activityId = await cores.saveRecording(recording, { name, effort, sport: sport ?? recording.session.sport, comments: null })
+      const activityId = await cores.saveRecording(recording, { name, sport: sport ?? recording.session.sport, ...readFieldValues({ effort }) })
       await cores.agentSession.drop()
       return ok({ sessionId, activityId })
     },

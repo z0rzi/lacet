@@ -1,6 +1,6 @@
 import { activitiesRepository } from '../data/activities'
-import type { RecordingSession, TrackPoint } from '../data/activities/types'
-import { buildNewActivityInput, groupPointsBySegment, type ActivityFormFields } from '../data/activities/mapping'
+import type { ActivityFormFields, RecordingSession, TrackPoint } from '../data/activities/types'
+import { buildNewActivityInput, groupPointsBySegment } from '../data/activities/mapping'
 import { usePreferencesStore } from '../settings/preferencesStore'
 import type { Sport } from '../sport/sport'
 import { useMapStore } from '../store/mapStore'

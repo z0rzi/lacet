@@ -124,7 +124,7 @@ describe('the items the list hook reads', () => {
   it('are the trails store for trails and the activities store for activities', () => {
     const overview = { metrics: { distanceMeters: 0, durationSeconds: 0, elevationGainMeters: 0, elevationLossMeters: 0 }, createdAt: 1, overviewGeometry: null, start: null }
     useTrailsStore.setState({ trails: [{ ...overview, id: 5, name: 'DEVCHECK climb', difficulty: 'easy', sport: 'hike' }] })
-    useActivitiesStore.setState({ activities: [{ ...overview, id: 12, name: 'Sunday walk', effort: 'easy', sport: 'hike', linkedTrailId: null, startedAt: 1 }] })
+    useActivitiesStore.setState({ activities: [{ ...overview, id: 12, name: 'Sunday walk', effort: 'easy', sport: 'hike', comments: null, linkedTrailId: null, startedAt: 1 }] })
     expect(cores.listed('trail')).toMatchObject([{ id: 5, name: 'DEVCHECK climb' }])
     expect(cores.listed('activity')).toMatchObject([{ id: 12, name: 'Sunday walk' }])
   })

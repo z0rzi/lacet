@@ -22,7 +22,7 @@ import { HOOKS, type Cores } from '../../../src/checkHooks/hooks'
 import { replyText, type HookReply } from '../../../src/checkHooks/reply'
 import { cleanupReport, deleteReport, importReport, listReport, parseBroadcast, recordReport, stateReport } from '../hookReply'
 import { snapshotFiles } from '../snapshotFiles'
-import { EFFORTS as APP_EFFORTS } from '../../../src/activities/effort'
+import { EFFORTS as APP_EFFORTS } from '../../../src/fields/storedFields'
 import { DIFFICULTIES as APP_DIFFICULTIES } from '../../../src/trails/difficulty'
 import { isDevcheckName as appIsDevcheckName } from '../../../src/checkHooks/hook'
 import { DEFAULT_SPORT as APP_DEFAULT_SPORT, SPORT_CODES as APP_SPORTS } from '../../../src/sport/sport'
@@ -258,6 +258,7 @@ describe("the toolkit's reading of a check hook's reply", () => {
     ['record-resume', 'paused', {}, 'agent session 42 resumed'],
     ['record-discard', 'paused', {}, 'agent session 42 discarded'],
     ['record-save', 'paused', { name: 'DEVCHECK climb', effort: 'easy' }, 'agent session 42 saved as activity 31'],
+    ['record-save', 'paused', { name: 'DEVCHECK climb' }, 'agent session 42 saved as activity 31'],
     ['record-save', 'paused', { name: 'DEVCHECK climb', effort: 'easy', sport: 'ride' }, 'agent session 42 saved as activity 31'],
   ] as const)("prints the app's %s answer", async (hook, recording, args, printedAnswer) => {
     expect(recordReport(hook, await answered(appWith(recording), hook, args))).toBe(printedAnswer)

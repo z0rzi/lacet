@@ -11,6 +11,7 @@ import { useOfflineStore } from '../map/offline/offlineStore'
 import { offlineStatusForTrail } from '../map/offline/status'
 import type { MenuAnchor } from '../components/ActionsMenu'
 import { CardSummaryRow, CardTitleRow } from '../components/CardRows'
+import { enumValue } from '../fields/enumValue'
 import { sportField } from '../sport/sport'
 import { TrailActions } from './TrailActions'
 import { FamilyList } from '../activities/FamilyList'
@@ -63,10 +64,7 @@ export function TrailInfoSheet({
         </View>
       ) : (
         <CardSummaryRow
-          badges={[
-            { field: difficultyField, value: trail.difficulty },
-            { field: sportField, value: trail.sport },
-          ]}
+          badges={[enumValue(difficultyField, trail.difficulty), enumValue(sportField, trail.sport)]}
         />
       )}
 

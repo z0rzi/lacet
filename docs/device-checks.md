@@ -348,3 +348,23 @@ prefix (`IDEA-18` is `T-18`).
   row opening on the last sport used, and the form's own save of a changed sport. Owed: the
   owner's feel of the countdown, a real ride above 36 km/h, a believable moving time on a real run.
 
+- **feature-list, the feature list and the field registry** (T-132, spec `feature-list`) was checked
+  on the device on 2026-12-08, release builds of `9951f74`, then `3395ca9`, `e76a645` and `8ff43fb`,
+  on the owner's data. Confirmed: the update kept every activity (same count, migration 0011
+  applied, the stored efforts and a track intact); Settings → Features lists the seven features, a
+  switch on Effort and Description only; Effort off hides the save form's selector and every effort
+  badge without a restart, on brings them back; Description off hides a stored text, on brings it
+  back; a switch off survives a force-stop; the debug log holds `settings` `feature switched`
+  `{feature, on}`; `record save` with no `--effort` stores a null effort and no badge shows; a
+  trail's card shows a linked activity's description under its name on two lines, a tap on it
+  showing the activity; the save form has a save icon ("Save") right of its title and ends with the
+  "Save activity" button, and the owner saved with the icon; the switch's thumb slides both ways,
+  in ~50 ms frames, once react-native-screens is patched (`e76a645`); its colours match the dark
+  theme to the pixel; after that patch, the map's framing and controls and a scrolled Trails list
+  are unchanged by a push and a pop, with no native error. Unobserved: Settings scrolling, since its
+  rows fit this phone's screen at its font scale; the "A name is needed." hint under a disabled
+  Save, since the toolkit cannot clear the prefilled name (T-168); the switch's colours in the light
+  scheme, since the phone's scheme follows its night schedule and the toolkit cannot set it (both
+  runs were after dark). Owed, the owner's: whether the Features page reads well and is easy to
+  find, whether the switches look right and slide, and whether the save form feels right with the
+  save icon at the top and Save at the bottom.

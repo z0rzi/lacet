@@ -1,0 +1,56 @@
+diff --git a/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/Screen.kt b/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/Screen.kt
+index 76bb694..a16b69d 100644
+--- a/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/Screen.kt
++++ b/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/Screen.kt
+@@ -5,6 +5,7 @@ import android.content.pm.ActivityInfo
+ import android.graphics.Paint
+ import android.os.Build
+ import android.os.Parcelable
++import android.util.Log
+ import android.util.SparseArray
+ import android.view.MotionEvent
+ import android.view.View
+@@ -15,6 +16,7 @@ import android.widget.ImageView
+ import androidx.annotation.RequiresApi
+ import androidx.coordinatorlayout.widget.CoordinatorLayout
+ import androidx.core.view.children
++import androidx.core.view.doOnPreDraw
+ import androidx.fragment.app.Fragment
+ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+ import com.facebook.react.bridge.ReactContext
+@@ -550,6 +552,14 @@ class Screen(
+     override fun onAttachedToWindow() {
+         super.onAttachedToWindow()
+ 
++        // Fabric lays out a screen's subtree before the fragment attaches it, and attaching clears
++        // every view's laid-out flag (View.onAttachedToWindow). React Native views are laid out by
++        // Fabric alone, on a change of their frame, so the flag would stay false for the screen's
++        // life, and a view that animates only once laid out (SwitchCompat.setChecked) would jump.
++        // The frames are already right: laying each view out at its own frame restores the flag,
++        // before the first frame drawn after the attach.
++        doOnPreDraw { restoreLaidOutFlags() }
++
+         // Insets handler for formSheet is added onResume but it is often too late if we use input
+         // with autofocus - onResume is called after finishing animator animation.
+         // onAttachedToWindow is called before onApplyWindowInsets so we use it to set the handler
+@@ -563,6 +573,20 @@ class Screen(
+         }
+     }
+ 
++    private fun restoreLaidOutFlags() {
++        var restored = 0
++
++        fun restore(view: View) {
++            if (!view.isLaidOut) {
++                view.layout(view.left, view.top, view.right, view.bottom)
++                restored++
++            }
++            if (view is ViewGroup) view.children.forEach(::restore)
++        }
++        children.forEach(::restore)
++        Log.i(TAG, "[onfoot-patch] Screen laid-out flags restored: $restored views")
++    }
++
+     private fun dispatchSheetDetentChanged(
+         detentIndex: Int,
+         isStable: Boolean,

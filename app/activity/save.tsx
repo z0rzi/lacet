@@ -53,8 +53,6 @@ export default function SaveActivityScreen() {
       initialSport={session.sport}
       linkedTrailName={linkedTrailName}
       startedAt={session.startedAt}
-      initialEffort={null}
-      initialComments=""
       onSave={async (fields) => {
         await saveFromForm(recording, fields)
         goToMap()

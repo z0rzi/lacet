@@ -1,9 +1,6 @@
-import { EFFORTS, effortLabel, effortColor, effortField } from '../effort'
+import { effortLabel, effortColor, effortField } from '../effort'
+import { EFFORTS } from '../../fields/storedFields'
 import { lightColors } from '../../theme/colors'
-
-test('EFFORTS lists all four in ascending order', () => {
-  expect(EFFORTS).toEqual(['easy', 'moderate', 'hard', 'max'])
-})
 
 test('effortLabel capitalizes each level', () => {
   expect(effortLabel('easy')).toBe('Easy')

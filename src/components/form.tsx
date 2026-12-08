@@ -2,6 +2,7 @@ import { ReactNode } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useTheme } from '../theme/useTheme'
+import { ControlTokens } from '../theme/tokens'
 import { ProgressFill } from './ProgressFill'
 
 // Breathing room between the focused field and the top of the keyboard.
@@ -83,7 +84,7 @@ export function SubmitButton({
       accessibilityLabel={accessibilityLabel}
       disabled={disabled}
       onPress={onPress}
-      style={[styles.save, { backgroundColor: c.controlAccent, opacity: disabled ? 0.5 : 1 }]}
+      style={[styles.save, { backgroundColor: c.controlAccent, opacity: disabled ? ControlTokens.disabledOpacity : 1 }]}
     >
       {progress !== undefined && <ProgressFill progress={progress} color={c.controlAccentProgress} />}
       {busy ? <ActivityIndicator color={c.onControlAccent} /> : <Text style={[styles.saveLabel, { color: c.onControlAccent }]}>{label}</Text>}

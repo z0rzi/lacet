@@ -36,8 +36,8 @@ asks and what it shows from the whole app at once, without a restart; what was a
 kept and comes back when the feature is turned on again.
 
 Two features have a field today, **Effort** and **Description** (today's comments). The save form
-asks them only while their feature is on, and both are optional: the form puts the name and Save
-first and the optional fields below, so the usual save is one tap.
+asks them only while their feature is on, and both are optional: a save icon at the top of the form,
+beside its title, saves at once, so the usual save is one tap; a Save button also ends the form.
 
 A trail's list of activities shows each activity's description under its name, on two lines at
 most, so the walker reads what each outing was like without opening it.
@@ -61,6 +61,9 @@ and their track.
 - **An entity's summary in a list row and a card**: `EntitySummary` and the card's summary row,
   which today require a badge. Both learn to render with the badges they are given, none included;
   the trail's difficulty keeps passing its own.
+- **A header's action**: none before this work (added with Task 07, after the owner's ruling).
+  `HeaderAction` is the first, set from the screen through expo-router's `headerRight`, and
+  `HeaderIcon` is extracted from `AppHeader`'s Back button so both share one look.
 - **A migration test**: none exists. Nothing to share; the harness this work adds is the first
   occupant and T-157 to T-159 are its next users.
 
@@ -85,8 +88,8 @@ and their track.
 17. As a walker who turns Description back on, I want my texts back, so that the switch is safe to try.
 18. As a walker, I want to save an activity without choosing an effort, so that a short walk is saved in one tap.
 19. As a walker, I want an activity saved without effort to show no effort badge, so that nothing is invented for me.
-20. As a walker, I want the name and Save at the top of the form, so that the usual save needs no scrolling.
-21. As a walker, I want the optional fields below Save, so that I fill them only when I care.
+20. As a walker, I want a save icon at the top of the form, so that the usual save needs no scrolling.
+21. As a walker, I want a Save button after the optional fields, so that I save where I finish filling them.
 22. As a walker, I want Save refused only when the name is empty, and told why, so that I know what is missing.
 23. As a walker, I want the sport still asked above the name, so that the suggested name keeps following it.
 24. As a walker, I want the free text called Description, so that it reads as what the outing was and matches the trail's.
@@ -153,6 +156,9 @@ and their track.
 - The Settings row component is extended, not forked: an optional subtitle, and a trailing control
   that is the chevron of a navigating row or a switch. A switch row is labelled for accessibility by
   its feature's name and exposes its state.
+- The switch takes the app's own colours, its thumb and its track both, on and off, in both schemes,
+  and slides when it changes, as a platform switch does. The owner found the first build's switch
+  oddly coloured and not animating (2026-12-08).
 - The look follows the Cashew app the owner showed: rows of icon, title, grey subtitle and trailing
   control. Group headings and editable lists are not needed by a flat list of seven and are not
   built.
@@ -184,8 +190,12 @@ and their track.
 
 ### The save form
 
-- Order: the stats, the sport, the name, **Save**, then the asked fields in the registry's order,
-  then Discard. The hint under a disabled Save says a name is needed.
+- Order: the stats, the sport, the name, then the asked fields in the registry's order, then
+  Discard, then **Save** at the very bottom. The hint under a disabled Save says a name is needed.
+- **Save is also a save icon at the top**, on the header's line, right of the "Save activity" title:
+  the same action, enabled and disabled with the bottom button, labelled for accessibility. The
+  owner ruled this on 2026-12-08 after the final check, over the earlier "Save above the optional
+  fields": a Save button between the fields looked out of place.
 - The form holds one value per asked field, each starting empty. Saving passes the name, the sport
   and the fields' values; a field not asked, or left empty, is saved as null.
 - Save is enabled when the name is not blank and nothing is in flight. No field is required.
@@ -267,7 +277,7 @@ its internals. Pure logic is written test-first.
   hydration drops an unknown code and a non-boolean; a failed hydration reads the defaults. Prior
   art: the pace-or-speed tests in the same file.
 - **The save form (existing render test).** With both features on, the effort chips and the
-  description input are present and come after Save, which comes after the name. With Effort off,
+  description input are present and come after the name, and the Save button comes last. With Effort off,
   no effort chip. Save with a name and no effort calls back with a null effort. A blank name
   disables Save. Prior art: the sport tests in the same file.
 - **The activity mapping and repository (existing).** A row with a null effort maps to an activity
@@ -290,7 +300,8 @@ its internals. Pure logic is written test-first.
 **Checks only the user can do:**
 
 - The Features page reads well and is easy to find from Settings.
-- The save form feels right with Save above the optional fields.
+- The save form feels right with the save icon at the top and Save at the bottom.
+- The Features page's switches look right in the app's colours and slide when tapped.
 
 ## Out of Scope
 
@@ -307,8 +318,8 @@ its internals. Pure logic is written test-first.
 ## Further Notes
 
 - **Reservation, from the grilling.** Every save form shows every field whose feature is on,
-  whatever the sport: a daily short walk gets the form of a long hike. Save comes first to soften
-  it. A per-sport override is the fix if it hurts.
+  whatever the sport: a daily short walk gets the form of a long hike. The save icon at the top
+  softens it. A per-sport override is the fix if it hurts.
 - **Two readings of T-132 this spec settles**, for the owner to overrule:
   1. T-132 puts a switch on each feature but Time and Distance, and has this piece read only fields.
      Pace, Elevation and Ahead would then carry switches that change nothing until T-160 and T-162.

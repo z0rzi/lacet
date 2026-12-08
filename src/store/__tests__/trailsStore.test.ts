@@ -27,7 +27,7 @@ const summary = (id: number): TrailOverviewRow => ({
   createdAt: id, overviewGeometry: null, start: null,
 })
 const activitySummary = (id: number, linkedTrailId: number | null): ActivityOverviewRow => ({
-  id, name: `A${id}`, effort: 'easy', sport: 'hike',
+  id, name: `A${id}`, effort: 'easy', sport: 'hike', comments: null,
   metrics: { distanceMeters: 0, durationSeconds: 0, elevationGainMeters: 0, elevationLossMeters: 0 },
   linkedTrailId, startedAt: id, createdAt: id, overviewGeometry: null, start: null,
 })

@@ -3,12 +3,14 @@ import { EntityListItem } from '../components/EntityListItem'
 import { EntitySummary } from '../components/EntitySummary'
 import type { MenuAnchor } from '../components/ActionsMenu'
 import { formatDuration } from '../format/units'
+import { activityShows } from '../fields/fields'
+import { usePreferencesStore } from '../settings/preferencesStore'
 import { sportInfo } from '../sport/sport'
-import { effortField } from './effort'
 import { formatActivityDate, formatActivitySummary } from './format'
 
 // An activity's row: in the Activities list with its actions, or compact in a list over the map. In
-// its trail's family the distance is the trail's, so the row gives the date and the duration.
+// its trail's family the distance is the trail's, so the row gives the date and the duration, and
+// the activity's description tells the outings apart.
 export function ActivityListItem({
   activity,
   onSelect,
@@ -24,6 +26,8 @@ export function ActivityListItem({
   selected?: boolean
   inFamily?: boolean
 }) {
+  const switches = usePreferencesStore((s) => s.featureSwitches)
+  const shows = activityShows(activity, switches)
   const date = formatActivityDate(activity.startedAt)
   const lines: [string, ...string[]] = inFamily
     ? [`${date} · ${formatDuration(activity.metrics.durationSeconds)}`]
@@ -34,7 +38,8 @@ export function ActivityListItem({
       selected={selected}
       icon={sportInfo(activity.sport).icon}
       title={activity.name}
-      summary={<EntitySummary badge={{ field: effortField, value: activity.effort }} lines={lines} />}
+      summary={<EntitySummary badges={shows.badges} lines={lines} />}
+      description={inFamily ? shows.description : null}
       onPress={() => onSelect(activity.id)}
       pressAccessibilityLabel={`Show ${activity.name} on map`}
       actions={

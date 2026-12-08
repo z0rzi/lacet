@@ -11,6 +11,7 @@ export function EntityListItem({
   icon,
   title,
   summary,
+  description,
   onPress,
   pressAccessibilityLabel,
   actions,
@@ -21,6 +22,8 @@ export function EntityListItem({
   title: string
   // Under the title: the entity's badge and summary lines, as EntitySummary draws them.
   summary: ReactNode
+  // Under the title, before the summary, cut to two lines.
+  description?: string | null
   onPress: () => void
   pressAccessibilityLabel: string
   actions?: { accessibilityLabel: string; onOpen: (anchor: MenuAnchor) => void }
@@ -57,6 +60,11 @@ export function EntityListItem({
           >
             {title}
           </Text>
+          {description != null && (
+            <Text style={[styles.description, { color: c.onSurfaceVariant }]} numberOfLines={2}>
+              {description}
+            </Text>
+          )}
           {summary}
         </View>
       </Pressable>
@@ -75,4 +83,5 @@ const styles = StyleSheet.create({
   besideIcon: { marginLeft: 10 },
   name: { fontSize: 16, fontWeight: '700' },
   compactName: { fontSize: 14, fontWeight: '600' },
+  description: { fontSize: 13, lineHeight: 18 },
 })

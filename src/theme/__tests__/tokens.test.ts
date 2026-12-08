@@ -1,4 +1,4 @@
-import { MapTokens } from '../tokens'
+import { ControlTokens, MapTokens } from '../tokens'
 
 test('MapTokens carries the ported map behavior constants', () => {
   expect(MapTokens.locationZoom).toBe(15)
@@ -8,4 +8,8 @@ test('MapTokens carries the ported map behavior constants', () => {
   expect(MapTokens.pitchSensitivity).toBe(0.3)
   expect(MapTokens.controlSize).toBe(36)
   expect(MapTokens.terrainExaggeration).toBe(1.0)
+})
+
+test('a disabled control is drawn at half opacity', () => {
+  expect(ControlTokens.disabledOpacity).toBe(0.5)
 })

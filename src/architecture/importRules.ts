@@ -22,6 +22,12 @@ export const IMPORT_RULES: ImportRule[] = [
     rationale:
       'The data layer computes and persists; turning a value into a string for the screen is presentation. Formatters living in data/geo is what ARCH-1 was.',
   },
+  {
+    within: 'src/data/',
+    mustNotImport: 'fields/fields',
+    rationale:
+      "How a field is asked and shown (labels, colours, its feature) is presentation. The data layer reads and writes a field's values through fields/storedFields, the registry's storage part.",
+  },
 ]
 
 export interface ImportRuleViolation {

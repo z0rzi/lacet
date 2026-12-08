@@ -78,6 +78,13 @@
       "when": 1796218462368,
       "tag": "0010_sport",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1796742647651,
+      "tag": "0011_effort_optional",
+      "breakpoints": true
     }
   ]
 }

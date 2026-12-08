@@ -6,7 +6,7 @@ priority: next
 origin: owner
 filed: 2026-12-08
 from: T-132
-blocked_by: [T-132, T-122]
+blocked_by: [T-122]
 ---
 # T-160: a detail card is built from sections, one of them its head
 

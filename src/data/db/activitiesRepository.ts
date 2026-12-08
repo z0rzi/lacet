@@ -1,4 +1,5 @@
 import { and, asc, desc, eq } from 'drizzle-orm'
+import { byColumn } from '../../fields/storedFields'
 import { ActivitiesRepository } from '../activities/repository'
 import {
   deserializeActivityGeometry, inputToActivityValues, pointsToInsertValues,
@@ -11,8 +12,8 @@ import { activities, recordingPoints, recordingSessions } from './schema'
 const overviewRowColumns = {
   id: activities.id,
   name: activities.name,
-  effort: activities.effort,
   sport: activities.sport,
+  ...byColumn((field) => activities[field.column]),
   linkedTrailId: activities.linkedTrailId,
   distanceMeters: activities.distanceMeters,
   durationSeconds: activities.durationSeconds,

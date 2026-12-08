@@ -5,7 +5,7 @@ triage: needs-grilling
 priority: later
 origin: owner
 filed: 2026-11-28
-blocked_by: [T-132]
+blocked_by: []
 ---
 # T-134: a filter menu for trails and activities
 

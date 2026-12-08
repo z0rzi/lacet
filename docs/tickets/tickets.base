@@ -45,6 +45,8 @@ views:
       - from
       - blocked_by
     sort:
+      - property: file.name
+        direction: ASC
       - property: formula.rank
         direction: ASC
       - property: filed

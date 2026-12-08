@@ -116,6 +116,7 @@ export default function RootLayout() {
                       <Stack.Screen name="trails" options={{ title: 'Trails' }} />
                       <Stack.Screen name="activities" options={{ title: 'Activities' }} />
                       <Stack.Screen name="settings/index" options={{ title: 'Settings' }} />
+                      <Stack.Screen name="settings/features" options={{ title: 'Features' }} />
                       <Stack.Screen name="settings/offline" options={{ title: 'Offline maps' }} />
                       <Stack.Screen name="settings/log" options={{ title: 'Debug log' }} />
                       <Stack.Screen name="trail/new" options={{ title: 'New trail' }} />

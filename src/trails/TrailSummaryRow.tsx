@@ -1,5 +1,6 @@
 import { TrailSummary } from '../data/trails/types'
 import { EntitySummary } from '../components/EntitySummary'
+import { enumValue } from '../fields/enumValue'
 import { difficultyField } from './difficulty'
 import { formatCompleted, formatTrailSummary } from './format'
 
@@ -8,7 +9,7 @@ import { formatCompleted, formatTrailSummary } from './format'
 export function TrailSummaryRow({ trail, completed = 0 }: { trail: TrailSummary; completed?: number }) {
   return (
     <EntitySummary
-      badge={{ field: difficultyField, value: trail.difficulty }}
+      badges={[enumValue(difficultyField, trail.difficulty)]}
       lines={completed > 0 ? [formatTrailSummary(trail.metrics), formatCompleted(completed)] : [formatTrailSummary(trail.metrics)]}
     />
   )

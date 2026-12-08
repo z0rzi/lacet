@@ -164,7 +164,7 @@ Report those as `owner to verify` and never claim them.
 | `route <name> <stretch>... [--from LAT,LNG] [--bearing DEG] [--ele M]` | writes a GPX titled `DEVCHECK <name>` into the evidence folder |
 | `import-gpx <file> [--difficulty Easy\|Medium\|Hard] [--sport walk\|hike\|run\|trail-run\|ride]` | hook: pushes the GPX into the hook folder and imports it, named by its title, which must start with `DEVCHECK `, for the sport given (hike by default); prints the new trail's id; refused unless the map is in front, and during a recording a hook did not start |
 | `record start [--sport walk\|hike\|run\|trail-run\|ride]` / `record pause` / `record resume` / `record discard` | hooks: drive an **agent session**, a recording a hook started; print its id. `start` records the sport given (hike by default) and leaves the last sport used as it is: only the app's screens store it (**Start now**, a change of sport, the save form). All refuse unless the map is in front; `start` and `resume` refuse, never prompting, when a permission is missing, location is off or the app is behind (`start`: or a recording is live); the others refuse a recording a hook did not start |
-| `record save <name> [--effort Easy\|Moderate\|Hard\|Max] [--sport walk\|hike\|run\|trail-run\|ride]` | hook: saves the paused agent session as `DEVCHECK <name>` (effort Easy by default), with the recording's sport unless `--sport` replaces it, linked to the trail shown, and shows it on the map; prints the new activity's id; leaves the last sport used as it is, as `start` does; refused like the other `record` commands, and unless paused |
+| `record save <name> [--effort Easy\|Moderate\|Hard\|Max] [--sport walk\|hike\|run\|trail-run\|ride]` | hook: saves the paused agent session as `DEVCHECK <name>` (no effort unless `--effort` gives one), with the recording's sport unless `--sport` replaces it, linked to the trail shown, and shows it on the map; prints the new activity's id; leaves the last sport used as it is, as `start` does; refused like the other `record` commands, and unless paused |
 | `delete trail\|activity <id>` | hook: deletes one `DEVCHECK ` item by the id `list` gives, a trail with its offline map and its activities kept; refused like `import-gpx`, and on an item not named `DEVCHECK ` |
 | `cleanup` | presses back to the map (reading the route through `state`), then a hook deletes every `DEVCHECK ` activity, then trail; prints what it deleted and what it could not; stops the reader and the recorder and keeps the capture; deletes the snapshots and empties the hook folder (Clean up) |
 | `state` | hook: one reading a line: the screen in front (its route, `/` for the map), the selection, the map and follow modes, the recording phase and whether it is an agent session, the build's identity; launches On Foot and waits until it has loaded when no hook answers |
@@ -318,8 +318,8 @@ Create trails and activities whenever a behaviour needs one, through hooks, with
      then walk.
   2. `devcheck record pause`, then `record resume` or step 3. `state` says
      `recording: paused, agent session`; the session stays an agent session across a relaunch.
-  3. `devcheck record save '<what it tests>'` saves it as `DEVCHECK <what it tests>` with effort
-     Easy (`--effort`) and the recording's sport (`--sport` to replace it), linked to the trail shown, and prints `… saved as activity <id>`; or
+  3. `devcheck record save '<what it tests>'` saves it as `DEVCHECK <what it tests>` with no
+     effort (`--effort` to give one) and the recording's sport (`--sport` to replace it), linked to the trail shown, and prints `… saved as activity <id>`; or
      `devcheck record discard` when the check needs no saved activity.
 - **A list of what you made**: `devcheck list trails` (or `activities`) gives each `DEVCHECK` item's
   id.
@@ -328,7 +328,9 @@ A claim about the record button, the paused controls or the save form drives the
 (**Start recording**, then the start sheet's **Start now**: the sheet starts the recording by
 itself 4 s after it opens, unless a sport such as **Sport Hike** is tapped first, which a check of
 the sheet itself does at once; **Pause recording (press and hold)** `--hold 1500`, **Stop and save
-recording**, the form's **Activity name** and **Save activity**). That recording is not an agent
+recording**, the form's **Activity name**, then **Save** or **Save activity**). **Save** is the icon
+on the header's line; **Save activity** is the button ending the form, under its fields. That
+recording is not an agent
 session, so every `record` command but `start` refuses it: end it through the screen too. A claim
 about the picker, the trail form or the delete dialog drives them with `tap` the same way: map
 card → **Trails** or **Activities** → the row's **Trail actions** or **Activity actions**.

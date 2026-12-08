@@ -110,6 +110,9 @@ describe('buildNewActivityInput', () => {
     })
     expect(input.metrics.durationSeconds).toBe(4)
   })
+  it('carries a form with no effort as an input with none', () => {
+    expect(buildNewActivityInput(session, [pts], { ...form, effort: null }).effort).toBeNull()
+  })
   it('falls back to the last point time when not paused', () => {
     const input = buildNewActivityInput({ ...session, pausedAt: null }, [pts], form)
     expect(input.endedAt).toBe(7000)
@@ -137,6 +140,13 @@ describe('inputToActivityValues / pointsToInsertValues', () => {
     expect(JSON.parse(v.overviewGeometry!)).toEqual({ type: 'MultiLineString', coordinates: [[[0, 0], [0.002, 0]]] })
     expect([v.startLat, v.startLng]).toEqual([0, 0])
   })
+  it('writes an input with no effort as a null column', () => {
+    expect(inputToActivityValues({ ...input, effort: null }, 9999).effort).toBeNull()
+  })
+  it('refuses an effort that is not one of the field\'s codes', () => {
+    const extreme = 'extreme' as NewActivityInput['effort']
+    expect(() => inputToActivityValues({ ...input, effort: extreme }, 9999)).toThrow('effort')
+  })
   it('maps points to per-row insert values with segment', () => {
     expect(pointsToInsertValues(7, 2, [pts[0]])).toEqual([{ sessionId: 7, segment: 2, lat: 0, lng: 0, ele: 100, t: 1000 }])
   })
@@ -150,9 +160,9 @@ describe('rowToSummary / rowToActivity', () => {
     startedAt: 1000, endedAt: 7000, createdAt: 9999,
     overviewGeometry: null, startLat: null, startLng: null,
   }
-  it('summary carries the sport, metrics + link, no geometry', () => {
+  it('summary carries the sport, the description, metrics + link, no geometry', () => {
     expect(rowToSummary(row)).toEqual({
-      id: 1, name: 'A', effort: 'max', sport: 'walk',
+      id: 1, name: 'A', effort: 'max', sport: 'walk', comments: 'c',
       metrics: { distanceMeters: 12, durationSeconds: 6, elevationGainMeters: 10, elevationLossMeters: 5 },
       linkedTrailId: 3, startedAt: 1000, createdAt: 9999,
     })
@@ -161,10 +171,19 @@ describe('rowToSummary / rowToActivity', () => {
     expect(rowToSummary({ ...row, sport: '' }).sport).toBe('hike')
     expect(rowToActivity({ ...row, sport: 'unicycle' }).sport).toBe('hike')
   })
-  it('activity adds comments, geometry, endedAt', () => {
+  it('reads a null effort column as an activity with no effort', () => {
+    expect(rowToSummary({ ...row, effort: null }).effort).toBeNull()
+    expect(rowToActivity({ ...row, effort: null }).effort).toBeNull()
+  })
+  it('reads an activity whose stored effort is not a code as one with no effort, without throwing', () => {
+    for (const effort of ['', 'extreme', 'Easy']) {
+      expect(rowToSummary({ ...row, effort }).effort).toBeNull()
+      expect(rowToActivity({ ...row, effort }).effort).toBeNull()
+    }
+  })
+  it('activity adds geometry, endedAt', () => {
     const a = rowToActivity(row)
     expect(a.geometry).toEqual({ segments: [pts] })
-    expect(a.comments).toBe('c')
     expect(a.endedAt).toBe(7000)
   })
 })

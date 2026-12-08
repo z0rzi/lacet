@@ -65,6 +65,8 @@ no coordinate (below), so the mirror shows nothing the Share export does not.
   mounts (below), the overview's lines and pins files and backfill (below), and a trail's offline
   download settling, once per trail whatever its number of packs (`offline download complete`, or
   `offline download failed` (`warn`), with the toast).
+- **`settings`** — a feature turned on or off on the Features page (`feature switched` `{ feature,
+  on }`, the feature's code and its new state), so a field report says what the app was showing.
 - **`error`** — uncaught errors (the global `ErrorUtils` handler, installed by `src/bootstrap` in
   every runtime, so a throw in a headless one lands here too), render errors caught by
   `ErrorBoundary`, and every failure or refusal the user is told about in an alert or a toast:

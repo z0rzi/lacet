@@ -21,7 +21,7 @@ export const trails = sqliteTable('trails', {
 export const activities = sqliteTable('activities', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('name').notNull(),
-  effort: text('effort').notNull(),
+  effort: text('effort'),
   sport: text('sport').notNull().default(DEFAULT_SPORT),
   comments: text('comments'),
   linkedTrailId: integer('linked_trail_id'),

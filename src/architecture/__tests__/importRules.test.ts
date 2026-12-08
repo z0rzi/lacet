@@ -24,6 +24,14 @@ describe('directory import rules', () => {
     expect(findImportRuleViolations(files)).toHaveLength(1)
   })
 
+  test("flags the data layer reaching for how a field is asked and shown, and allows the field's storage", () => {
+    const files = [
+      { path: 'src/data/activities/mapping.ts', content: "import { refuseUnknownCodes } from '../../fields/fields'" },
+      { path: 'src/data/activities/types.ts', content: "import type { FieldValues } from '../../fields/storedFields'" },
+    ]
+    expect(findImportRuleViolations(files).map((v) => v.file)).toEqual(['src/data/activities/mapping.ts'])
+  })
+
   test('allows the same import outside the governed directory', () => {
     const files = [
       { path: 'src/map/useRouteDisplay.ts', content: "import { usePreferencesStore } from '../settings/preferencesStore'" },

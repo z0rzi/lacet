@@ -32,6 +32,11 @@ export interface AppColors {
   onControlAccent: string
   // A progress filling an accent button, under its `onControlAccent` label.
   controlAccentProgress: string
+  // A switch's thumb and track, on and off. A track colour's alpha is the track's opacity.
+  switchThumbOn: string
+  switchThumbOff: string
+  switchTrackOn: string
+  switchTrackOff: string
   intensityLow: string
   intensityMedium: string
   intensityHigh: string
@@ -46,6 +51,17 @@ export interface AppColors {
   // The flat band of the graph on the card: a grey that reads on the card's surface.
   slopeFlatOnPanel: string
 }
+
+// A `#RRGGBB` colour at an opacity, as `rgba(...)`.
+function withAlpha(hex: string, alpha: number): string {
+  const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16))
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`
+}
+
+const SWITCH_TRACK_ON_ALPHA = 0.5
+
+const lightAccent = '#2196F3'
+const darkAccent = '#42A5F5'
 
 export const lightColors: AppColors = {
   background: '#FAFAFA',
@@ -69,9 +85,13 @@ export const lightColors: AppColors = {
   panelDivider: '#D3D3D3',
   controlSurface: '#FFFFFF',
   controlContent: '#1C1B1F',
-  controlAccent: '#2196F3',
+  controlAccent: lightAccent,
   onControlAccent: '#FFFFFF',
   controlAccentProgress: '#1565C0',
+  switchThumbOn: lightAccent,
+  switchThumbOff: '#FAFAFA',
+  switchTrackOn: withAlpha(lightAccent, SWITCH_TRACK_ON_ALPHA),
+  switchTrackOff: 'rgba(0, 0, 0, 0.38)',
   intensityLow: '#2E7D32',
   intensityMedium: '#F9A825',
   intensityHigh: '#C62828',
@@ -108,9 +128,13 @@ export const darkColors: AppColors = {
   panelDivider: '#424242',
   controlSurface: '#2D2D2D',
   controlContent: '#FFFFFF',
-  controlAccent: '#42A5F5',
+  controlAccent: darkAccent,
   onControlAccent: '#1E1E1E',
   controlAccentProgress: '#90CAF9',
+  switchThumbOn: darkAccent,
+  switchThumbOff: '#BDBDBD',
+  switchTrackOn: withAlpha(darkAccent, SWITCH_TRACK_ON_ALPHA),
+  switchTrackOff: 'rgba(255, 255, 255, 0.3)',
   intensityLow: '#66BB6A',
   intensityMedium: '#FFB300',
   intensityHigh: '#EF5350',

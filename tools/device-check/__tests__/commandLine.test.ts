@@ -88,23 +88,27 @@ describe('record', () => {
     expect(parseCommand(['record', 'start'])).toEqual({ command: 'record-start', sport: 'hike' })
   })
 
-  it('saves under the DEVCHECK name, with the effort the app reads', () => {
+  it('saves under the DEVCHECK name, with the effort the app reads, none when none is given', () => {
     expect(parseCommand(['record', 'save', 'climb', '--effort', 'Hard'])).toEqual({
       command: 'record-save',
       name: 'DEVCHECK climb',
       effort: 'hard',
     })
-    expect(parseCommand(['record', 'save', 'DEVCHECK climb'])).toEqual({ command: 'record-save', name: 'DEVCHECK climb', effort: 'easy' })
+    expect(parseCommand(['record', 'save', 'DEVCHECK climb'])).toStrictEqual({
+      command: 'record-save',
+      name: 'DEVCHECK climb',
+      effort: undefined,
+      sport: undefined,
+    })
   })
 
   it("saves with the sport given, the recording's when none is", () => {
     expect(parseCommand(['record', 'save', 'climb', '--sport', 'ride'])).toEqual({
       command: 'record-save',
       name: 'DEVCHECK climb',
-      effort: 'easy',
       sport: 'ride',
     })
-    expect(parseCommand(['record', 'save', 'climb'])).toEqual({ command: 'record-save', name: 'DEVCHECK climb', effort: 'easy', sport: undefined })
+    expect(parseCommand(['record', 'save', 'climb'])).toEqual({ command: 'record-save', name: 'DEVCHECK climb', sport: undefined })
   })
 
   it.each([

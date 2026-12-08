@@ -4,6 +4,7 @@ import { useTheme } from '../theme/useTheme'
 import type { MenuAnchor } from './ActionsMenu'
 import { ActionsMenuButton } from './ActionsMenuButton'
 import { EnumBadge } from './EnumBadge'
+import type { EnumValue } from '../fields/enumValue'
 import { EnumField } from './enumField'
 
 // An entity card's first row: its name, wrapping, then any marks of its state, then its ⋮.
@@ -46,20 +47,14 @@ export function CardTitleText<T extends string>({
 
 // The row under it: the entity's badges, each from its own field, and beside them a line in the
 // secondary text when given. Not EntitySummary: the card sets the badges apart in a row, where a list
-// row runs its badge into its first line.
-export function CardSummaryRow<T extends readonly string[]>({
-  badges,
-  text,
-}: {
-  badges: { [K in keyof T]: { field: EnumField<T[K]>; value: T[K] } }
-  text?: string
-}) {
+// row runs its badges into its first line.
+export function CardSummaryRow({ badges, text }: { badges: readonly EnumValue[]; text?: string }) {
   const c = useTheme()
   return (
     <View style={styles.summaryRow}>
-      {badges.map((badge) => (
-        <EnumBadge key={badge.field.name} field={badge.field} value={badge.value} />
-      ))}
+      {badges.map((badge) =>
+        badge.open((field, value) => <EnumBadge key={field.name} field={field} value={value} />),
+      )}
       {text != null && <Text style={[styles.summary, { color: c.onSurfaceVariant }]}>{text}</Text>}
     </View>
   )

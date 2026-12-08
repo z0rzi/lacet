@@ -3,11 +3,13 @@ import { Pressable, StyleSheet, Text } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import type { ActivityWithLinkedTrail } from './linkedTrail'
 import { useTheme } from '../theme/useTheme'
-import { effortField } from './effort'
 import { activityMetricTiles, formatActivityDate } from './format'
 import { MetricsGrid } from '../components/MetricsGrid'
 import type { MenuAnchor } from '../components/ActionsMenu'
 import { CardSummaryRow, CardTitleRow } from '../components/CardRows'
+import { enumValue } from '../fields/enumValue'
+import { activityShows } from '../fields/fields'
+import { usePreferencesStore } from '../settings/preferencesStore'
 import { sportField } from '../sport/sport'
 import { ActivityActions } from './ActivityActions'
 import { FamilyList } from './FamilyList'
@@ -24,6 +26,8 @@ export function ActivityInfoSheet({
   const c = useTheme()
   const { linkedTrail } = activity
   const [menuAnchor, setMenuAnchor] = useState<MenuAnchor | null>(null)
+  const switches = usePreferencesStore((s) => s.featureSwitches)
+  const shows = activityShows(activity, switches)
 
   return (
     <>
@@ -32,17 +36,14 @@ export function ActivityInfoSheet({
         actions={{ accessibilityLabel: 'Activity actions', onOpen: setMenuAnchor }}
       />
       <CardSummaryRow
-        badges={[
-          { field: effortField, value: activity.effort },
-          { field: sportField, value: activity.sport },
-        ]}
+        badges={[...shows.badges, enumValue(sportField, activity.sport)]}
         text={formatActivityDate(activity.startedAt)}
       />
 
       <MetricsGrid items={activityMetricTiles(activity.metrics, 'card')} />
 
-      {activity.comments != null && (
-        <Text style={[styles.comments, { color: c.panelContent }]}>{activity.comments}</Text>
+      {shows.description != null && (
+        <Text style={[styles.description, { color: c.panelContent }]}>{shows.description}</Text>
       )}
 
       {linkedTrail && (
@@ -68,7 +69,7 @@ export function ActivityInfoSheet({
 }
 
 const styles = StyleSheet.create({
-  comments: { fontSize: 14, lineHeight: 20 },
+  description: { fontSize: 14, lineHeight: 20 },
   linkBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1.5, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14 },
   linkLabel: { fontSize: 15, fontWeight: '600', flexShrink: 1 },
 })

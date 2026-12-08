@@ -5,6 +5,7 @@ import { errorClass, logEvent } from '../log'
 import { writesAfterHydration } from '../store/writesAfterHydration'
 import { isPaceSpeedMode, nextPaceSpeedMode, type PaceSpeedMode } from './paceSpeedMode'
 import { DEFAULT_SPORT, readSport, SPORT_CODES, sportInfo, type Sport } from '../sport/sport'
+import { featureInfo, featureIsOn, SWITCHABLE_FEATURE_CODES, type FeatureSwitches, type SwitchableFeatureCode } from '../features/features'
 
 // Display only: widens the slope-colour bands on the elevation graph and the map route. It never
 // reaches stored metrics (see elevation/slope.ts displaySlopeBands, architecture/importRules).
@@ -34,9 +35,27 @@ function readPaceSpeedBySport(stored: unknown): PaceSpeedBySport {
   )
 }
 
+function withFeatureSet(switches: FeatureSwitches, code: SwitchableFeatureCode, on: boolean): FeatureSwitches {
+  const others = { ...switches }
+  delete others[code]
+  return on === featureInfo(code).startsOn ? others : { ...others, [code]: on }
+}
+
+function readFeatureSwitches(stored: unknown): FeatureSwitches {
+  const entries = (stored ?? {}) as Record<string, unknown>
+  return Object.fromEntries(
+    SWITCHABLE_FEATURE_CODES.flatMap((code) => {
+      const on = entries[code]
+      return typeof on === 'boolean' ? [[code, on]] : []
+    }),
+  )
+}
+
 interface PreferencesStore {
   paceSpeedBySport: PaceSpeedBySport
   togglePaceSpeed: (sport: Sport) => void
+  featureSwitches: FeatureSwitches
+  setFeatureOn: (code: SwitchableFeatureCode, on: boolean) => void
   elevationSmoothingMeters: number
   setElevationSmoothing: (meters: number) => void
   // The sport the start sheet opens on when no trail is selected.
@@ -44,13 +63,14 @@ interface PreferencesStore {
   setLastSport: (sport: Sport) => void
 }
 
-type PersistedPreferences = Pick<PreferencesStore, 'paceSpeedBySport' | 'elevationSmoothingMeters' | 'lastSport'>
+type PersistedPreferences = Pick<PreferencesStore, 'paceSpeedBySport' | 'featureSwitches' | 'elevationSmoothingMeters' | 'lastSport'>
 
 function mergeHydrated(persisted: unknown, current: PreferencesStore): PreferencesStore {
   const restored = (persisted ?? {}) as Partial<PersistedPreferences>
   return {
     ...current,
     paceSpeedBySport: readPaceSpeedBySport(restored.paceSpeedBySport ?? current.paceSpeedBySport),
+    featureSwitches: readFeatureSwitches(restored.featureSwitches ?? current.featureSwitches),
     elevationSmoothingMeters: restored.elevationSmoothingMeters ?? current.elevationSmoothingMeters,
     lastSport: readSport(restored.lastSport ?? current.lastSport),
   }
@@ -63,9 +83,15 @@ type PreferencesStoreHook = UseBoundStore<
 
 export const usePreferencesStore: PreferencesStoreHook = create<PreferencesStore>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       paceSpeedBySport: {},
       togglePaceSpeed: (sport) => set((s) => ({ paceSpeedBySport: withPaceSpeedToggled(s.paceSpeedBySport, sport) })),
+      featureSwitches: {},
+      setFeatureOn: (code, on) => {
+        if (featureIsOn(code, get().featureSwitches) === on) return
+        set((s) => ({ featureSwitches: withFeatureSet(s.featureSwitches, code, on) }))
+        logEvent('info', 'settings', 'feature switched', { feature: code, on })
+      },
       elevationSmoothingMeters: 50,
       setElevationSmoothing: (meters) => set({ elevationSmoothingMeters: meters }),
       lastSport: DEFAULT_SPORT,
@@ -79,6 +105,7 @@ export const usePreferencesStore: PreferencesStoreHook = create<PreferencesStore
       ),
       partialize: (s) => ({
         paceSpeedBySport: s.paceSpeedBySport,
+        featureSwitches: s.featureSwitches,
         elevationSmoothingMeters: s.elevationSmoothingMeters,
         lastSport: s.lastSport,
       }),

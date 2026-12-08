@@ -1,8 +1,6 @@
-import { EnumField } from '../components/enumField'
-import { Effort } from '../data/activities/types'
-import { AppColors } from '../theme/colors'
-
-export const EFFORTS: Effort[] = ['easy', 'moderate', 'hard', 'max']
+import type { EnumField } from '../components/enumField'
+import { EFFORTS, type Effort } from '../fields/storedFields'
+import type { AppColors } from '../theme/colors'
 
 const LABELS: Record<Effort, string> = { easy: 'Easy', moderate: 'Moderate', hard: 'Hard', max: 'Max' }
 

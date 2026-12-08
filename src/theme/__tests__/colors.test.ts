@@ -45,3 +45,10 @@ test('the user puck is the same in both themes, matching the map provider\'s puc
   expect(darkColors.userPuck).toBe(lightColors.userPuck)
   expect(darkColors.userPuckRing).toBe(lightColors.userPuckRing)
 })
+
+test("a switch's on thumb is the scheme's accent, and its on track the accent at half opacity", () => {
+  expect(lightColors.switchThumbOn).toBe(lightColors.controlAccent)
+  expect(lightColors.switchTrackOn).toBe('rgba(33, 150, 243, 0.5)')
+  expect(darkColors.switchThumbOn).toBe(darkColors.controlAccent)
+  expect(darkColors.switchTrackOn).toBe('rgba(66, 165, 245, 0.5)')
+})

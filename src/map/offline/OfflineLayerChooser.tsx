@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react'
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native'
 import type { BottomSheetModal } from '@gorhom/bottom-sheet'
 import { useTheme } from '../../theme/useTheme'
+import { ControlTokens } from '../../theme/tokens'
 import { useMapCapabilities, useOfflineController } from '../provider'
 import { useMapStore } from '../../store/mapStore'
 import { useOfflineStore } from './offlineStore'
@@ -139,7 +140,7 @@ export function OfflineLayerChooser({ ref, trail }: { ref: React.RefObject<Botto
         accessibilityLabel="Apply offline map changes"
         disabled={!plan.hasChanges}
         onPress={apply}
-        style={[styles.apply, { backgroundColor: c.controlAccent, opacity: plan.hasChanges ? 1 : 0.5 }]}
+        style={[styles.apply, { backgroundColor: c.controlAccent, opacity: plan.hasChanges ? 1 : ControlTokens.disabledOpacity }]}
       >
         <Text style={{ color: c.onControlAccent, fontWeight: '700', fontSize: 14 }}>Apply</Text>
       </Pressable>

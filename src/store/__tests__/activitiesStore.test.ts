@@ -13,7 +13,7 @@ import { activitiesRepository, ActivityOverviewRow, NewActivityInput } from '../
 const fakeRepo = activitiesRepository as jest.Mocked<typeof activitiesRepository>
 
 const summary = (id: number): ActivityOverviewRow => ({
-  id, name: `A${id}`, effort: 'easy', sport: 'hike',
+  id, name: `A${id}`, effort: 'easy', sport: 'hike', comments: null,
   metrics: { distanceMeters: 0, durationSeconds: 0, elevationGainMeters: 0, elevationLossMeters: 0 },
   linkedTrailId: null, startedAt: id, createdAt: id, overviewGeometry: null, start: null,
 })
