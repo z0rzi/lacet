@@ -72,16 +72,33 @@ The provider's unit of offline download — the tiles for one trail on one layer
 _Avoid_: region, cache, tile set
 
 **Card**:
-The floating panel at the bottom of the map, with a margin from the screen edges. The *graph card*
-when a trail, activity or recording is shown: it holds the elevation graph and is pulled up for the
-details and the nav row. The *nav card* when nothing is shown and the user is idle: it holds the
-nav row only and does not move.
-_Avoid_: sheet, bottom sheet, panel, drawer
+The floating panel at the bottom of the map, with a margin from the screen edges. The *detail card*
+when a trail, activity or recording is shown: collapsed it holds its head, and it is pulled up for
+the sections and the nav row. The *nav card* when nothing is shown and the user is idle: it holds
+the nav row only and does not move.
+_Avoid_: sheet, bottom sheet, panel, drawer, graph card
+
+**Section**:
+One block of a detail card's content — the elevation graph, the stats, the splits. The user orders
+and hides them on the card itself, per sport and per card; a section whose subject can never have its
+data is left out, one that is only empty for now stays in place.
+_Avoid_: module, widget, panel, block
+
+**Head**:
+The one section the collapsed detail card shows, starred by the user per sport and per card. It is
+always the first thing on the card; collapsed it may show a cropped form of itself, and opening the
+card grows it to its full form in place.
+_Avoid_: header, preview, summary
 
 **Pill**:
 The status strip at the top of the map naming what is shown, with its figures and its close
 button.
 _Avoid_: banner, header chip, title bar
+
+**Figure**:
+A value with its unit, such as the time, the distance or the kcal, shown in a cell of the pill or as
+a tile of a card's stats. The user picks, per sport, which figures each of the two shows.
+_Avoid_: stat, metric, KPI, cell, tile (for the value itself)
 
 **Nav row**:
 The three entries to the rest of the app — Trails, Activities, Settings.
@@ -124,6 +141,23 @@ What kind of outing an activity is: walk, hike, run, trail run or ride. Chosen w
 starts and changeable until the activity is saved. A sport sets defaults and figures; it never
 decides which features exist.
 _Avoid_: type, kind, mode, profile, discipline
+
+**Feature**:
+One topic the app can record or show about an outing — elevation, splits, kcal, the weather —
+through any number of fields, sections and figures. Built into the app, never loaded at runtime and
+never refused to a sport; the user turns a feature on or off for the whole app.
+_Avoid_: plugin, module, widget, extension
+
+**Field**:
+A value the save form asks for and the activity keeps — effort, description, rating, weather,
+people, tags. It is asked whenever its feature is on, for every sport; a value already given is
+kept when the feature is turned off.
+_Avoid_: attribute, property, column
+
+**Companion**:
+Someone who was on an outing with the walker, chosen on the save form. A group that always goes
+together, such as a club, may be one companion.
+_Avoid_: person, friend, participant, member
 
 **Intended sport**:
 The sport a trail is meant for, asked when the trail is added. It is the sport a recording started
