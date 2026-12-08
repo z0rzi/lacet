@@ -22,6 +22,7 @@ import * as locationPort from '../../location'
 import { activitiesRepository, LiveTrackPoint, RecordingSession } from '../../data/activities'
 import type { LocationFix } from '../../location'
 import '../locationTask'
+import { logEvent } from '../../log'
 import { resumeIfActive } from '../recordingController'
 import { useRecordingStore } from '../recordingStore'
 
@@ -62,4 +63,46 @@ it('keeps a delivery stored between the relaunch reading the track and showing i
   await delivery
 
   expect(useRecordingStore.getState().livePoints.map((p) => p.t)).toEqual([now - 5_000, now])
+})
+
+it('shows the recording once its wait behind a delivery that never settles passes the bound', async () => {
+  jest.useFakeTimers()
+  try {
+    useRecordingStore.setState({ session: null, livePoints: [], resumeSettled: false })
+    repo.getSessionPoints.mockClear()
+    const now = Date.now()
+    const session: RecordingSession = {
+      id: 8, startedAt: now - 60_000, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: now - 60_000, sport: 'hike',
+    }
+    const stored: LiveTrackPoint[] = [{ lat: 45, lng: 6, ele: null, t: now - 5_000, segment: 0 }]
+    let releaseDelivery!: () => void
+    const hung = new Promise<void>((resolve) => {
+      releaseDelivery = resolve
+    })
+    repo.getActiveSession.mockResolvedValue(session)
+    repo.getLastSegmentPoint.mockImplementationOnce(async () => {
+      await hung
+      return stored[stored.length - 1]
+    })
+    repo.getSessionPoints.mockImplementation(async () => [...stored])
+
+    const delivery = handleFixes([{ lat: 45, lng: 6, ele: null, t: now, accuracy: 5 }])
+    const relaunch = resumeIfActive()
+    await jest.advanceTimersByTimeAsync(1_000)
+    expect(useRecordingStore.getState().resumeSettled).toBe(false)
+
+    await jest.advanceTimersByTimeAsync(10_000)
+    expect(useRecordingStore.getState().resumeSettled).toBe(true)
+    await expect(relaunch).resolves.toEqual({ action: 'continue', sessionId: 8 })
+    expect(useRecordingStore.getState().session).toEqual(session)
+    expect(useRecordingStore.getState().livePoints).toEqual(stored)
+    expect(jest.mocked(logEvent)).toHaveBeenCalledWith('error', 'launch', expect.stringContaining('timed out'), { boundMs: expect.any(Number) })
+
+    releaseDelivery()
+    await delivery
+    await jest.advanceTimersByTimeAsync(0)
+    expect(repo.getSessionPoints).toHaveBeenCalledTimes(1)
+  } finally {
+    jest.useRealTimers()
+  }
 })

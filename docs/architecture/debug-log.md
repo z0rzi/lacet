@@ -48,7 +48,8 @@ no coordinate (below), so the mirror shows nothing the Share export does not.
   batch (`fixBatchSummary`), a delivery that never reached the fix gate (`delivery fault`,
   `delivery waiting`, below), and interruption recovery decisions.
 - **`launch`** — `runtime started` and cold start (below), the action `useResumeRecording` took,
-  an interruption it detects (with its range), the moment that interruption is announced, once the
+  an interruption it detects (with its range), the relaunch's wait on a hung delivery timing out
+  (below), the moment that interruption is announced, once the
   map has loaded, and the preferences store's hydration failing (`preferences hydration failed,
   defaults used` (`warn`), `{ errorClass }`; the app runs on the defaults).
 - **`map`** — the recording sheet mounting, every map-mode transition, the sheet settling on a snap
@@ -130,6 +131,12 @@ it and the action is the relaunch's (`resumeActionFor`): `paused` (shown as paus
 track goes on in the same segment, no toast) or `resume` (a real gap: a new segment starting just
 after that moment, with `detected an interruption` `{ from, to }` and the toast). `continue` and
 `resume` both restart capture.
+
+The relaunch reads the track and shows it as one turn of the delivery queue, so no delivery lands
+unseen in between. A delivery that never settles holds that turn back: past 5 s
+(`RELAUNCH_DELIVERY_BOUND_MS`) the relaunch reads the track outside the queue and writes
+`delivery queue wait timed out, track read outside it` (`error`) `{ boundMs }`. The recording is
+then shown, with its record button, so the owner can stop and save it.
 
 ## The launch camera and fit entries
 

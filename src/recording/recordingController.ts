@@ -18,6 +18,7 @@ import { useRecordingStore } from './recordingStore'
 import { lastKnownRecordingAt, resumeActionFor, ResumeAction } from './resume'
 import { applyPause, applyRelaunch, applyResume } from './session'
 import { createSerialQueue } from '../async/serialQueue'
+import { turnWithin } from '../async/turnWithin'
 import { deliveryQueue } from './deliveryQueue'
 import { errorClass, logEvent } from '../log'
 import { formatClockTime } from '../activities/format'
@@ -293,12 +294,16 @@ export function ensureStreaming(): Promise<void> {
   })
 }
 
+// A delivery that never settles holds every later turn of the delivery queue, and the relaunch would
+// leave the app with no record button. Past this, the relaunch reads the track outside the queue.
+const RELAUNCH_DELIVERY_BOUND_MS = 5_000
+
 // When nothing is missing the track goes on in its segment; after a real gap the gap gets its own
 // segment and the user is told. Reading the track, cutting and hydrating are one turn of the delivery
 // queue, so no delivery is stored unseen in between. Unless paused, capture restarts, which also
 // restores the foreground service a restored task never gets.
 async function resumeAfterProcessDeath(session: RecordingSession): Promise<ResumeAction> {
-  const { action, relaunched, gap } = await deliveryQueue(async () => {
+  const readAndHydrate = async () => {
     const points = await activitiesRepository.getSessionPoints(session.id)
     const lastPoint = points.at(-1) ?? null
     const now = Date.now()
@@ -310,7 +315,10 @@ async function resumeAfterProcessDeath(session: RecordingSession): Promise<Resum
     }
     useRecordingStore.getState().hydrate(relaunched, points)
     return { action, relaunched, gap }
-  })
+  }
+  const onLate = () =>
+    logEvent('error', 'launch', 'delivery queue wait timed out, track read outside it', { boundMs: RELAUNCH_DELIVERY_BOUND_MS })
+  const { action, relaunched, gap } = await turnWithin(deliveryQueue, RELAUNCH_DELIVERY_BOUND_MS, readAndHydrate, onLate)
   if (action === 'resume') {
     logEvent('info', 'recording', 'segment began', { segment: relaunched.currentSegment, segmentStartedAt: relaunched.segmentStartedAt })
     logEvent('warn', 'launch', 'detected an interruption', { from: formatClockTime(gap.since), to: formatClockTime(gap.until) })

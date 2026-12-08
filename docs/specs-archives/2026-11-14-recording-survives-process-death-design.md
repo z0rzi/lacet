@@ -214,7 +214,13 @@ runtime is an app opened onto a warm host. No coordinates.
   and the track goes on.
 - **A delivery that hangs.** Anything on the handler path that waits on a JS timer never resolves
   in a headless runtime. Visible as `delivery waiting`; prevented by keeping the handler's graph
-  timer-free (§1).
+  timer-free (§1). Every later delivery waits behind it, the relaunch's turn too: past 5 s the
+  relaunch reads the track outside the queue and logs `delivery queue wait timed out, track read
+  outside it` (`error`, T-117). The recording is shown with its record button, and the owner stops
+  and saves it; fixes held behind the hung delivery are lost. A delivery that settles after the
+  bound runs alongside that read, so it can be missing from the live track or shown twice, and
+  after a cut it lands in the segment before it (accepted: the bound is for a delivery that never
+  settles).
 - **A real gap.** With no fix for more than 30 s (a standstill, the fused provider deferring, a
   long tunnel), the relaunch cuts and shows the toast. That is not unsafe; it is the relaunch
   telling the truth about a gap in the stored track.
