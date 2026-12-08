@@ -19,10 +19,11 @@ export function offlineStatusForTrail(
   )
   if (live.some(({ pack }) => pack.failed) || stalled.length) return { kind: 'failed' }
 
-  const active = live.filter(({ pack }) => pack.percentage < 100)
-  if (active.length) {
-    const pct = Math.round(active.reduce((s, { pack }) => s + pack.percentage, 0) / active.length)
-    return { kind: 'downloading', pct, styleIds: active.map(({ styleId }) => styleId) }
+  // The store keeps a finished pack at 100 % until the rest of its download settles, so averaging
+  // every live pack makes the figure only rise.
+  if (live.some(({ pack }) => pack.percentage < 100)) {
+    const pct = Math.round(live.reduce((s, { pack }) => s + pack.percentage, 0) / live.length)
+    return { kind: 'downloading', pct, styleIds: live.map(({ styleId }) => styleId) }
   }
 
   const downloading = trailPacks.filter(

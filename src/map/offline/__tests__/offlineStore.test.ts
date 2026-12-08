@@ -267,6 +267,7 @@ describe('offlineStore settled downloads', () => {
     const { b, controller } = await partlyFinished()
     await useOfflineStore.getState().remove(controller, [b])
     expect(useOfflineStore.getState().settled).toEqual([])
+    expect(useOfflineStore.getState().progress).toEqual({})
   })
 
   test.each([
@@ -290,6 +291,64 @@ describe('offlineStore settled downloads', () => {
     finish[b](info(b, 'complete', 100))
     await flush()
     expect(useOfflineStore.getState().settled).toEqual([{ trailId: 1, failed: false }])
+  })
+
+  test('a finished pack counts as 100 % until every pack of its download has settled', async () => {
+    const a = packId(1, 'a')
+    const b = packId(1, 'b')
+    const finish: Record<string, (i: OfflinePackInfo) => void> = {}
+    const controller = makeController({ onSubscribe: (id, onProgress) => { finish[id] = onProgress } })
+    useOfflineStore.getState().download(controller, descriptor(a))
+    useOfflineStore.getState().download(controller, descriptor(b))
+    await flush()
+    finish[a](info(a, 'downloading', 64))
+    finish[b](info(b, 'downloading', 24))
+    finish[a](info(a, 'complete', 100))
+    await flush()
+    expect(useOfflineStore.getState().progress).toEqual({
+      [a]: { percentage: 100, failed: false },
+      [b]: { percentage: 24, failed: false },
+    })
+    finish[b](info(b, 'complete', 100))
+    await flush()
+    expect(useOfflineStore.getState().progress).toEqual({})
+  })
+
+  test('a download that settles on a failure keeps only the failed pack\'s entry, and its resume reports alone', async () => {
+    const a = packId(1, 'a')
+    const b = packId(1, 'b')
+    const finish: Record<string, (i: OfflinePackInfo) => void> = {}
+    const fail: Record<string, () => void> = {}
+    const controller = makeController({
+      onSubscribe: (id, onProgress, onError) => {
+        finish[id] = onProgress
+        fail[id] = () => onError(id, 'boom')
+      },
+    })
+    useOfflineStore.getState().download(controller, descriptor(a))
+    useOfflineStore.getState().download(controller, descriptor(b))
+    await flush()
+    finish[a](info(a, 'complete', 100))
+    fail[b]()
+    await flush()
+    expect(useOfflineStore.getState().progress).toEqual({ [b]: { percentage: 0, failed: true } })
+    useOfflineStore.getState().resume(controller, b)
+    await flush()
+    finish[b](info(b, 'downloading', 30))
+    expect(useOfflineStore.getState().progress).toEqual({ [b]: { percentage: 30, failed: false } })
+    finish[b](info(b, 'complete', 100))
+  })
+
+  test('a late reconcile of a settled download brings no finished entry back', async () => {
+    const a = packId(1, 'a')
+    const controller = makeController({
+      packs: [info(a, 'complete', 100)],
+      onSubscribe: (id, onProgress) => onProgress(info(id, 'complete', 100)),
+    })
+    useOfflineStore.getState().download(controller, descriptor(a))
+    await flush()
+    await flush()
+    expect(useOfflineStore.getState().progress).toEqual({})
   })
 
   test('downloads of two trails settle separately', async () => {

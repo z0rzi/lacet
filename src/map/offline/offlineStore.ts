@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { errorClass, logEvent } from '../../log'
 import type { OfflineController, OfflinePackDescriptor, OfflinePackInfo } from '../provider/types'
 import type { LiveProgress } from './types'
-import { livePacks, packsForTrail } from './packId'
+import { livePacks, packsForTrail, parsePackId } from './packId'
 import { createDownloadBatches, type DownloadSettled } from './downloadBatches'
 
 interface OfflineStore {
@@ -39,15 +39,36 @@ export const useOfflineStore = create<OfflineStore>((set, get) => {
       delete next[id]
       return { progress: next }
     })
-  const batches = createDownloadBatches()
+  // A finished pack keeps its 100 % while the rest of its download runs, so the trail's figure never
+  // drops; when the download closes, its finished entries go.
+  const releaseFinished = (trailId: number) =>
+    set((s) => ({
+      progress: Object.fromEntries(
+        Object.entries(s.progress).filter(
+          ([key, p]) => p.failed || p.percentage < 100 || parsePackId(key)?.trailId !== trailId,
+        ),
+      ),
+    }))
+  const batches = createDownloadBatches(releaseFinished)
   const publish = (event: DownloadSettled | null) => {
     if (event) set((s) => ({ settled: [...s.settled, event] }))
+  }
+  // A late completion of a pack already released or removed brings no entry back.
+  const complete = (id: string) => {
+    stopTracking(id)
+    if (get().progress[id]) setProgress(id, 100, false)
+    publish(batches.settle(id, false))
+  }
+  const fail = (id: string) => {
+    stopTracking(id)
+    setProgress(id, 0, true)
+    publish(batches.settle(id, true))
   }
   const reload = async (controller: OfflineController) => {
     set({ packs: await controller.listPacks(), loaded: true })
   }
   // Own a pack's live sync: optimistic 0%, run the kickoff, then subscribe — ticks update
-  // progress, completion clears it and reloads the registry, an error marks it failed.
+  // progress, completion finishes it and reloads the registry, an error marks it failed.
   const track = (controller: OfflineController, id: string, kickoff: () => Promise<void>) => {
     stopTracking(id)
     setProgress(id, 0, false)
@@ -59,18 +80,14 @@ export const useOfflineStore = create<OfflineStore>((set, get) => {
           (info) => {
             setProgress(id, info.percentage, false)
             if (info.state === 'complete') {
-              clearProgress(id)
-              stopTracking(id)
-              publish(batches.settle(id, false))
+              complete(id)
               void reload(controller)
             }
           },
           // The port's failure is the SDK's message alone: no class to log, and the message stays out.
           () => {
             logEvent('warn', 'error', 'download failed', { stage: 'progress' })
-            setProgress(id, 0, true)
-            stopTracking(id)
-            publish(batches.settle(id, true))
+            fail(id)
           },
         )
         // Tear down any subscription a concurrent track for this id registered while our kickoff
@@ -82,20 +99,14 @@ export const useOfflineStore = create<OfflineStore>((set, get) => {
         // subscription is already driving it.
         try {
           await reload(controller)
-          if (get().packs.some((p) => p.id === id && p.state === 'complete')) {
-            clearProgress(id)
-            stopTracking(id)
-            publish(batches.settle(id, false))
-          }
+          if (get().packs.some((p) => p.id === id && p.state === 'complete')) complete(id)
         } catch {
           // ignore — the active subscription will still report completion
         }
       })
       .catch((error: unknown) => {
         logEvent('warn', 'error', 'download failed', { stage: 'start', errorClass: errorClass(error) })
-        setProgress(id, 0, true)
-        stopTracking(id)
-        publish(batches.settle(id, true))
+        fail(id)
       })
   }
 

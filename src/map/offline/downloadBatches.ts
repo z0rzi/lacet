@@ -16,8 +16,8 @@ export interface DownloadBatches {
 // One batch per trail: the packs being downloaded for it. The batch settles once, when its last
 // pending pack settles; a pack that already settled, or is not tracked, settles nothing. Dropping a
 // pack (a user remove, which shows its own feedback) never settles: a batch left with no pending
-// pack closes silently.
-export function createDownloadBatches(): DownloadBatches {
+// pack closes silently. `onClose` hears of every batch that closes, settled or not.
+export function createDownloadBatches(onClose: (trailId: number) => void): DownloadBatches {
   const batches = new Map<number, Map<string, PackOutcome>>()
 
   const close = (trailId: number): DownloadSettled | null => {
@@ -26,6 +26,7 @@ export function createDownloadBatches(): DownloadBatches {
     const outcomes = [...batch.values()]
     if (outcomes.includes('pending')) return null
     batches.delete(trailId)
+    onClose(trailId)
     if (outcomes.length === 0) return null
     return { trailId, failed: outcomes.includes('failed') }
   }
@@ -51,7 +52,10 @@ export function createDownloadBatches(): DownloadBatches {
       if (trailId === undefined) return
       const batch = batches.get(trailId)
       if (!batch?.delete(id)) return
-      if (![...batch.values()].includes('pending')) batches.delete(trailId)
+      if (![...batch.values()].includes('pending')) {
+        batches.delete(trailId)
+        onClose(trailId)
+      }
     },
   }
 }

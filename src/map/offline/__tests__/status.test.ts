@@ -21,6 +21,20 @@ describe('offlineStatusForTrail', () => {
     })
     expect(state).toEqual({ kind: 'downloading', pct: 50, styleIds: ['outdoors', 'satellite'] })
   })
+  test('a pack finishing before the rest of its download never lowers the figure', () => {
+    const outdoors = packId(1, 'outdoors')
+    const satellite = packId(1, 'satellite')
+    const before = offlineStatusForTrail(1, [], {
+      [outdoors]: { percentage: 64, failed: false },
+      [satellite]: { percentage: 24, failed: false },
+    })
+    const after = offlineStatusForTrail(1, [complete(1, 'outdoors')], {
+      [outdoors]: { percentage: 100, failed: false },
+      [satellite]: { percentage: 24, failed: false },
+    })
+    expect(before).toEqual({ kind: 'downloading', pct: 44, styleIds: ['outdoors', 'satellite'] })
+    expect(after).toEqual({ kind: 'downloading', pct: 62, styleIds: ['outdoors', 'satellite'] })
+  })
   test('a failed live entry → failed (beats available)', () => {
     const state = offlineStatusForTrail(1, [complete(1, 'outdoors')], {
       [packId(1, 'satellite')]: { percentage: 10, failed: true },
