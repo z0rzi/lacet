@@ -123,11 +123,15 @@ export async function hasBackgroundAccess(): Promise<boolean> {
   return (await Location.getBackgroundPermissionsAsync()).granted
 }
 
+// Each request asks only for a grant not already held: Expo passes every request on to Android,
+// whose permission screen then comes in front and pauses the app even when it grants at once.
 export async function requestForegroundAccess(): Promise<boolean> {
+  if (await hasForegroundAccess()) return true
   return (await Location.requestForegroundPermissionsAsync()).granted
 }
 
 export async function requestBackgroundAccess(): Promise<boolean> {
+  if (await hasBackgroundAccess()) return true
   return (await Location.requestBackgroundPermissionsAsync()).granted
 }
 
@@ -135,6 +139,8 @@ export async function requestBackgroundAccess(): Promise<boolean> {
 // rationale as "never ask again", so the answer must never gate recording.
 export async function requestTrackingNotificationAccess(): Promise<NotificationAccess> {
   if (Platform.OS !== 'android' || Number(Platform.Version) < 33) return 'not-applicable'
-  const result = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS)
+  const permission = PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS
+  if (await PermissionsAndroid.check(permission)) return 'granted'
+  const result = await PermissionsAndroid.request(permission)
   return result === PermissionsAndroid.RESULTS.GRANTED ? 'granted' : 'denied'
 }

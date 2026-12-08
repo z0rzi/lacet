@@ -1,5 +1,6 @@
 let mockPlatform = { OS: 'android', Version: 33 }
 const mockPermissionRequest = jest.fn()
+const mockPermissionCheck = jest.fn()
 
 jest.mock('expo-location', () => ({
   Accuracy: { High: 4 },
@@ -10,6 +11,7 @@ jest.mock('expo-location', () => ({
   hasServicesEnabledAsync: jest.fn(),
   enableNetworkProviderAsync: jest.fn(),
   getForegroundPermissionsAsync: jest.fn(),
+  getBackgroundPermissionsAsync: jest.fn(),
   requestForegroundPermissionsAsync: jest.fn(),
   requestBackgroundPermissionsAsync: jest.fn(),
   watchHeadingAsync: jest.fn(),
@@ -26,6 +28,7 @@ jest.mock('react-native', () => {
       PERMISSIONS: { POST_NOTIFICATIONS: 'android.permission.POST_NOTIFICATIONS' },
       RESULTS: { GRANTED: 'granted' },
       request: (permission: string) => mockPermissionRequest(permission),
+      check: (permission: string) => mockPermissionCheck(permission),
     },
   }
   return Object.create(Object.getPrototypeOf(actual), descriptors)
@@ -39,6 +42,8 @@ import {
   fixesFromTaskData,
   isLocationAvailable,
   promptToEnableLocation,
+  requestBackgroundAccess,
+  requestForegroundAccess,
   requestTrackingNotificationAccess,
   startBackgroundTracking,
   stopBackgroundTracking,
@@ -63,6 +68,13 @@ const location = (
 ): LocationObject => ({
   coords: { latitude, longitude, altitude, accuracy, altitudeAccuracy: null, heading: null, speed: null },
   timestamp,
+})
+
+const permission = (granted: boolean): Location.LocationPermissionResponse => ({
+  granted,
+  status: (granted ? 'granted' : 'denied') as Location.PermissionStatus,
+  canAskAgain: true,
+  expires: 'never',
 })
 
 beforeEach(() => {
@@ -161,18 +173,54 @@ describe('promptToEnableLocation', () => {
   })
 })
 
+describe('requestForegroundAccess', () => {
+  it('does not ask for a grant already held', async () => {
+    jest.mocked(Location.getForegroundPermissionsAsync).mockResolvedValue(permission(true))
+    await expect(requestForegroundAccess()).resolves.toBe(true)
+    expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled()
+  })
+  it('asks when the grant is missing, and reports the answer', async () => {
+    jest.mocked(Location.getForegroundPermissionsAsync).mockResolvedValue(permission(false))
+    jest.mocked(Location.requestForegroundPermissionsAsync).mockResolvedValue(permission(true))
+    await expect(requestForegroundAccess()).resolves.toBe(true)
+    expect(Location.requestForegroundPermissionsAsync).toHaveBeenCalled()
+  })
+})
+
+describe('requestBackgroundAccess', () => {
+  it('does not ask for a grant already held', async () => {
+    jest.mocked(Location.getBackgroundPermissionsAsync).mockResolvedValue(permission(true))
+    await expect(requestBackgroundAccess()).resolves.toBe(true)
+    expect(Location.requestBackgroundPermissionsAsync).not.toHaveBeenCalled()
+  })
+  it('asks when the grant is missing, and reports the answer', async () => {
+    jest.mocked(Location.getBackgroundPermissionsAsync).mockResolvedValue(permission(false))
+    jest.mocked(Location.requestBackgroundPermissionsAsync).mockResolvedValue(permission(false))
+    await expect(requestBackgroundAccess()).resolves.toBe(false)
+    expect(Location.requestBackgroundPermissionsAsync).toHaveBeenCalled()
+  })
+})
+
 describe('requestTrackingNotificationAccess', () => {
   it('does not ask below Android 13', async () => {
     mockPlatform = { OS: 'android', Version: 32 }
     await expect(requestTrackingNotificationAccess()).resolves.toBe('not-applicable')
     expect(mockPermissionRequest).not.toHaveBeenCalled()
   })
+  it('does not ask for a grant already held', async () => {
+    mockPermissionCheck.mockResolvedValue(true)
+    await expect(requestTrackingNotificationAccess()).resolves.toBe('granted')
+    expect(mockPermissionCheck).toHaveBeenCalledWith('android.permission.POST_NOTIFICATIONS')
+    expect(mockPermissionRequest).not.toHaveBeenCalled()
+  })
   it('reports a grant', async () => {
+    mockPermissionCheck.mockResolvedValue(false)
     mockPermissionRequest.mockResolvedValue('granted')
     await expect(requestTrackingNotificationAccess()).resolves.toBe('granted')
     expect(mockPermissionRequest).toHaveBeenCalledWith('android.permission.POST_NOTIFICATIONS')
   })
   it('reports any other answer as denied', async () => {
+    mockPermissionCheck.mockResolvedValue(false)
     mockPermissionRequest.mockResolvedValue('never_ask_again')
     await expect(requestTrackingNotificationAccess()).resolves.toBe('denied')
   })
