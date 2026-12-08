@@ -12,16 +12,18 @@ import { useSheetBackDismiss } from './useSheetBackDismiss'
 
 // A modal sheet over the screen, as tall as its content, which scrolls past the room the screen
 // leaves below the status bar: its backdrop, a swipe down or back closes it. Its holder presents it
-// through the ref.
+// through the ref, and hears it closed, however it was, through `onDismiss`.
 export function ModalSheet({
   ref,
   title,
   subtitle,
+  onDismiss,
   children,
 }: {
   ref: React.RefObject<BottomSheetModal | null>
   title: string
   subtitle?: string
+  onDismiss?: () => void
   children: React.ReactNode
 }) {
   const c = useTheme()
@@ -40,6 +42,7 @@ export function ModalSheet({
       topInset={insets.top}
       backdropComponent={renderBackdrop}
       onChange={onChange}
+      onDismiss={onDismiss}
       backgroundStyle={{ backgroundColor: c.panelBackground }}
       handleIndicatorStyle={{ backgroundColor: c.onSurfaceVariant }}
     >

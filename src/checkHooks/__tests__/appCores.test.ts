@@ -37,7 +37,7 @@ const controller: OfflineController = {
 }
 const cores = appCores(controller)
 
-const session = { id: 4, startedAt: 1, linkedTrailId: null, pausedAt: 9, pausedMs: 0, currentSegment: 0, segmentStartedAt: 1 }
+const session = { id: 4, startedAt: 1, linkedTrailId: null, pausedAt: 9, pausedMs: 0, currentSegment: 0, segmentStartedAt: 1, sport: 'hike' as const }
 
 beforeEach(() => {
   useMapStore.setState({ selection: null, followMode: 'off', launchMount: Symbol('launch mount') })
@@ -76,17 +76,18 @@ describe("the write hooks' cores, bound to the app's", () => {
 
   it('imports a file of the hook folder by its URI', async () => {
     jest.mocked(hookFolder).mockReturnValue('/storage/emulated/0/Android/data/com.zorzi.onfootrn/files/hooks')
-    await expect(cores.importTrail({ file: 'import.gpx', name: 'DEVCHECK climb', difficulty: 'hard' })).resolves.toEqual({ ok: true, id: 31 })
+    await expect(cores.importTrail({ file: 'import.gpx', name: 'DEVCHECK climb', difficulty: 'hard', sport: 'run' })).resolves.toEqual({ ok: true, id: 31 })
     expect(importTrail).toHaveBeenCalledWith({
       uri: 'file:///storage/emulated/0/Android/data/com.zorzi.onfootrn/files/hooks/import.gpx',
       name: 'DEVCHECK climb',
       difficulty: 'hard',
+      sport: 'run',
     })
   })
 
   it('fails an import while shared storage is unmounted', async () => {
     jest.mocked(hookFolder).mockReturnValue(null)
-    await expect(cores.importTrail({ file: 'import.gpx', name: 'DEVCHECK climb', difficulty: 'hard' })).rejects.toThrow(
+    await expect(cores.importTrail({ file: 'import.gpx', name: 'DEVCHECK climb', difficulty: 'hard', sport: 'hike' })).rejects.toThrow(
       'the hook folder is unavailable: shared storage is not mounted',
     )
   })
@@ -122,8 +123,8 @@ describe('what the app still loads, read from the stores', () => {
 describe('the items the list hook reads', () => {
   it('are the trails store for trails and the activities store for activities', () => {
     const overview = { metrics: { distanceMeters: 0, durationSeconds: 0, elevationGainMeters: 0, elevationLossMeters: 0 }, createdAt: 1, overviewGeometry: null, start: null }
-    useTrailsStore.setState({ trails: [{ ...overview, id: 5, name: 'DEVCHECK climb', difficulty: 'easy' }] })
-    useActivitiesStore.setState({ activities: [{ ...overview, id: 12, name: 'Sunday walk', effort: 'easy', linkedTrailId: null, startedAt: 1 }] })
+    useTrailsStore.setState({ trails: [{ ...overview, id: 5, name: 'DEVCHECK climb', difficulty: 'easy', sport: 'hike' }] })
+    useActivitiesStore.setState({ activities: [{ ...overview, id: 12, name: 'Sunday walk', effort: 'easy', sport: 'hike', linkedTrailId: null, startedAt: 1 }] })
     expect(cores.listed('trail')).toMatchObject([{ id: 5, name: 'DEVCHECK climb' }])
     expect(cores.listed('activity')).toMatchObject([{ id: 12, name: 'Sunday walk' }])
   })

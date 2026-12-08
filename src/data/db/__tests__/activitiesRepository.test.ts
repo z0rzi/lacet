@@ -1,11 +1,12 @@
-jest.mock('../client', () => ({ db: { select: jest.fn(), update: jest.fn() } }))
+jest.mock('../client', () => ({ db: { select: jest.fn(), update: jest.fn(), insert: jest.fn() } }))
 
 import { db } from '../client'
-import { activities } from '../schema'
+import { activities, recordingSessions } from '../schema'
 import { sqliteActivitiesRepository } from '../activitiesRepository'
 
 const select = db.select as jest.Mock
 const update = db.update as jest.Mock
+const insert = db.insert as jest.Mock
 
 // The row read for a fill, and the values the fill writes back.
 function fillRead(geometry: string): jest.Mock {
@@ -16,7 +17,7 @@ function fillRead(geometry: string): jest.Mock {
 }
 
 const summaryRow = {
-  id: 4, name: 'Morning', effort: 'moderate', linkedTrailId: 2, distanceMeters: 5000,
+  id: 4, name: 'Morning', effort: 'moderate', sport: 'run', linkedTrailId: 2, distanceMeters: 5000,
   durationSeconds: 3600, elevationGainMeters: 120, elevationLossMeters: 110, startedAt: 7, createdAt: 8,
   overviewGeometry: '{"type":"MultiLineString","coordinates":[]}', startLat: 45.2, startLng: 6.1,
 }
@@ -24,6 +25,7 @@ const summaryRow = {
 beforeEach(() => {
   select.mockReset()
   update.mockReset()
+  insert.mockReset()
   select.mockReturnValue({ from: () => ({ orderBy: () => Promise.resolve([summaryRow]) }) })
 })
 
@@ -36,10 +38,42 @@ test('the activity overview rows read selects columns, never the geometry', asyn
 
 test('the activity overview rows map from the selected columns', async () => {
   await expect(sqliteActivitiesRepository.listOverviewRows()).resolves.toEqual([{
-    id: 4, name: 'Morning', effort: 'moderate', linkedTrailId: 2, startedAt: 7, createdAt: 8,
+    id: 4, name: 'Morning', effort: 'moderate', sport: 'run', linkedTrailId: 2, startedAt: 7, createdAt: 8,
     metrics: { distanceMeters: 5000, durationSeconds: 3600, elevationGainMeters: 120, elevationLossMeters: 110 },
     overviewGeometry: '{"type":"MultiLineString","coordinates":[]}', start: { lat: 45.2, lng: 6.1 },
   }])
+})
+
+test('the activity overview rows read the sport, and an unknown one as a hike', async () => {
+  await sqliteActivitiesRepository.listOverviewRows()
+  expect(Object.values(select.mock.calls[0][0])).toContain(activities.sport)
+  select.mockReturnValue({ from: () => ({ orderBy: () => Promise.resolve([{ ...summaryRow, sport: 'swim' }]) }) })
+  const [row] = await sqliteActivitiesRepository.listOverviewRows()
+  expect(row.sport).toBe('hike')
+})
+
+test('a session starts with the sport it is given', async () => {
+  const values = jest.fn(() => ({ returning: () => Promise.resolve([{ id: 12 }]) }))
+  insert.mockReturnValue({ values })
+  await expect(sqliteActivitiesRepository.startSession(1000, 'trail-run')).resolves.toBe(12)
+  expect(insert).toHaveBeenCalledWith(recordingSessions)
+  expect(values).toHaveBeenCalledWith({ startedAt: 1000, segmentStartedAt: 1000, sport: 'trail-run' })
+})
+
+test('the active session is read with its sport', async () => {
+  const row = { id: 3, startedAt: 10, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: 10, singleton: 1, sport: 'ride' }
+  select.mockReturnValue({ from: () => ({ limit: () => Promise.resolve([row]) }) })
+  await expect(sqliteActivitiesRepository.getActiveSession()).resolves.toMatchObject({ id: 3, sport: 'ride' })
+})
+
+test("a session's sport is changed in its row, and nothing else of it", async () => {
+  const where = jest.fn(() => Promise.resolve())
+  const set = jest.fn(() => ({ where }))
+  update.mockReturnValue({ set })
+  await sqliteActivitiesRepository.markSport(3, 'ride')
+  expect(update).toHaveBeenCalledWith(recordingSessions)
+  expect(set).toHaveBeenCalledWith({ sport: 'ride' })
+  expect(where).toHaveBeenCalledTimes(1)
 })
 
 test('filling a row stores the overview of its geometry', async () => {

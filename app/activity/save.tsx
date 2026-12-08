@@ -2,17 +2,20 @@ import { useEffect, useState } from 'react'
 import { Alert } from 'react-native'
 import { activityMetricsFromSegments, lastTrackPoint } from '../../src/data/activities/mapping'
 import { discardRecording } from '../../src/recording/recordingController'
-import { loadRecording, saveRecording, type LoadedRecording } from '../../src/recording/mapRecording'
+import { loadRecording, saveFromForm, type LoadedRecording } from '../../src/recording/mapRecording'
 import { ActivityForm } from '../../src/activities/ActivityForm'
 import { useReturnToMap } from '../../src/components/useReturnToMap'
 import { LoadingScreen } from '../../src/components/LoadingScreen'
 import { showToast } from '../../src/components/toast'
+import { useTrailsStore } from '../../src/store/trailsStore'
 import { errorClass, logEvent } from '../../src/log'
 
 export default function SaveActivityScreen() {
   const goToMap = useReturnToMap()
 
   const [recording, setRecording] = useState<LoadedRecording | null>(null)
+  const linkedTrailId = recording?.session.linkedTrailId
+  const linkedTrailName = useTrailsStore((s) => s.trails.find((t) => t.id === linkedTrailId)?.name ?? null)
 
   useEffect(() => {
     let active = true
@@ -47,11 +50,13 @@ export default function SaveActivityScreen() {
   return (
     <ActivityForm
       metrics={metrics}
-      initialName=""
+      initialSport={session.sport}
+      linkedTrailName={linkedTrailName}
+      startedAt={session.startedAt}
       initialEffort={null}
       initialComments=""
-      onSave={async ({ name, effort, comments }) => {
-        await saveRecording(recording, { name, effort, comments })
+      onSave={async (fields) => {
+        await saveFromForm(recording, fields)
         goToMap()
         showToast('Activity saved')
       }}

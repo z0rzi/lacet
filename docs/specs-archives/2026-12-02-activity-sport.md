@@ -38,7 +38,7 @@ one more tap and no thought. The sport can be changed while recording, from the 
 recording's card, and once more on the save form.
 
 The sport then shows wherever the outing does: a title line on the recording's card ("Hiking along
-<trail>"), a coloured word before the name on an activity's or a trail's card, the sport's icon in
+<trail>"), a coloured word in the summary row of an activity's or a trail's card, the sport's icon in
 every list row, and a ready-made name on the save form ("Hike along <trail>").
 
 Three rules read it. The Personal factor learns only from activities of the same sport, and starts
@@ -72,7 +72,7 @@ changing it.
 19. As a walker with no trail, I want the name filled in from the sport and the date, so that it is still ready.
 20. As a walker who changes the sport on the save form, I want the suggested name to follow, so that the name and the sport agree.
 21. As a walker who typed a name of their own, I want it left alone when I change the sport, so that my words are not overwritten.
-22. As a walker, I want an activity's card to show its sport before its name, so that I know what it was at a glance.
+22. As a walker, I want an activity's card to show its sport beside its effort, so that I know what it was at a glance without the name read twice.
 23. As a walker, I want each list row to carry its sport's icon, so that I can tell a run from a hike without reading.
 24. As a walker, I want one accent colour for the sport word whatever the sport, so that colour keeps meaning effort and difficulty.
 25. As a walker importing a trail, I want to say what it is for, so that the app knows which sport to offer when I start on it.
@@ -97,6 +97,9 @@ changing it.
 44. As an agent adding a sport later, I want to add one entry to one list and have every screen and rule follow, so that a sport is never spread over the code.
 45. As an agent, I want a gate that goes red when code compares a sport to a literal, so that ADR 0005 holds without a reviewer remembering it.
 46. As the agent building T-132, I want the sport written with the shapes effort and difficulty use, so that the field registry takes it over like them.
+47. As a walker, I want the start sheet to start by itself after a short countdown I can see, so that the usual start costs no tap at all.
+48. As a walker, I want touching a sport to stop the countdown, so that the app never starts while I am choosing.
+49. As a walker, I want each sport's button to carry its icon, so that I find it without reading.
 
 ## Implementation Decisions
 
@@ -113,7 +116,8 @@ changing it.
   architecture gate enforces it.
 - **The shape effort and difficulty have.** The module exposes the sport as an enum field (name,
   values, label, colour) so the existing selector of chips serves the start sheet and both forms.
-  Its colour is the accent for every value.
+  Its colour is the accent for every value. Each sport's chip carries the sport's icon, and the
+  selector's chips wrap onto a new line when they do not fit on one.
 - **Reading a stored sport** goes through one function of the module: a value that is not one of
   the codes reads as hike. The repositories call it when they map a row, so no screen sees
   anything but a sport.
@@ -142,6 +146,12 @@ changing it.
 - **The start sheet** is the app's modal sheet: the sport's selector and a "Start now" button. Its
   preselection is a pure function of the map's selection and the preference: the selected trail's
   intended sport, else the last sport used.
+- **The countdown.** In its start form, the sheet starts the recording by itself 4 s after it is
+  presented, with the sport selected, through the same path as "Start now". "Start now"'s
+  background fills as a progress bar over those 4 s. A tap on a sport stops the countdown for good:
+  the bar empties and "Start now" is then needed. Closing the sheet, or the app leaving the
+  foreground, cancels it. The countdown's state is a pure function of the time elapsed and whether
+  the user touched a sport. The edit form has no countdown.
 - **"Start now"** starts the recording with the sport chosen, through the start that exists (same
   gate, which now has nothing to ask; same refusals and alerts; same concurrent-tap rule). The
   session is created with its sport in the one write that creates it.
@@ -151,7 +161,8 @@ changing it.
   session row, then the store.
 - **A trail switch never writes the sport.** Selecting another trail while recording changes the
   trail followed and nothing else.
-- Each start logs its sport, and each change logs the old and the new one, in the `recording` area.
+- Each start logs its sport and whether a tap or the countdown started it, and each change logs the
+  old and the new one, in the `recording` area.
 
 ### Where it shows
 
@@ -160,9 +171,11 @@ changing it.
   icon button with an accessibility label. Its text is a pure function of the sport and the trail's
   name. It replaces today's "Along <trail>" line. A recording with no trail, which has no details
   today, has this line.
-- **The card of a saved activity or a trail**: the sport's name in the accent colour before the
-  name, in the shared title row. No pencil: a saved activity's sport is not editable here, and a
-  trail's is edited in its form.
+- **The card of a saved activity or a trail**: the sport's name in the accent colour in the shared
+  summary row, beside the effort or difficulty, as a second badge. The title row holds the name
+  alone: a word before it doubled any name that starts with the sport ("Hike Hike with Sherlock",
+  owner, 2026-12-02). No pencil: a saved activity's sport is not editable here, and a trail's is
+  edited in its form.
 - **List rows**: the shared row takes its icon from the row it is given, the activity's sport or
   the trail's intended sport, wherever that row is used (the two lists, a family's list, a
   cluster's list).
@@ -232,8 +245,8 @@ work's final check.
 
 - **The list of sports** (new): the five codes in order; every sport has a name, a title form and
   an icon; the starting factors convert to the four speeds; an unknown stored value reads as hike.
-  Beside it, three pure functions: the start sheet's preselection, the title line's text, the
-  default name and when it follows a change of sport.
+  Beside it, four pure functions: the start sheet's preselection, the countdown's state, the title
+  line's text, the default name and when it follows a change of sport.
 - **The architecture gate** (new, with the other gates): it goes red on a file outside the sport
   module that compares a value to a sport's code or switches on one, and is proven by a fixture
   that fails it.
@@ -265,14 +278,16 @@ Checks only the user can do:
 
 - **Effort and difficulty** are the first instances of "a value from a short list, chosen with
   chips, shown as a word": an enum field, the selector, the badge. The sport is the third. It reuses
-  the enum field and the selector as they are; nothing is copied. Its word on a card is not the
-  badge's slot (the badge sits in the summary row, the sport before the name), so the shared title
-  row gains the sport, once, for activities and trails together.
+  the enum field, the selector and the badge as they are; nothing is copied. On a card it is a
+  second badge in the shared summary row, once, for activities and trails together.
 - **Marking a session's linked trail** is the first instance of changing one field of the running
   session: repository method, then the store's session. Changing the sport follows it step for
   step.
 - **The Layers sheet and the offline layer chooser** are the first instances of a modal sheet
   presented from the map. The start sheet is one more holder of the same modal sheet.
+- **The moving stopwatch** (`useMovingStopwatch`) is the first instance of a screen ticking on an
+  interval with a reactive clock; the start countdown's hook follows it. Its fill is new: the record
+  button's hold ring is an SVG stroke and shares nothing with a button's background.
 - **The pill's content function and the recording banner's text** are the first instances of a
   screen's text decided by a pure, tested function. The title line, the default name and the
   preselection follow them.
@@ -293,6 +308,8 @@ Checks only the user can do:
 | The app killed while the start sheet is open | No session at relaunch; the map as before | ▶ again |
 | "Start now" while capture cannot start (the app went behind, location turned off meanwhile) | Today's refusal alert, no session | ▶ again |
 | Two taps on "Start now" | One session, as two taps on ▶ today | — |
+| "Start now" tapped as the countdown ends | One session: the countdown and the tap are two starts, held by the same rule | — |
+| The app sent behind while the countdown runs | The countdown stops; nothing recorded; the sheet stays open on return | "Start now" |
 | The app killed while recording | The recording comes back with its sport | Automatic |
 | The write of a changed sport fails | The sheet closes, the title line keeps the old sport, a `warn` line in the debug log | Change it again |
 | A stored sport that is not one of the five | Shown and treated as a hike everywhere | Edit the trail; an activity keeps it until T-15 |

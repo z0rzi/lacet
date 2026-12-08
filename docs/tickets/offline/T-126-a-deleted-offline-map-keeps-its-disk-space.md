@@ -2,7 +2,7 @@
 category: bug
 size: M
 triage: needs-grilling
-priority: now
+priority: later
 origin: agent
 filed: 2026-11-25
 from: T-120

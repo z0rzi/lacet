@@ -4,6 +4,8 @@ import { ActivityMetrics, Effort } from '../data/activities/types'
 import { EnumSelector } from '../components/EnumSelector'
 import { MetricsGrid } from '../components/MetricsGrid'
 import { FormField, FormScreen, FormTextInput, SubmitButton } from '../components/form'
+import { sportField, type Sport } from '../sport/sport'
+import { saveFormName } from './defaultName'
 import { effortField } from './effort'
 import { activityMetricTiles } from './format'
 import { useTheme } from '../theme/useTheme'
@@ -12,29 +14,38 @@ import { errorClass, logEvent } from '../log'
 export interface ActivityFormValues {
   name: string
   effort: Effort
+  sport: Sport
   comments: string | null
 }
 
 export function ActivityForm({
   metrics,
-  initialName,
+  initialSport,
+  linkedTrailName,
+  startedAt,
   initialEffort,
   initialComments,
   onSave,
   onDiscard,
 }: {
   metrics: ActivityMetrics
-  initialName: string
+  initialSport: Sport
+  linkedTrailName: string | null
+  startedAt: number
   initialEffort: Effort | null
   initialComments: string
   onSave: (values: ActivityFormValues) => Promise<void>
   onDiscard: () => Promise<void>
 }) {
   const c = useTheme()
-  const [name, setName] = useState(initialName)
+  // The sport offered until the user chooses one.
+  const [chosenSport, setSport] = useState<Sport | null>(null)
+  const sport = chosenSport ?? initialSport
+  const [typedName, setTypedName] = useState<string | null>(null)
   const [effort, setEffort] = useState<Effort | null>(initialEffort)
   const [comments, setComments] = useState(initialComments)
   const [busy, setBusy] = useState(false)
+  const name = saveFormName(typedName, sport, linkedTrailName, startedAt)
 
   const canSave = name.trim().length > 0 && effort !== null && !busy
 
@@ -45,6 +56,7 @@ export function ActivityForm({
       await onSave({
         name: name.trim(),
         effort,
+        sport,
         comments: comments.trim().length > 0 ? comments.trim() : null,
       })
     } catch (error) {
@@ -52,7 +64,7 @@ export function ActivityForm({
       Alert.alert('Could not save activity', 'Something went wrong while saving. Please try again.')
       setBusy(false)
     }
-  }, [comments, effort, name, onSave])
+  }, [comments, effort, name, onSave, sport])
 
   const handleDiscard = useCallback(() => {
     Alert.alert('Discard activity?', 'This recording will be permanently deleted.', [
@@ -76,8 +88,12 @@ export function ActivityForm({
     <FormScreen>
       <MetricsGrid items={activityMetricTiles(metrics, 'form')} />
 
+      <FormField label="Sport *">
+        <EnumSelector field={sportField} value={sport} onChange={setSport} />
+      </FormField>
+
       <FormField label="Name *">
-        <FormTextInput value={name} onChangeText={setName} placeholder="Activity name" />
+        <FormTextInput value={name} onChangeText={setTypedName} placeholder="Activity name" />
       </FormField>
 
       <FormField label="Effort *">

@@ -1,43 +1,56 @@
 import { storedElevationSeries } from '../data/geo/elevationFilter'
 import { elevatedRuns } from '../data/geo/metrics'
 import type { ActivitySummary, TrackPoint } from '../data/activities/types'
-import { toblerSeconds } from '../elevation/tobler'
+import { sportInfo, type Sport } from '../sport/sport'
+import { factorOfFlatKmh, toblerSeconds } from '../elevation/tobler'
 import { isMovingStep } from './movingStep'
 
 const HISTORY_ACTIVITIES = 5
 const MIN_MEASURED_METERS = 2000
 const BLEND_METERS = 2000
-const MIN_FACTOR = 0.5
+const FASTEST_FLAT_KMH = 20
+const MIN_FACTOR = factorOfFlatKmh(FASTEST_FLAT_KMH)
 const MAX_FACTOR = 2
 
 interface TrackMeasure { movingSeconds: number; toblerTimeSeconds: number; movingMeters: number }
 
 // The walker's factor on the hike in progress: the history's, moving to the hike's own over its
-// first BLEND_METERS of measured steps.
-export function personalFactor(history: number, live: TrackPoint[][]): number {
+// first BLEND_METERS of measured steps. None without a history factor.
+export function personalFactor(history: number | null, live: TrackPoint[][]): number | null {
+  if (history === null) return null
   const m = measure(live)
   const w = Math.min(1, m.movingMeters / BLEND_METERS)
   const blended = w > 0 ? (1 - w) * history + w * factorOf(m) : history
   return Math.min(MAX_FACTOR, Math.max(MIN_FACTOR, blended))
 }
 
-// The activities the history is read from: the most recent HISTORY_ACTIVITIES long enough to qualify.
-export function historyActivityIds(summaries: ActivitySummary[]): number[] {
+// The history factor `sport` starts from, as a time ratio to Tobler's (moving time over Tobler's
+// time); none for a sport with no starting speed.
+export function startingFactor(sport: Sport): number | null {
+  const kmh = sportInfo(sport).startingFlatKmh
+  if (kmh === null) return null
+  return kmh === 'tobler' ? 1 : factorOfFlatKmh(kmh)
+}
+
+// The activities the history is read from: the most recent HISTORY_ACTIVITIES of `sport` long enough
+// to qualify.
+export function historyActivityIds(summaries: ActivitySummary[], sport: Sport): number[] {
   return summaries
-    .filter((a) => a.metrics.distanceMeters >= MIN_MEASURED_METERS)
+    .filter((a) => a.sport === sport && a.metrics.distanceMeters >= MIN_MEASURED_METERS)
     .sort((a, b) => b.startedAt - a.startedAt)
     .slice(0, HISTORY_ACTIVITIES)
     .map((a) => a.id)
 }
 
-// The median factor of the tracks with at least MIN_MEASURED_METERS of measured steps; 1 with none.
-export function historyFactor(tracks: TrackPoint[][][]): number {
+// The median factor of the tracks with at least MIN_MEASURED_METERS of measured steps; the sport's
+// starting factor with none.
+export function historyFactor(tracks: TrackPoint[][][], starting: number): number {
   const factors = tracks
     .map(measure)
     .filter((m) => m.movingMeters >= MIN_MEASURED_METERS)
     .map(factorOf)
     .sort((a, b) => a - b)
-  if (factors.length === 0) return 1
+  if (factors.length === 0) return starting
   const mid = Math.floor(factors.length / 2)
   return factors.length % 2 ? factors[mid] : (factors[mid - 1] + factors[mid]) / 2
 }

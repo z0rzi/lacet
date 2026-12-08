@@ -10,10 +10,10 @@ import type { TrailOverviewRow } from '../../data/trails/types'
 import { showTrail } from '../showTrail'
 
 const session: RecordingSession = {
-  id: 7, startedAt: 1000, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: 1000,
+  id: 7, startedAt: 1000, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: 1000, sport: 'hike',
 }
 const trail = (id: number, name: string): TrailOverviewRow => ({
-  id, name, difficulty: 'easy',
+  id, name, difficulty: 'easy', sport: 'hike',
   metrics: { distanceMeters: 0, elevationGainMeters: 0, elevationLossMeters: 0 },
   createdAt: id, overviewGeometry: null, start: null,
 })

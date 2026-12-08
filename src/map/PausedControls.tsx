@@ -7,7 +7,7 @@ import { MapTokens } from '../theme/tokens'
 import { promptForResume, resumeRecording } from '../recording/recordingController'
 import { stopForSave } from '../recording/mapRecording'
 import { captureRefusalAlert } from '../recording/captureAlerts'
-import { errorClass, logEvent } from '../log'
+import { actionThrew } from '../recording/actionThrew'
 import { ControlButton } from '../components/ControlButton'
 import { PlayIcon } from '../assets/icons/play'
 import { StopIcon } from '../assets/icons/stop'
@@ -24,8 +24,7 @@ export function PausedControls({ animatedBottom }: { animatedBottom: SharedValue
         Alert.alert(title, message)
       }
     } catch (error) {
-      logEvent('error', 'error', 'resume recording threw', { errorClass: errorClass(error) })
-      Alert.alert('Could not resume recording', 'Something went wrong. Please try again.')
+      actionThrew('resume recording threw', 'Could not resume recording', error)
     }
   }, [])
 
@@ -34,8 +33,7 @@ export function PausedControls({ animatedBottom }: { animatedBottom: SharedValue
       await stopForSave()
       router.push('/activity/save')
     } catch (error) {
-      logEvent('error', 'error', 'stop recording threw', { errorClass: errorClass(error) })
-      Alert.alert('Could not stop recording', 'Something went wrong. Please try again.')
+      actionThrew('stop recording threw', 'Could not stop recording', error)
     }
   }, [router])
 

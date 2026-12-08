@@ -5,7 +5,7 @@ triage: needs-grilling
 priority: next
 origin: owner
 filed: 2026-11-28
-blocked_by: [T-131]
+blocked_by: []
 ---
 # T-132: an activity's fields, the sheet's sections and the pill's figures come from one list of features
 

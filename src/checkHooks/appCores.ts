@@ -44,13 +44,14 @@ export function appCores(controller: OfflineController): Cores {
       if (kind === 'trail') await deleteTrail(controller, id)
       else await deleteActivity(id)
     },
-    importTrail: async ({ file, name, difficulty }) => importTrail({ uri: fileUri(`${hookFolderPath()}/${file}`), name, difficulty }),
+    importTrail: async ({ file, name, difficulty, sport }) =>
+      importTrail({ uri: fileUri(`${hookFolderPath()}/${file}`), name, difficulty, sport }),
     liveSession: () => {
       const { session } = useRecordingStore.getState()
       return session && { id: session.id, paused: session.pausedAt != null }
     },
     agentSession: agentSessionRecord,
-    startRecording: () => startFromMap(checkForCapture),
+    startRecording: (sport) => startFromMap(checkForCapture, sport, 'check-hook'),
     pauseRecording,
     resumeRecording: () => resumeRecording(checkForCapture),
     discardRecording,

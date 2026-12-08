@@ -3,7 +3,7 @@ import type { RouteDisplay } from './routeDisplay'
 import { smoothProfile } from './slope'
 import { toblerSeconds } from './tobler'
 
-// The climb rule (D85, D93) and the walking time (D86) read their own fixed smoothing, never the display
+// The climb rule (D85, D93) and the moving time (D86) read their own fixed smoothing, never the display
 // preference, so neither moves when the graph's smoothing changes.
 const AHEAD_SMOOTHING_METERS = 50
 const MIN_CLIMB_GAIN_METERS = 20
@@ -11,14 +11,15 @@ const MIN_CLIMB_GRADE = 0.04
 const MAX_CLIMB_DROP_METERS = 10
 const CLIMB_FLAT_METERS = 300
 
+// A moving time is null where there is no personal factor to scale it by.
 export type ClimbAhead =
-  | { kind: 'next'; distanceMeters: number; walkingSeconds: number; heightMeters: number }
-  | { kind: 'climbing'; heightMeters: number; walkingSeconds: number }
+  | { kind: 'next'; distanceMeters: number; movingSeconds: number | null; heightMeters: number }
+  | { kind: 'climbing'; heightMeters: number; movingSeconds: number | null }
   | { kind: 'none' }
 
 export interface TrailAhead {
   leftMeters: number
-  walkingSeconds: number
+  movingSeconds: number | null
   climb: ClimbAhead
 }
 
@@ -43,23 +44,23 @@ function courseOf(display: RouteDisplay): Course {
 }
 
 // What is left of a trail from `alongMeters` along its profile, counted toward the trail's own end,
-// with walking times scaled by the personal factor.
-export function trailAhead(display: RouteDisplay, alongMeters: number, factor: number): TrailAhead {
+// with moving times scaled by the personal factor, and none without one.
+export function trailAhead(display: RouteDisplay, alongMeters: number, factor: number | null): TrailAhead {
   const { profile, climbs } = courseOf(display)
   const at = Math.min(alongMeters, profile.totalDistance)
   const eleAt = (d: number) => sampleAt(profile, d).ele
-  const timeTo = (d: number) => walkingSeconds(profile, at, d) * factor
+  const timeTo = (d: number) => (factor === null ? null : toblerMovingSeconds(profile, at, d) * factor)
   const climb = climbs.find((c) => c.top > at)
   return {
     leftMeters: profile.totalDistance - at,
-    walkingSeconds: timeTo(profile.totalDistance),
+    movingSeconds: timeTo(profile.totalDistance),
     climb: climbAhead(climb, at, eleAt, timeTo),
   }
 }
 
-// Seconds to walk the profile from `from` to `to`, step by step at Tobler's speed.
+// The moving time over the profile from `from` to `to`, step by step at Tobler's speed.
 // A step across a gap between segments is not walked.
-function walkingSeconds({ samples }: ElevationProfile, from: number, to: number): number {
+function toblerMovingSeconds({ samples }: ElevationProfile, from: number, to: number): number {
   let seconds = 0
   for (let i = 1; i < samples.length; i++) {
     const a = samples[i - 1]
@@ -76,16 +77,16 @@ function climbAhead(
   climb: Climb | undefined,
   at: number,
   eleAt: (d: number) => number,
-  timeTo: (d: number) => number,
+  timeTo: (d: number) => number | null,
 ): ClimbAhead {
   if (!climb) return { kind: 'none' }
   if (climb.foot <= at) {
-    return { kind: 'climbing', heightMeters: eleAt(climb.top) - eleAt(at), walkingSeconds: timeTo(climb.top) }
+    return { kind: 'climbing', heightMeters: eleAt(climb.top) - eleAt(at), movingSeconds: timeTo(climb.top) }
   }
   return {
     kind: 'next',
     distanceMeters: climb.foot - at,
-    walkingSeconds: timeTo(climb.foot),
+    movingSeconds: timeTo(climb.foot),
     heightMeters: eleAt(climb.top) - eleAt(climb.foot),
   }
 }

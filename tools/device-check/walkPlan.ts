@@ -2,8 +2,9 @@ import { bearingDegrees, positionAt, type Route } from './geometry'
 
 // `fast` is the highest pace the app still records as a walk along the route: at the 10 m distance
 // interval every second fix is kept, so recorded points are 16 m apart, well inside the trail
-// match's 25 m radius on a fold. The jump rule (60 m per second-apart fix) is not the limit. The
-// cross-check test against the app's fix gate and trail matching holds this number honest.
+// match's 25 m radius on a fold. The jump rule (about 78 m for fixes a second apart, 100 km/h on
+// a 50 m floor) is not the limit. The cross-check test against the app's fix gate and trail
+// matching holds this number honest.
 export const PACES = { walk: 1.4, fast: 8 } as const
 
 export interface Place { mark: number; offset: number }

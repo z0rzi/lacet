@@ -2,7 +2,7 @@
 category: enhancement
 size: M
 triage: needs-grilling
-priority: now
+priority: next
 origin: owner
 filed: 2026-11-25
 from: T-97

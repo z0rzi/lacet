@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons'
+import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useTheme } from '../theme/useTheme'
@@ -6,8 +6,9 @@ import type { MenuAnchor } from './ActionsMenu'
 import { ActionsMenuButton } from './ActionsMenuButton'
 
 // `card` is a list screen's row; `compact` is a row inside a panel (a card's list), outlined
-// rather than filled, with no thumbnail, the selected one outlined in the accent.
+// rather than filled, its icon small with no thumbnail, the selected one outlined in the accent.
 export function EntityListItem({
+  icon,
   title,
   summary,
   onPress,
@@ -16,6 +17,7 @@ export function EntityListItem({
   variant = 'card',
   selected = false,
 }: {
+  icon: keyof typeof MaterialCommunityIcons.glyphMap
   title: string
   // Under the title: the entity's badge and summary lines, as EntitySummary draws them.
   summary: ReactNode
@@ -41,12 +43,14 @@ export function EntityListItem({
         onPress={onPress}
         style={styles.body}
       >
-        {!compact && (
+        {compact ? (
+          <MaterialCommunityIcons name={icon} size={20} color={c.onSurfaceVariant} />
+        ) : (
           <View style={[styles.thumb, { backgroundColor: c.background }]}>
-            <Ionicons name="walk-outline" size={28} color={c.onSurfaceVariant} />
+            <MaterialCommunityIcons name={icon} size={28} color={c.onSurfaceVariant} />
           </View>
         )}
-        <View style={[styles.info, !compact && styles.besideThumb]}>
+        <View style={[styles.info, compact ? styles.besideIcon : styles.besideThumb]}>
           <Text
             style={compact ? [styles.compactName, { color: c.panelContent }] : [styles.name, { color: c.onSurface }]}
             numberOfLines={2}
@@ -68,6 +72,7 @@ const styles = StyleSheet.create({
   thumb: { width: 64, height: 64, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   info: { flex: 1, gap: 4 },
   besideThumb: { marginLeft: 12 },
+  besideIcon: { marginLeft: 10 },
   name: { fontSize: 16, fontWeight: '700' },
   compactName: { fontSize: 14, fontWeight: '600' },
 })

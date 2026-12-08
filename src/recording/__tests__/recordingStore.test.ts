@@ -9,14 +9,15 @@ import { LiveTrackPoint, RecordingSession, TrackPoint } from '../../data/activit
 import { selectLiveSegments } from '../liveSegments'
 import { activitiesRepository, type Activity } from '../../data/activities'
 import { logEvent } from '../../log'
+import type { Sport } from '../../sport/sport'
 
 const p = (t: number): TrackPoint => ({ lat: 0, lng: t, ele: null, t })
 const lp = (t: number, segment: number): LiveTrackPoint => ({ ...p(t), segment })
 const recordingSession: RecordingSession = {
-  id: 7, startedAt: 1000, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: 1000,
+  id: 7, startedAt: 1000, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: 1000, sport: 'hike',
 }
 const pausedSession: RecordingSession = {
-  id: 7, startedAt: 1000, linkedTrailId: 3, pausedAt: 4000, pausedMs: 0, currentSegment: 1, segmentStartedAt: 1000,
+  id: 7, startedAt: 1000, linkedTrailId: 3, pausedAt: 4000, pausedMs: 0, currentSegment: 1, segmentStartedAt: 1000, sport: 'hike',
 }
 
 beforeEach(() => {
@@ -127,11 +128,12 @@ describe('history factor', () => {
   // Tobler's flat speed (Tobler, 1993): 6 · e^(−0.175) km/h.
   const toblerFlatSecondsPer50m = (0.05 / (6 * Math.exp(-0.175))) * 3600
 
-  // A saved 3 km flat hike walked at `factor` times Tobler's time, a point every 50 m.
-  const hike = (id: number, factor: number): Activity => ({
+  // A saved 3 km flat activity walked at `factor` times Tobler's time, a point every 50 m.
+  const saved = (id: number, factor: number, sport: Sport = 'hike'): Activity => ({
     id,
-    name: `Hike ${id}`,
+    name: `Activity ${id}`,
     effort: 'moderate',
+    sport,
     comments: null,
     linkedTrailId: null,
     metrics: { distanceMeters: 3000, durationSeconds: 3600, elevationGainMeters: 0, elevationLossMeters: 0 },
@@ -148,14 +150,24 @@ describe('history factor', () => {
     endedAt: id + 1,
   })
 
+  const overviewRow = (activity: Activity) => ({ ...activity, overviewGeometry: null, start: null })
+  // Saved hikes walked at 1.5 times Tobler's time and runs at 0.6.
+  const history = [saved(1, 1.5, 'hike'), saved(2, 0.6, 'run')]
+
+  const saveHistory = (activities: Activity[]) => {
+    repo.listOverviewRows.mockResolvedValue(activities.map(overviewRow))
+    repo.getActivity.mockImplementation(async (id) => activities.find((a) => a.id === id) ?? null)
+  }
+
   beforeEach(() => {
     jest.clearAllMocks()
-    repo.listOverviewRows.mockResolvedValue([{ ...hike(1, 1.5), overviewGeometry: null, start: null }])
-    repo.getActivity.mockImplementation(async (id) => hike(id, 1.5))
+    saveHistory(history)
   })
 
   const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
   const factor = () => useRecordingStore.getState().historyFactor
+  // The speed on the flat a factor means, against Tobler's flat speed (Tobler, 1993).
+  const flatKmh = (f: number | null) => (f === null ? null : 6 * Math.exp(-0.175) / f)
 
   it('is 1 before anything is read', () => {
     expect(factor()).toBe(1)
@@ -185,12 +197,64 @@ describe('history factor', () => {
     await settle()
     expect(repo.listOverviewRows).toHaveBeenCalledTimes(1)
   })
-  it('falls back to 1 and logs a warning when the read fails', async () => {
+  it('is read from the saved activities of the session\'s sport alone', async () => {
+    useRecordingStore.getState().beginSession({ ...recordingSession, sport: 'run' })
+    await settle()
+    expect(factor()).toBeCloseTo(0.6, 3)
+  })
+  it.each([
+    ['walk', 5],
+    ['hike', 5],
+    ['trail-run', 8.5],
+    ['run', 10],
+  ] as const)('with no saved %s, starts from %f km/h on the flat', async (sport, kmh) => {
+    saveHistory([])
+    useRecordingStore.getState().beginSession({ ...recordingSession, sport })
+    await settle()
+    expect(flatKmh(factor())).toBeCloseTo(kmh, 1)
+  })
+  it('starts from the sport\'s starting factor until the read resolves', () => {
+    useRecordingStore.getState().beginSession({ ...recordingSession, sport: 'run' })
+    expect(flatKmh(factor())).toBeCloseTo(10, 6)
+  })
+  it('falls back to the sport\'s starting factor and logs a warning when the read fails', async () => {
     repo.listOverviewRows.mockRejectedValue(new Error('database is locked'))
+    useRecordingStore.getState().beginSession({ ...recordingSession, sport: 'run' })
+    await settle()
+    expect(flatKmh(factor())).toBeCloseTo(10, 6)
+    expect(logEvent).toHaveBeenCalledWith('warn', 'recording', 'personal factor history read failed', { errorClass: 'Error' })
+  })
+  it('is none for a sport with no starting factor, whatever its history', async () => {
+    saveHistory([...history, saved(3, 0.3, 'ride')])
+    useRecordingStore.getState().beginSession({ ...recordingSession, sport: 'ride' })
+    await settle()
+    expect(factor()).toBeNull()
+  })
+  it('is read again when the session\'s sport changes', async () => {
     useRecordingStore.getState().beginSession(recordingSession)
     await settle()
-    expect(factor()).toBe(1)
-    expect(logEvent).toHaveBeenCalledWith('warn', 'recording', 'personal factor history read failed', { errorClass: 'Error' })
+    useRecordingStore.getState().setSession({ ...recordingSession, sport: 'run' })
+    await settle()
+    expect(factor()).toBeCloseTo(0.6, 3)
+  })
+  it('starts from the new sport\'s starting factor until the read after a change resolves', async () => {
+    useRecordingStore.getState().beginSession(recordingSession)
+    await settle()
+    useRecordingStore.getState().setSession({ ...recordingSession, sport: 'run' })
+    expect(flatKmh(factor())).toBeCloseTo(10, 6)
+  })
+  it('drops a read that resolves after a further change of sport', async () => {
+    const reads: (() => void)[] = []
+    repo.listOverviewRows.mockImplementation(
+      () => new Promise((resolve) => reads.push(() => resolve(history.map(overviewRow)))),
+    )
+    useRecordingStore.getState().beginSession(recordingSession)
+    useRecordingStore.getState().setSession({ ...recordingSession, sport: 'run' })
+    reads[1]()
+    await settle()
+    reads[0]()
+    await settle()
+    expect(factor()).toBeCloseTo(0.6, 3)
   })
   it('is dropped with the recording', async () => {
     useRecordingStore.getState().beginSession(recordingSession)

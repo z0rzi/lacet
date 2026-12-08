@@ -1,7 +1,7 @@
 ---
 category: enhancement
-size:
-triage: needs-triage
+size: L
+triage: needs-grilling
 priority: now
 origin: owner
 filed: 2026-11-28
@@ -63,3 +63,49 @@ are work on the SDK this removes:
   done twice.
 - T-118 adds a `CameraController` member; T-25 (offline 3D) is cheapest when the DEM source is
   chosen.
+
+**Triage, 2026-12-07.** Confirmed: `@rnmapbox/maps` is the only map package (`package.json`),
+confined to `src/map/providers/mapbox/` and registered in `seams.ts`; nothing of MapLibre is in
+the repo. No other Ticket asks for the swap (T-142 only names a MapLibre counterpart for one of
+its options). The pieces cannot be named until the tiles, the DEM and the binding are chosen, so
+it stays L and goes to grilling.
+
+**Note, 2026-12-07** (brainstorm on publication and revenue). The app is to be published free, with
+no server beyond tile hosting (T-150). Prices looked up that day:
+
+- **Mapbox** ([pricing](https://docs.mapbox.com/android/maps/guides/pricing/)): map views billed
+  per monthly active user, the first 25,000 free; offline downloads excluded from that and billed as
+  tile requests, capped at 6,000 tiles per user by default. A rough sketch, not checked: a 30 km
+  pack with terrain and satellite is a few thousand tiles, so 1,000 walkers downloading two packs a
+  month is several million tile requests, hundreds of dollars a month. Offline is the whole bill.
+- **Hosted MapLibre tiles** (MapTiler, Stadia): about $20-25 a month, free tiers non-commercial;
+  MapTiler's $25 plan is 500k requests, about 150 offline packs a month. MapTiler's terms allow a
+  cache "for a single end user" only.
+- **Self-hosted Protomaps**: the planet as one PMTiles file (about 110 GB) on Cloudflare R2, which
+  bills no egress: about $1.50 a month of storage and $0.36 per million requests
+  ([Protomaps cost](https://docs.protomaps.com/deploy/cost)). Near free; the cost becomes work.
+- The public OSM tile servers forbid bulk downloads for offline use. Caching a paid provider's tiles
+  to serve them again breaks every provider's terms.
+- **Satellite** has no good free worldwide source. France's IGN BD ORTHO (about 20 cm) is open data;
+  the Géoplateforme serves it with no key, its other APIs limited per IP (WFS 30 requests/s,
+  download 10/s); no rule on bulk offline prefetch through WMTS was found. BD ORTHO is downloadable
+  per department under the open licence, so the area of T-152 (Hautes-Pyrénées) can be tiled by the
+  owner onto R2, out of reach of any API rule. Switzerland (swisstopo) and Spain (PNOA) have the like.
+- MapLibre's Android SDK once pulled in Google services, which T-148's F-Droid build cannot carry.
+
+## Open decisions
+
+Settled, 2026-12-07 (owner): the swap is wanted, at `now`; it is grilled before it is cut.
+
+Settled, 2026-12-07 (owner, brainstorm on publication and revenue): the swap lands before the first publication, Mapbox's offline billing being the reason; the tiles are self-hosted (Protomaps on Cloudflare R2), no hosted provider; satellite comes from open national imagery (IGN BD ORTHO in France) or is absent, never a paid provider; no paid tile is cached and served again.
+
+Still open:
+
+- The outdoor style on Protomaps: paths, contours and hillshade, built by the owner: *fine for grilling*
+- Satellite: the owner's tiles of IGN BD ORTHO (which area, which resolution) or the Géoplateforme's WMTS, and what is shown outside France: *fine for grilling*
+- Where the terrain DEM comes from (the open AWS terrain tiles are a candidate), and whether terrain and 3D ship unsupported at first: *fine for grilling*
+- Whether the MapLibre Android SDK carries Google services, for T-148: *fine for grilling*
+- Which React Native binding for MapLibre: *fine for grilling*
+- The fate of T-120, T-126 and T-130 (Mapbox SDK behaviour), and of T-87, T-106 and T-100
+  (work on the adapter the swap rewrites): rejected as moot, folded, or done first: *fine for grilling*
+- The pieces it splits into once the above is settled: *fine for grilling*

@@ -25,7 +25,8 @@ import { snapshotFiles } from '../snapshotFiles'
 import { EFFORTS as APP_EFFORTS } from '../../../src/activities/effort'
 import { DIFFICULTIES as APP_DIFFICULTIES } from '../../../src/trails/difficulty'
 import { isDevcheckName as appIsDevcheckName } from '../../../src/checkHooks/hook'
-import { DIFFICULTIES, EFFORTS } from '../commandLine'
+import { DEFAULT_SPORT as APP_DEFAULT_SPORT, SPORT_CODES as APP_SPORTS } from '../../../src/sport/sport'
+import { DEFAULT_SPORT, DIFFICULTIES, EFFORTS, SPORTS } from '../commandLine'
 import { devcheckName, isDevcheckName } from '../devcheckData'
 
 // A walked route through the app's own pipeline: the location service's distance interval, the fix
@@ -192,7 +193,7 @@ describe("the toolkit's reading of a check hook's reply", () => {
       discardRecording: async () => {},
       stopForSave: async () => {},
       loadRecording: async () => ({
-        session: { id: sessionId, startedAt: 0, linkedTrailId: null, pausedAt: 1, pausedMs: 0, currentSegment: 0, segmentStartedAt: 0 },
+        session: { id: sessionId, startedAt: 0, linkedTrailId: null, pausedAt: 1, pausedMs: 0, currentSegment: 0, segmentStartedAt: 0, sport: 'hike' },
         segments: [],
       }),
       saveRecording: async () => 31,
@@ -221,7 +222,7 @@ describe("the toolkit's reading of a check hook's reply", () => {
   })
 
   it("prints the app's import-gpx and delete answers", async () => {
-    expect(importReport(await dataOf('import-gpx', { file: 'import.gpx', name: 'DEVCHECK climb', difficulty: 'easy' }))).toBe('imported trail 31 "DEVCHECK climb"')
+    expect(importReport(await dataOf('import-gpx', { file: 'import.gpx', name: 'DEVCHECK climb', difficulty: 'easy', sport: 'ride' }))).toBe('imported trail 31 "DEVCHECK climb"')
     expect(deleteReport(await dataOf('delete', { kind: 'trail', id: 5 }))).toBe('deleted trail 5 "DEVCHECK "quoted" climb"')
   })
 
@@ -252,10 +253,12 @@ describe("the toolkit's reading of a check hook's reply", () => {
 
   it.each([
     ['record-start', 'idle', {}, 'agent session 42 started'],
+    ['record-start', 'idle', { sport: 'ride' }, 'agent session 42 started'],
     ['record-pause', 'recording', {}, 'agent session 42 paused'],
     ['record-resume', 'paused', {}, 'agent session 42 resumed'],
     ['record-discard', 'paused', {}, 'agent session 42 discarded'],
     ['record-save', 'paused', { name: 'DEVCHECK climb', effort: 'easy' }, 'agent session 42 saved as activity 31'],
+    ['record-save', 'paused', { name: 'DEVCHECK climb', effort: 'easy', sport: 'ride' }, 'agent session 42 saved as activity 31'],
   ] as const)("prints the app's %s answer", async (hook, recording, args, printedAnswer) => {
     expect(recordReport(hook, await answered(appWith(recording), hook, args))).toBe(printedAnswer)
   })
@@ -269,6 +272,11 @@ describe("the toolkit's copies of the app's values", () => {
   it("takes the app's difficulties and efforts, and sends them as the app spells them", () => {
     expect(DIFFICULTIES.map((d) => d.toLowerCase())).toEqual(APP_DIFFICULTIES)
     expect(EFFORTS.map((e) => e.toLowerCase())).toEqual(APP_EFFORTS)
+  })
+
+  it("takes the app's sports and its default one, spelled as the app stores them", () => {
+    expect(SPORTS).toEqual(APP_SPORTS)
+    expect(DEFAULT_SPORT).toBe(APP_DEFAULT_SPORT)
   })
 
   it.each(['DEVCHECK climb', 'DEVCHECK ', 'DEVCHECKclimb', 'devcheck climb', 'Col de la Croix DEVCHECK', ''])(

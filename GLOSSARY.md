@@ -1,6 +1,6 @@
 # On Foot
 
-A hiking companion: trails imported from GPX, shown on a map that works without a network, and
+A companion for outings on a path, on foot or by bike: trails imported from GPX, shown on a map that works without a network, and
 activities recorded against them. One context; terms below are the ones the code and the specs
 have settled on.
 
@@ -115,9 +115,20 @@ than with the anchor, the anchor was the error and the track moves on.
 _Avoid_: pending fix, suspect
 
 **Jump**:
-A fix farther from the previous point of its segment than a walker could have gone in the time
-elapsed.
+A fix farther from the previous point of its segment than anyone could plausibly have gone in the
+time elapsed.
 _Avoid_: spike, glitch, teleport
+
+**Sport**:
+What kind of outing an activity is: walk, hike, run, trail run or ride. Chosen when a recording
+starts and changeable until the activity is saved. A sport sets defaults and figures; it never
+decides which features exist.
+_Avoid_: type, kind, mode, profile, discipline
+
+**Intended sport**:
+The sport a trail is meant for, asked when the trail is added. It is the sport a recording started
+on that trail begins with.
+_Avoid_: trail type, category
 
 ### Elevation
 
@@ -128,13 +139,14 @@ It runs from the foot of its first steep stretch to the top of its last; a long 
 one and never extends one.
 _Avoid_: ascent, uphill (a slope band), hill
 
-**Walking time**:
-The estimated moving time over a stretch of trail, breaks excluded.
-_Avoid_: ETA, duration, time left
+**Moving time**:
+The estimated time in motion over a stretch of trail, breaks excluded.
+_Avoid_: walking time, ETA, duration, time left
 
 **Personal factor**:
-How much slower or faster than the standard hiking formula someone walks: from their recent saved
-activities at the start of a recording, then from the recording in progress.
+How much slower or faster than the standard hiking formula someone goes in one sport: from their
+recent saved activities of that sport at the start of a recording, then from the recording in
+progress.
 _Avoid_: pace (minutes per km), speed, fitness
 
 ### Work

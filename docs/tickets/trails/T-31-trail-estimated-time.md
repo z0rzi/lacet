@@ -5,7 +5,7 @@ triage: needs-grilling
 priority: next
 origin: owner
 filed: 2026-10-26
-blocked_by: [T-131]
+blocked_by: []
 ---
 # T-31: estimated time on trails
 

@@ -34,10 +34,11 @@ export default function EditTrailScreen() {
       metrics={trail.metrics}
       initialName={trail.name}
       initialDifficulty={trail.difficulty}
+      initialSport={trail.sport}
       initialDescription={trail.description ?? ''}
       submitLabel="Save changes"
-      onSubmit={async ({ name, difficulty, description }) => {
-        await updateTrail(id, { name, difficulty, description })
+      onSubmit={async ({ name, difficulty, sport, description }) => {
+        await updateTrail(id, { name, difficulty, sport, description })
         leave()
         showToast('Trail saved')
       }}

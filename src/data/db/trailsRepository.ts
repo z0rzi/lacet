@@ -9,6 +9,7 @@ const overviewRowColumns = {
   id: trails.id,
   name: trails.name,
   difficulty: trails.difficulty,
+  sport: trails.sport,
   distanceMeters: trails.distanceMeters,
   elevationGainMeters: trails.elevationGainMeters,
   elevationLossMeters: trails.elevationLossMeters,

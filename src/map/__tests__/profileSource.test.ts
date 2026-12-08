@@ -3,14 +3,14 @@ import type { Trail } from '../../data/trails/types'
 import type { Activity, TrackPoint } from '../../data/activities/types'
 
 const trailWith = (segments: Trail['geometry']['segments']): Trail => ({
-  id: 1, name: 'T', difficulty: 'easy', description: null,
+  id: 1, name: 'T', difficulty: 'easy', sport: 'hike', description: null,
   metrics: { distanceMeters: 0, elevationGainMeters: 0, elevationLossMeters: 0 },
   geometry: { segments, waypoints: [] },
   createdAt: 0, updatedAt: 0,
 })
 
 const activityWith = (segments: Activity['geometry']['segments']): Activity => ({
-  id: 1, name: 'A', effort: 'easy', comments: null, linkedTrailId: null,
+  id: 1, name: 'A', effort: 'easy', sport: 'hike', comments: null, linkedTrailId: null,
   metrics: { distanceMeters: 0, durationSeconds: 0, elevationGainMeters: 0, elevationLossMeters: 0 },
   geometry: { segments },
   startedAt: 0, endedAt: 0, createdAt: 0,

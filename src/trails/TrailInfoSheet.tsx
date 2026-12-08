@@ -11,6 +11,7 @@ import { useOfflineStore } from '../map/offline/offlineStore'
 import { offlineStatusForTrail } from '../map/offline/status'
 import type { MenuAnchor } from '../components/ActionsMenu'
 import { CardSummaryRow, CardTitleRow } from '../components/CardRows'
+import { sportField } from '../sport/sport'
 import { TrailActions } from './TrailActions'
 import { FamilyList } from '../activities/FamilyList'
 
@@ -36,7 +37,10 @@ export function TrailInfoSheet({
 
   return (
     <>
-      <CardTitleRow name={trail.name} actions={{ accessibilityLabel: 'Trail actions', onOpen: setMenuAnchor }}>
+      <CardTitleRow
+        name={trail.name}
+        actions={{ accessibilityLabel: 'Trail actions', onOpen: setMenuAnchor }}
+      >
         {state.kind === 'downloading' && (
           <Text style={[styles.badge, { color: c.controlAccent }]}>⬇ {state.pct}%</Text>
         )}
@@ -58,7 +62,12 @@ export function TrailInfoSheet({
           </Text>
         </View>
       ) : (
-        <CardSummaryRow badge={{ field: difficultyField, value: trail.difficulty }} />
+        <CardSummaryRow
+          badges={[
+            { field: difficultyField, value: trail.difficulty },
+            { field: sportField, value: trail.sport },
+          ]}
+        />
       )}
 
       <MetricsGrid items={trailMetricTiles(trail.metrics)} />

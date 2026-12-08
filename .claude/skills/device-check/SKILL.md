@@ -157,9 +157,9 @@ Report those as `owner to verify` and never claim them.
 | `walk jump <mark\|end> [--route FILE] [--offset M] [--accuracy M]` | puts the position at a mark; refused while recording |
 | `walk status` / `walk stop [--force]` | where the fake position is / stop the mock (`--force`: and a moving walk) |
 | `route <name> <stretch>... [--from LAT,LNG] [--bearing DEG] [--ele M]` | writes a GPX titled `DEVCHECK <name>` into the evidence folder |
-| `import-gpx <file> [--difficulty Easy\|Medium\|Hard]` | hook: pushes the GPX into the hook folder and imports it, named by its title, which must start with `DEVCHECK `; prints the new trail's id; refused unless the map is in front, and during a recording a hook did not start |
-| `record start` / `record pause` / `record resume` / `record discard` | hooks: drive an **agent session**, a recording a hook started; print its id. All refuse unless the map is in front; `start` and `resume` refuse, never prompting, when a permission is missing, location is off or the app is behind (`start`: or a recording is live); the others refuse a recording a hook did not start |
-| `record save <name> [--effort Easy\|Moderate\|Hard\|Max]` | hook: saves the paused agent session as `DEVCHECK <name>` (effort Easy by default), linked to the trail shown, and shows it on the map; prints the new activity's id; refused like the other `record` commands, and unless paused |
+| `import-gpx <file> [--difficulty Easy\|Medium\|Hard] [--sport walk\|hike\|run\|trail-run\|ride]` | hook: pushes the GPX into the hook folder and imports it, named by its title, which must start with `DEVCHECK `, for the sport given (hike by default); prints the new trail's id; refused unless the map is in front, and during a recording a hook did not start |
+| `record start [--sport walk\|hike\|run\|trail-run\|ride]` / `record pause` / `record resume` / `record discard` | hooks: drive an **agent session**, a recording a hook started; print its id. `start` records the sport given (hike by default) and leaves the last sport used as it is: only the app's screens store it (**Start now**, a change of sport, the save form). All refuse unless the map is in front; `start` and `resume` refuse, never prompting, when a permission is missing, location is off or the app is behind (`start`: or a recording is live); the others refuse a recording a hook did not start |
+| `record save <name> [--effort Easy\|Moderate\|Hard\|Max] [--sport walk\|hike\|run\|trail-run\|ride]` | hook: saves the paused agent session as `DEVCHECK <name>` (effort Easy by default), with the recording's sport unless `--sport` replaces it, linked to the trail shown, and shows it on the map; prints the new activity's id; leaves the last sport used as it is, as `start` does; refused like the other `record` commands, and unless paused |
 | `delete trail\|activity <id>` | hook: deletes one `DEVCHECK ` item by the id `list` gives, a trail with its offline map and its activities kept; refused like `import-gpx`, and on an item not named `DEVCHECK ` |
 | `cleanup` | presses back to the map (reading the route through `state`), then a hook deletes every `DEVCHECK ` activity, then trail; prints what it deleted and what it could not; stops the reader and the recorder and keeps the capture; deletes the snapshots and empties the hook folder (Clean up) |
 | `state` | hook: one reading a line: the screen in front (its route, `/` for the map), the selection, the map and follow modes, the recording phase and whether it is an agent session, the build's identity; launches On Foot and waits until it has loaded when no hook answers |
@@ -292,34 +292,37 @@ fused location, the source both the puck and recording read, so the app sees onl
 
 Every move names its pace; there is no default.
 
-- `walk` (1.4 m/s) for anything that reads pace: current pace, moving time, the personal factor,
-  and so every walking time and the history they come from. A chosen speed (`--pace 2.5`) builds
-  personal-factor history at a known pace.
+- `walk` (1.4 m/s) for anything that reads pace: current pace, the personal factor, and so every
+  moving time and the history it comes from. A chosen speed (`--pace 2.5`) builds personal-factor
+  history at a known pace.
 - `fast` (8 m/s, recorded points about 16 m apart) for checks where only the place matters: the
-  puck, the camera, distance and climbs left, off-trail. It distorts everything in the line above,
-  and an activity of 2 km or more enters the saved history, so keep fast `DEVCHECK` recordings
-  under 2 km unless history is what you check.
+  puck, the camera, distance and climbs left, off-trail. It distorts everything in the line above.
+  An activity of 2 km or more enters the history of the sport it is saved with, and of no other, so
+  keep a fast `DEVCHECK` recording under 2 km unless that sport's history is what you check.
 
 ## Test data
 
 Create trails and activities whenever a behaviour needs one, through hooks, with the map in front.
 
 - **A trail**: `devcheck route '<what it tests>' <stretch>...` writes its GPX (Walks), then
-  `devcheck import-gpx <that file> --difficulty Medium` imports it as `DEVCHECK <what it tests>`
-  and prints `imported trail <id> …`; `select trail <id>` shows it on the map. The same GPX is the
-  walk's route.
+  `devcheck import-gpx <that file> --difficulty Medium` imports it as `DEVCHECK <what it tests>`,
+  a hike unless `--sport` says otherwise, and prints `imported trail <id> …`; `select trail <id>`
+  shows it on the map. The same GPX is the walk's route.
 - **An activity**: recorded against a walk so the track has real shape, as an agent session.
-  1. Walk or jump to the start, `devcheck record start`, then walk.
+  1. Walk or jump to the start, `devcheck record start` (`--sport` for another sport than hike),
+     then walk.
   2. `devcheck record pause`, then `record resume` or step 3. `state` says
      `recording: paused, agent session`; the session stays an agent session across a relaunch.
   3. `devcheck record save '<what it tests>'` saves it as `DEVCHECK <what it tests>` with effort
-     Easy (`--effort`), linked to the trail shown, and prints `… saved as activity <id>`; or
+     Easy (`--effort`) and the recording's sport (`--sport` to replace it), linked to the trail shown, and prints `… saved as activity <id>`; or
      `devcheck record discard` when the check needs no saved activity.
 - **A list of what you made**: `devcheck list trails` (or `activities`) gives each `DEVCHECK` item's
   id.
 
 A claim about the record button, the paused controls or the save form drives them with `tap`
-(**Start recording**, **Pause recording (press and hold)** `--hold 1500`, **Stop and save
+(**Start recording**, then the start sheet's **Start now**: the sheet starts the recording by
+itself 4 s after it opens, unless a sport such as **Sport Hike** is tapped first, which a check of
+the sheet itself does at once; **Pause recording (press and hold)** `--hold 1500`, **Stop and save
 recording**, the form's **Activity name** and **Save activity**). That recording is not an agent
 session, so every `record` command but `start` refuses it: end it through the screen too. A claim
 about the picker, the trail form or the delete dialog drives them with `tap` the same way: map

@@ -17,7 +17,7 @@ jest.mock('react-native', () => {
   return Object.create(Object.getPrototypeOf(actual), descriptors)
 })
 
-import { isAppActive, whenAppActive } from '../appActivity'
+import { isAppActive, onAppLeavesForeground, whenAppActive } from '../appActivity'
 
 beforeEach(() => {
   jest.clearAllMocks()
@@ -56,6 +56,24 @@ describe('appActivity', () => {
     handler('active')
     await waiting
     expect(mockAddEventListener).toHaveBeenCalledWith('change', expect.any(Function))
+    expect(remove).toHaveBeenCalled()
+  })
+
+  it('hears the app leave the foreground, not come back, until it stops listening', () => {
+    const remove = jest.fn()
+    let handler: (state: string) => void = () => {}
+    mockAddEventListener.mockImplementation((_type: string, listener: (state: string) => void) => {
+      handler = listener
+      return { remove }
+    })
+    const leaving = jest.fn()
+    const stop = onAppLeavesForeground(leaving)
+
+    handler('active')
+    expect(leaving).not.toHaveBeenCalled()
+    handler('background')
+    expect(leaving).toHaveBeenCalledTimes(1)
+    stop()
     expect(remove).toHaveBeenCalled()
   })
 })

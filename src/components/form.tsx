@@ -2,6 +2,7 @@ import { ReactNode } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useTheme } from '../theme/useTheme'
+import { ProgressFill } from './ProgressFill'
 
 // Breathing room between the focused field and the top of the keyboard.
 const KEYBOARD_GAP = 16
@@ -66,12 +67,15 @@ export function SubmitButton({
   disabled,
   onPress,
   accessibilityLabel,
+  progress,
 }: {
   label: string
   busy: boolean
   disabled: boolean
   onPress: () => void
   accessibilityLabel: string
+  // Fills the button's background from the left, 0 to 1.
+  progress?: number
 }) {
   const c = useTheme()
   return (
@@ -81,6 +85,7 @@ export function SubmitButton({
       onPress={onPress}
       style={[styles.save, { backgroundColor: c.controlAccent, opacity: disabled ? 0.5 : 1 }]}
     >
+      {progress !== undefined && <ProgressFill progress={progress} color={c.controlAccentProgress} />}
       {busy ? <ActivityIndicator color={c.onControlAccent} /> : <Text style={[styles.saveLabel, { color: c.onControlAccent }]}>{label}</Text>}
     </Pressable>
   )
@@ -92,6 +97,6 @@ const styles = StyleSheet.create({
   label: { fontSize: 14, fontWeight: '600', marginTop: 4 },
   input: { borderWidth: 1, borderRadius: 10, padding: 12, fontSize: 16 },
   multiline: { minHeight: 90, textAlignVertical: 'top' },
-  save: { marginTop: 12, borderRadius: 12, paddingVertical: 16, alignItems: 'center' },
+  save: { marginTop: 12, borderRadius: 12, paddingVertical: 16, alignItems: 'center', overflow: 'hidden' },
   saveLabel: { fontSize: 16, fontWeight: '700' },
 })

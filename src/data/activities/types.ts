@@ -1,3 +1,4 @@
+import type { Sport } from '../../sport/sport'
 import { OverviewFields } from '../geo/overview'
 export type Effort = 'easy' | 'moderate' | 'hard' | 'max'
 
@@ -15,6 +16,7 @@ export interface ActivityMetrics {
 export interface NewActivityInput {
   name: string
   effort: Effort
+  sport: Sport
   comments: string | null
   linkedTrailId: number | null
   geometry: ActivityGeometry
@@ -27,6 +29,7 @@ export interface ActivitySummary {
   id: number
   name: string
   effort: Effort
+  sport: Sport
   metrics: ActivityMetrics
   linkedTrailId: number | null
   startedAt: number
@@ -48,6 +51,7 @@ export interface RecordingSession {
   currentSegment: number
   // When the current segment began; a fix taken earlier does not belong to it.
   segmentStartedAt: number
+  sport: Sport
 }
 
 // A summary with what the map's overview draws.

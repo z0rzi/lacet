@@ -1,8 +1,8 @@
 ---
 category: enhancement
-size:
-triage: needs-triage
-priority:
+size: M
+triage: needs-grilling
+priority: next
 origin: agent
 filed: 2026-11-28
 blocked_by: []
@@ -34,3 +34,21 @@ What the scan read, not checked further:
 Neighbours, none ruled: T-19 (units) lands in the same formatter layer, which should leave a unit
 system reachable; T-131 rewords strings this would translate; T-132 (T-85 folded into it) replaces the notification text;
 T-131 generates a default title (T-30, folded there).
+
+**Triage, 2026-12-07.** Confirmed: no localisation package in `package.json`, nothing reads the
+locale; a rough count finds some 60 English literals in the JSX of about 18 files, beside the
+formatters, the alerts and the two native texts, a few hundred strings in all. T-131 is done; the
+activity-sport spec left the sport names' translation here. No other Ticket asks for a language.
+
+## Open decisions
+
+Settled, 2026-12-07 (owner): wanted before the first publication; French is the second language;
+the debug log stays English.
+
+Still open:
+
+- The library and the string table's shape (keys, plurals, interpolation), and how a missing key fails: *worth more brainstorming*
+- How the formatters read the language while D88's duration forms and the `exportRules` gate hold, and how T-19's units stay reachable: *fine for grilling*
+- The language follows the phone's or is a setting in the app: *fine for grilling*
+- How the device-check toolkit pins a language, its labels and fixtures being English: *fine for grilling*
+- How the native texts (the background-location permission string, the recording notification) are translated: *fine for grilling*

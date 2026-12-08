@@ -1,7 +1,8 @@
 import { useMemo } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useTheme } from '../theme/useTheme'
-import { usePreferencesStore } from '../settings/preferencesStore'
+import { paceSpeedModeOf, usePreferencesStore } from '../settings/preferencesStore'
+import { DEFAULT_SPORT } from '../sport/sport'
 import { metricsForSegments } from '../data/geo/metrics'
 import { useRecordingStore } from './recordingStore'
 import { useLiveSegments } from './useLiveSegments'
@@ -17,7 +18,8 @@ const FIGURE_MIN_SIZE = 16
 export function RecordingFigures() {
   const c = useTheme()
   const session = useRecordingStore((s) => s.session)
-  const paceSpeedMode = usePreferencesStore((s) => s.paceSpeedMode)
+  const sport = session?.sport ?? DEFAULT_SPORT
+  const paceSpeedMode = usePreferencesStore((s) => paceSpeedModeOf(sport, s.paceSpeedBySport))
   const togglePaceSpeed = usePreferencesStore((s) => s.togglePaceSpeed)
   const movingSeconds = useMovingStopwatch(session) / 1000
   // The stopwatch re-renders every second; the track is measured only when it grows.
@@ -52,7 +54,7 @@ export function RecordingFigures() {
         style={styles.column}
         accessibilityRole="button"
         accessibilityLabel="Switch between pace and speed"
-        onPress={togglePaceSpeed}
+        onPress={() => togglePaceSpeed(sport)}
       >
         {figure(paceFigure)}
       </Pressable>

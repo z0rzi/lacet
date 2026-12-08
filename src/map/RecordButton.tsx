@@ -1,18 +1,17 @@
 import React, { useCallback, useMemo, useRef } from 'react'
-import { Alert, StyleSheet } from 'react-native'
+import { StyleSheet } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Animated, { runOnJS, useAnimatedProps, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated'
 import Svg, { Circle } from 'react-native-svg'
-import { useRouter } from 'expo-router'
 import { useTheme } from '../theme/useTheme'
 import { MapTokens } from '../theme/tokens'
 import { useRecordingStore } from '../recording/recordingStore'
 import { recordingPhase } from '../recording/recordingPhase'
-import { pauseRecording, promptForStart } from '../recording/recordingController'
-import { startFromMap } from '../recording/mapRecording'
-import { captureRefusalAlert } from '../recording/captureAlerts'
+import { pauseRecording } from '../recording/recordingController'
+import { useStartSheet } from '../recording/useStartSheet'
+import { SportSheet } from '../recording/SportSheet'
 import { showToast } from '../components/toast'
-import { errorClass, logEvent } from '../log'
+import { actionThrew } from '../recording/actionThrew'
 import { ControlButton, controlSurfaceStyle } from '../components/ControlButton'
 import { PlayIcon } from '../assets/icons/play'
 import { PauseIcon } from '../assets/icons/pause'
@@ -31,35 +30,20 @@ const HOLD_SCALE = 0.25
 
 export function RecordButton({ animatedBottom }: { animatedBottom: SharedValue<number> }) {
   const c = useTheme()
-  const router = useRouter()
   const phase = useRecordingStore((s) => recordingPhase(s.session))
   const resumeSettled = useRecordingStore((s) => s.resumeSettled)
   const progress = useSharedValue(0)
   const pressScale = useSharedValue(0)
   const pausedRef = useRef(false)
 
-  const onPlay = useCallback(async () => {
-    try {
-      const result = await startFromMap(promptForStart)
-      if (result === 'already-active') {
-        router.push('/activity/save')
-      } else if (result !== 'started') {
-        const { title, message } = captureRefusalAlert(result, 'start')
-        Alert.alert(title, message)
-      }
-    } catch (error) {
-      logEvent('error', 'error', 'start recording threw', { errorClass: errorClass(error) })
-      Alert.alert('Could not start recording', 'Something went wrong. Please try again.')
-    }
-  }, [router])
+  const { onPlay, sheet } = useStartSheet()
 
   const doPause = useCallback(async () => {
     pausedRef.current = true
     try {
       await pauseRecording()
     } catch (error) {
-      logEvent('error', 'error', 'pause recording threw', { errorClass: errorClass(error) })
-      Alert.alert('Could not pause recording', 'Something went wrong. Please try again.')
+      actionThrew('pause recording threw', 'Could not pause recording', error)
     }
   }, [])
 
@@ -140,6 +124,7 @@ export function RecordButton({ animatedBottom }: { animatedBottom: SharedValue<n
           <PlayIcon size={MapTokens.recordIconSize} color={c.recordingLine} />
         </ControlButton>
       )}
+      <SportSheet {...sheet} />
     </Animated.View>
   )
 }

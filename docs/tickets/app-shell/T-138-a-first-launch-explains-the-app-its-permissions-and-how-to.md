@@ -40,3 +40,14 @@ permission alert (`2026-09-17-onfoot-rn-resume-location-gate-design.md`); the ru
 the Trails tab. Existing shape: the launch gate (async readiness, render children, release the
 splash) already has two instances, `MapLaunchGate` and the migrations gate; an onboarding gate is
 the third. An onboarding-done flag is the only new persisted state.
+
+**Note, 2026-12-07** (brainstorm on publication and revenue). Two additions the owner agreed to:
+
+- **A safety disclaimer** on the first launch, and in the store listing: the app is no sole means of
+  navigation in the mountains. The reasons given: a GPX can be wrong (drawn over OSM data that shows
+  a closed, private or dangerous path as walkable, and the app then guides along it with confidence);
+  GPS drifts 20-50 m in canyons, forests and steep valleys; outside the downloaded area the map goes
+  blank with no network; the phone's battery can die. A curated hike of T-152 carries the
+  disclaimer beside it too.
+- **A first trail without a GPX:** the collection of T-152 is a candidate for what a walker with no
+  GPX of their own is offered here; how it is found is an open decision of T-152.

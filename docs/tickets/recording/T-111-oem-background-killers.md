@@ -2,7 +2,7 @@
 category: enhancement
 size: L
 triage: needs-grilling
-priority: now
+priority: next
 origin: owner
 filed: 2026-11-15
 from: "owner, test-phone discussion, 2026-11-15"

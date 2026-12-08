@@ -21,6 +21,6 @@ export function EnumSelector<T extends string>({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 8 },
-  chip: { flex: 1 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { flexGrow: 1, paddingHorizontal: 12 },
 })

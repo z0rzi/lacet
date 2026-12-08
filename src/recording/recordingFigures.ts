@@ -1,5 +1,5 @@
 import type { PaceWindow } from './currentPace'
-import type { PaceSpeedMode } from '../settings/preferencesStore'
+import type { PaceSpeedMode } from '../settings/paceSpeedMode'
 import { formatDistance, formatElevation } from '../format/units'
 import { formatPace, formatSpeed, formatStopwatch } from '../activities/format'
 

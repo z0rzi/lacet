@@ -48,12 +48,17 @@ describe('build-has', () => {
 
 describe('import-gpx', () => {
   it("reads the difficulty as the app names it, Easy unless told", () => {
-    expect(parseCommand(['import-gpx', 'DEVCHECK-climb.gpx', '--difficulty', 'Medium'])).toEqual({ command: 'import-gpx', file: 'DEVCHECK-climb.gpx', difficulty: 'medium' })
-    expect(parseCommand(['import-gpx', 'DEVCHECK-climb.gpx'])).toEqual({ command: 'import-gpx', file: 'DEVCHECK-climb.gpx', difficulty: 'easy' })
+    expect(parseCommand(['import-gpx', 'DEVCHECK-climb.gpx', '--difficulty', 'Medium'])).toEqual({ command: 'import-gpx', file: 'DEVCHECK-climb.gpx', difficulty: 'medium', sport: 'hike' })
+    expect(parseCommand(['import-gpx', 'DEVCHECK-climb.gpx'])).toEqual({ command: 'import-gpx', file: 'DEVCHECK-climb.gpx', difficulty: 'easy', sport: 'hike' })
   })
 
-  it('refuses a difficulty the app does not have', () => {
+  it('imports for the sport given, a hike unless told', () => {
+    expect(parseCommand(['import-gpx', 'DEVCHECK-climb.gpx', '--sport', 'ride'])).toEqual({ command: 'import-gpx', file: 'DEVCHECK-climb.gpx', difficulty: 'easy', sport: 'ride' })
+  })
+
+  it('refuses a difficulty or a sport the app does not have', () => {
     expect(() => parseCommand(['import-gpx', 'x.gpx', '--difficulty', 'Brutal'])).toThrow('--difficulty must be one of Easy, Medium, Hard')
+    expect(() => parseCommand(['import-gpx', 'x.gpx', '--sport', 'unicycle'])).toThrow('--sport must be one of walk, hike, run, trail-run, ride')
   })
 })
 
@@ -73,9 +78,14 @@ describe('delete', () => {
 })
 
 describe('record', () => {
-  it.each(['start', 'pause', 'resume', 'discard'])('reads record %s, which takes no arguments', (action) => {
+  it.each(['pause', 'resume', 'discard'])('reads record %s, which takes no arguments', (action) => {
     expect(parseCommand(['record', action])).toEqual({ command: `record-${action}` })
     expect(() => parseCommand(['record', action, 'x'])).toThrow(`expected record ${action} with no arguments`)
+  })
+
+  it('starts with the sport given, a hike by default', () => {
+    expect(parseCommand(['record', 'start', '--sport', 'trail-run'])).toEqual({ command: 'record-start', sport: 'trail-run' })
+    expect(parseCommand(['record', 'start'])).toEqual({ command: 'record-start', sport: 'hike' })
   })
 
   it('saves under the DEVCHECK name, with the effort the app reads', () => {
@@ -87,10 +97,23 @@ describe('record', () => {
     expect(parseCommand(['record', 'save', 'DEVCHECK climb'])).toEqual({ command: 'record-save', name: 'DEVCHECK climb', effort: 'easy' })
   })
 
+  it("saves with the sport given, the recording's when none is", () => {
+    expect(parseCommand(['record', 'save', 'climb', '--sport', 'ride'])).toEqual({
+      command: 'record-save',
+      name: 'DEVCHECK climb',
+      effort: 'easy',
+      sport: 'ride',
+    })
+    expect(parseCommand(['record', 'save', 'climb'])).toEqual({ command: 'record-save', name: 'DEVCHECK climb', effort: 'easy', sport: undefined })
+  })
+
   it.each([
     [['record', 'save'], 'expected record save <name>'],
     [['record', 'save', 'climb', '--effort', 'Brutal'], '--effort must be one of Easy, Moderate, Hard, Max'],
+    [['record', 'save', 'climb', '--sport', 'unicycle'], '--sport must be one of walk, hike, run, trail-run, ride'],
     [['record', 'stop'], 'unknown record action "stop"'],
+    [['record', 'start', 'x'], 'expected record start [--sport <sport>]'],
+    [['record', 'start', '--sport', 'Ride'], '--sport must be one of walk, hike, run, trail-run, ride'],
   ])('refuses %j', (argv, message) => {
     expect(() => parseCommand(argv)).toThrow(message)
   })

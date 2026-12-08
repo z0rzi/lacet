@@ -4,6 +4,7 @@ import { metricsForSegments } from '../data/geo/metrics'
 import type { Difficulty, TrailGeometry, TrailMetrics } from '../data/trails/types'
 import { useTrailsStore } from '../store/trailsStore'
 import { errorClass, logEvent } from '../log'
+import type { Sport } from '../sport/sport'
 import { classifyGpxFailure, GpxImportFailure } from './importAlerts'
 
 export interface TrailFile {
@@ -57,13 +58,14 @@ interface TrailImport {
   uri: string
   name: string
   difficulty: Difficulty
+  sport: Sport
 }
 
 // Imports a GPX file in one step, under the name the request gives rather than the file's own.
-export async function importTrail({ uri, name, difficulty }: TrailImport): Promise<{ ok: true; id: number } | { ok: false; failure: GpxImportFailure }> {
+export async function importTrail({ uri, name, difficulty, sport }: TrailImport): Promise<{ ok: true; id: number } | { ok: false; failure: GpxImportFailure }> {
   const reading = await readTrailFile(uri, null)
   if (!reading.ok) return reading
   const { metrics, geometry } = reading.file
-  const id = await useTrailsStore.getState().addTrail({ name, difficulty, description: null, metrics, geometry })
+  const id = await useTrailsStore.getState().addTrail({ name, difficulty, sport, description: null, metrics, geometry })
   return { ok: true, id }
 }

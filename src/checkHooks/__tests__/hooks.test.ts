@@ -50,7 +50,7 @@ function fakeCores(recording: RecordingPhase = 'idle') {
         kept = null
       },
     },
-    startRecording: jest.fn<ReturnType<Cores['startRecording']>, []>(async () => {
+    startRecording: jest.fn<ReturnType<Cores['startRecording']>, Parameters<Cores['startRecording']>>(async () => {
       calls.push('start')
       live = { id: 42, paused: false }
       return 'started'
@@ -74,7 +74,7 @@ function fakeCores(recording: RecordingPhase = 'idle') {
     loadRecording: jest.fn<ReturnType<Cores['loadRecording']>, []>(async () => {
       calls.push('load')
       return live && {
-        session: { id: live.id, startedAt: 0, linkedTrailId: null, pausedAt: 1, pausedMs: 0, currentSegment: 0, segmentStartedAt: 0 },
+        session: { id: live.id, startedAt: 0, linkedTrailId: null, pausedAt: 1, pausedMs: 0, currentSegment: 0, segmentStartedAt: 0, sport: 'walk' },
         segments: [],
       }
     }),
@@ -343,7 +343,13 @@ describe('import-gpx', () => {
 
   it('imports the GPX the toolkit pushed, under the name it gives, and answers its id', async () => {
     await expect(write('import-gpx', request)).resolves.toEqual({ reply: 'ok', data: { id: 31, name: 'DEVCHECK climb' } })
-    expect(imported).toEqual([request])
+    expect(imported).toEqual([{ ...request, sport: 'hike' }])
+  })
+
+  it('imports a trail for the sport given, a hike when none is', async () => {
+    await expect(write('import-gpx', { ...request, sport: 'ride' })).resolves.toMatchObject({ reply: 'ok' })
+    await write('import-gpx', request)
+    expect(imported.map((trail) => trail.sport)).toEqual(['ride', 'hike'])
   })
 
   it('refuses a name not starting with DEVCHECK before anything is written', async () => {
@@ -379,6 +385,8 @@ describe('import-gpx', () => {
     [{ ...request, name: undefined }, 'expected a name'],
     [{ ...request, difficulty: 'Medium' }, 'expected difficulty "easy", "medium" or "hard"'],
     [{ ...request, description: 'x' }, 'unknown arguments: description'],
+    [{ ...request, sport: 'unicycle' }, 'sport must be one of walk, hike, run, trail-run, ride'],
+    [{ ...request, sport: null }, 'sport must be one of walk, hike, run, trail-run, ride'],
   ])('refuses the arguments %j', async (args, reason) => {
     await expect(write('import-gpx', args)).resolves.toEqual({ reply: 'refused', reason })
     expect(imported).toEqual([])
@@ -428,6 +436,26 @@ describe('record-start', () => {
   it('starts a recording and keeps it as the agent session', async () => {
     await expect(dispatch('record-start')).resolves.toEqual({ reply: 'ok', data: { sessionId: 42 } })
     expect(kept).toBe(42)
+  })
+
+  it('starts a hike when no sport is given', async () => {
+    await dispatch('record-start')
+    expect(cores.startRecording).toHaveBeenCalledWith('hike')
+  })
+
+  it('starts with the sport given', async () => {
+    await expect(dispatch('record-start', { sport: 'trail-run' })).resolves.toMatchObject({ reply: 'ok' })
+    expect(cores.startRecording).toHaveBeenCalledWith('trail-run')
+  })
+
+  it.each([
+    [{ sport: 'unicycle' }, 'sport must be one of walk, hike, run, trail-run, ride'],
+    [{ sport: 'Ride' }, 'sport must be one of walk, hike, run, trail-run, ride'],
+    [{ sport: null }, 'sport must be one of walk, hike, run, trail-run, ride'],
+    [{ effort: 'easy' }, 'unknown arguments: effort'],
+  ])('refuses the arguments %j', async (args, reason) => {
+    await expect(dispatch('record-start', args)).resolves.toEqual({ reply: 'refused', reason })
+    expect(cores.startRecording).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -483,8 +511,20 @@ describe('the hooks on an agent session', () => {
       data: { sessionId: 42, activityId: 31 },
     })
     expect(calls).toEqual(['stop for save', 'load', 'save 42'])
-    expect(cores.saveRecording).toHaveBeenCalledWith(expect.anything(), { name: 'DEVCHECK climb', effort: 'hard', comments: null })
+    expect(cores.saveRecording).toHaveBeenCalledWith(expect.anything(), { name: 'DEVCHECK climb', effort: 'hard', sport: 'walk', comments: null })
     expect(kept).toBeNull()
+  })
+
+  it("keeps the recording's sport when no sport is given", async () => {
+    anAgentSession(true)
+    await dispatch('record-save', { name: 'DEVCHECK climb', effort: 'easy' })
+    expect(cores.saveRecording).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ sport: 'walk' }))
+  })
+
+  it("replaces the recording's sport with the one given", async () => {
+    anAgentSession(true)
+    await expect(dispatch('record-save', { name: 'DEVCHECK climb', effort: 'easy', sport: 'ride' })).resolves.toMatchObject({ reply: 'ok' })
+    expect(cores.saveRecording).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ sport: 'ride' }))
   })
 
   it('saves only a paused session', async () => {
@@ -507,6 +547,8 @@ describe('the hooks on an agent session', () => {
     [{ effort: 'easy' }, 'name must be a string'],
     [{ name: 'DEVCHECK climb', effort: 'brutal' }, 'effort must be one of easy, moderate, hard, max'],
     [{ name: 'DEVCHECK climb', effort: 'easy', comments: 'x' }, 'unknown arguments: comments'],
+    [{ name: 'DEVCHECK climb', effort: 'easy', sport: 'unicycle' }, 'sport must be one of walk, hike, run, trail-run, ride'],
+    [{ name: 'DEVCHECK climb', effort: 'easy', sport: null }, 'sport must be one of walk, hike, run, trail-run, ride'],
   ])('refuses a save with malformed arguments: %j', async (args, reason) => {
     anAgentSession(true)
     await expect(dispatch('record-save', args)).resolves.toEqual({ reply: 'refused', reason })

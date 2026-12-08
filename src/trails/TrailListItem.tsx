@@ -1,6 +1,7 @@
 import { TrailSummary } from '../data/trails/types'
 import { EntityListItem } from '../components/EntityListItem'
 import type { MenuAnchor } from '../components/ActionsMenu'
+import { sportInfo } from '../sport/sport'
 import { TrailSummaryRow } from './TrailSummaryRow'
 
 // A trail's row: in the Trails list with its actions, or compact in a list over the map with its
@@ -21,6 +22,7 @@ export function TrailListItem({
   return (
     <EntityListItem
       variant={variant}
+      icon={sportInfo(trail.sport).icon}
       title={trail.name}
       summary={<TrailSummaryRow trail={trail} completed={completed} />}
       onPress={() => onSelect(trail.id)}

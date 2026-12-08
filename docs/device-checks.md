@@ -332,3 +332,19 @@ prefix (`IDEA-18` is `T-18`).
   so `reader was answering its status but not reads` never showed. It shows when the stale state
   comes back by itself during a check. Also owed: a toast taken in the moment between a fresh reader
   start and its session's settings.
+- **activity-sport** (T-131, [[2026-12-02-activity-sport]]) was checked on the device on 2026-12-02,
+  release build of `2554eb8`, mocked GPS. Confirmed: after the migration every stored trail (17) and
+  activity (21) reads hike, in the lists and on the card; ▶ opens the sheet on the selected trail's
+  sport, else the last sport used; with nothing touched it starts 4 s later (`start started`
+  `trigger: countdown`), a tapped chip stops it, back closes it with no session; the chips carry
+  their icons and wrap; a force-stopped recording comes back with its sport; the title line
+  ("Hiking along …"), the pencil's change (`sport changed`), and a trail switch leaving the sport;
+  pace or speed per sport; a ride's ahead lines without times; fast-pace fixes all kept and a 350 m
+  jump in 2 s dropped; the save form's sport, its default name following until typed over; a run
+  saved by `record save` shows as a run; "Edit trail" changes the sport and the row's icon. After the
+  owner's "Hike Hike with Sherlock", the card's sport moved to its summary row and was re-checked on
+  the build of `f974efc`: the name once, then "Easy" and "Hike" (a trail: "Medium" and "Hike"). The
+  owner confirmed on 2026-12-07 what the toolkit could not reach (T-146): the import form's Sport
+  row opening on the last sport used, and the form's own save of a changed sport. Owed: the
+  owner's feel of the countdown, a real ride above 36 km/h, a believable moving time on a real run.
+

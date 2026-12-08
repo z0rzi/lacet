@@ -21,6 +21,7 @@ import { createSerialQueue } from '../async/serialQueue'
 import { deliveryQueue } from './deliveryQueue'
 import { errorClass, logEvent } from '../log'
 import { formatClockTime } from '../activities/format'
+import type { Sport } from '../sport/sport'
 
 export type CaptureReadiness = 'ready' | 'permission-denied' | 'location-off'
 export type CaptureRefusal = Exclude<CaptureReadiness, 'ready'>
@@ -29,6 +30,9 @@ export type CaptureCheck = 'ready' | 'permission-missing' | 'location-off' | 'ap
 // Decides whether a start or a resume may go ahead, and how it gets there: by prompting, or only by
 // checking.
 export type CaptureGate<Refusal extends string> = () => Promise<'ready' | Refusal>
+// What started a recording: a tap on "Start now", the start sheet's countdown, or a check hook.
+export type StartTrigger = 'tap' | 'countdown' | 'check-hook'
+export type SheetStartTrigger = Exclude<StartTrigger, 'check-hook'>
 
 // The durable session is the recording; the location stream is how it captures. They can disagree
 // in ways the app observes — location off, a refused start, a missing permission — and the store
@@ -136,18 +140,26 @@ export async function checkForCapture(): Promise<CaptureCheck> {
   return isAppActive() ? 'ready' : 'app-behind'
 }
 
-export async function startRecording<Refusal extends string>(
+// What a start checks before the sport is chosen: an existing session, then the gate.
+export async function prepareStart<Refusal extends string>(
   gate: CaptureGate<Refusal>,
-): Promise<'started' | 'already-active' | Refusal> {
+): Promise<'ready' | 'already-active' | Refusal> {
   if (await activitiesRepository.getActiveSession()) {
     logEvent('warn', 'recording', 'start already-active')
     return 'already-active'
   }
   const readiness = await gate()
-  if (readiness !== 'ready') {
-    logEvent('warn', 'recording', `start ${readiness}`)
-    return readiness
-  }
+  if (readiness !== 'ready') logEvent('warn', 'recording', `start ${readiness}`)
+  return readiness
+}
+
+export async function startRecording<Refusal extends string>(
+  gate: CaptureGate<Refusal>,
+  sport: Sport,
+  trigger: StartTrigger,
+): Promise<'started' | 'already-active' | Refusal> {
+  const prepared = await prepareStart(gate)
+  if (prepared !== 'ready') return prepared
   return exclusive<'started'>(async () => {
     // A session found here belongs to a concurrent tap that reached the turn first: the tap that
     // lost reports the start it asked for, not a pre-existing recording.
@@ -156,12 +168,12 @@ export async function startRecording<Refusal extends string>(
       return 'started'
     }
     const startedAt = Date.now()
-    const sessionId = await activitiesRepository.startSession(startedAt)
+    const sessionId = await activitiesRepository.startSession(startedAt, sport)
     useRecordingStore.getState().beginSession({
-      id: sessionId, startedAt, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: startedAt,
+      id: sessionId, startedAt, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: startedAt, sport,
     })
     await issueStream()
-    logEvent('info', 'recording', 'start started')
+    logEvent('info', 'recording', 'start started', { sport, trigger })
     return 'started'
   })
 }
@@ -220,6 +232,24 @@ export function linkTrailForSave(linkedTrailId: number | null): Promise<void> {
     if (!session) return
     await activitiesRepository.markLinkedTrail(session.id, linkedTrailId)
     useRecordingStore.getState().setSession({ ...session, linkedTrailId })
+  })
+}
+
+// A failed write is no error to the caller: the session keeps its sport and the log says why.
+export function changeSport(sport: Sport): Promise<'changed' | 'unchanged' | 'failed'> {
+  return exclusive(async () => {
+    const session = await activitiesRepository.getActiveSession()
+    if (!session || session.sport === sport) return 'unchanged'
+    const change = { from: session.sport, to: sport }
+    try {
+      await activitiesRepository.markSport(session.id, sport)
+    } catch (error) {
+      logEvent('warn', 'recording', 'sport change failed', { ...change, errorClass: errorClass(error) })
+      return 'failed'
+    }
+    useRecordingStore.getState().setSession({ ...session, sport })
+    logEvent('info', 'recording', 'sport changed', change)
+    return 'changed'
   })
 }
 
@@ -316,12 +346,14 @@ export function resumeIfActive(): Promise<{ action: LaunchAction; sessionId: num
   })
 }
 
-export function finishRecording(sessionId: number, input: NewActivityInput): Promise<number> {
+// The log names the sport saved, and the session's when the save changed it.
+export function finishRecording(session: RecordingSession, input: NewActivityInput): Promise<number> {
   return exclusive(async () => {
     await stopStreamTolerant()
     useRecordingStore.getState().setStreamState({ stream: { kind: 'stopped' } })
-    const activityId = await useActivitiesStore.getState().saveActivity(sessionId, input)
-    logEvent('info', 'recording', 'finished', { sessionId })
+    const activityId = await useActivitiesStore.getState().saveActivity(session.id, input)
+    const changed = session.sport === input.sport ? {} : { from: session.sport }
+    logEvent('info', 'recording', 'finished', { sessionId: session.id, sport: input.sport, ...changed })
     useRecordingStore.getState().reset()
     return activityId
   })

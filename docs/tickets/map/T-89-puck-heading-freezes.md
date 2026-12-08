@@ -2,7 +2,7 @@
 category: bug
 size:
 triage: needs-human
-priority: now
+priority: later
 origin: owner
 filed: 2026-11-09
 from: "field notes, hike of 2026-11-08"

@@ -13,12 +13,12 @@ const trailsRepo = trailsRepository as jest.Mocked<typeof trailsRepository>
 const activitiesRepo = activitiesRepository as jest.Mocked<typeof activitiesRepository>
 
 const trail: TrailOverviewRow = {
-  id: 1, name: 'T1', difficulty: 'easy',
+  id: 1, name: 'T1', difficulty: 'easy', sport: 'hike',
   metrics: { distanceMeters: 0, elevationGainMeters: 0, elevationLossMeters: 0 }, createdAt: 1,
   overviewGeometry: null, start: null,
 }
 const activity: ActivityOverviewRow = {
-  id: 2, name: 'A2', effort: 'easy',
+  id: 2, name: 'A2', effort: 'easy', sport: 'hike',
   metrics: { distanceMeters: 0, durationSeconds: 0, elevationGainMeters: 0, elevationLossMeters: 0 },
   linkedTrailId: null, startedAt: 2, createdAt: 2, overviewGeometry: null, start: null,
 }

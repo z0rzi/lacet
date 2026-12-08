@@ -1,3 +1,4 @@
+import { readSport } from '../../sport/sport'
 import { OverviewColumns, overviewColumns, overviewFromColumns, simplifyToOverview } from '../geo/overview'
 import { Difficulty, GpxPoint, GpxWaypoint, NewTrailInput, Trail, TrailGeometry, TrailOverviewRow, TrailSummary, TrailUpdate } from './types'
 
@@ -5,6 +6,7 @@ export interface TrailRow extends OverviewColumns {
   id: number
   name: string
   difficulty: string
+  sport: string
   distanceMeters: number
   elevationGainMeters: number | null
   elevationLossMeters: number | null
@@ -35,6 +37,7 @@ export function rowToSummary(row: TrailSummaryRow): TrailSummary {
     id: row.id,
     name: row.name,
     difficulty: row.difficulty as Difficulty,
+    sport: readSport(row.sport),
     metrics: {
       distanceMeters: row.distanceMeters,
       elevationGainMeters: row.elevationGainMeters,
@@ -61,6 +64,7 @@ export function inputToInsertValues(input: NewTrailInput, now: number): TrailIns
   return {
     name: input.name,
     difficulty: input.difficulty,
+    sport: input.sport,
     distanceMeters: input.metrics.distanceMeters,
     elevationGainMeters: input.metrics.elevationGainMeters,
     elevationLossMeters: input.metrics.elevationLossMeters,
@@ -75,6 +79,7 @@ export function inputToInsertValues(input: NewTrailInput, now: number): TrailIns
 export interface TrailUpdateValues {
   name: string
   difficulty: string
+  sport: string
   description: string | null
   updatedAt: number
 }
@@ -83,6 +88,7 @@ export function updateToValues(update: TrailUpdate, now: number): TrailUpdateVal
   return {
     name: update.name,
     difficulty: update.difficulty,
+    sport: update.sport,
     description: update.description,
     updatedAt: now,
   }

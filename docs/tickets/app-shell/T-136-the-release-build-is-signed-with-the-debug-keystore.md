@@ -1,11 +1,11 @@
 ---
 category: enhancement
-size:
-triage: needs-triage
-priority:
+size: M
+triage: needs-grilling
+priority: next
 origin: agent
 filed: 2026-11-28
-blocked_by: []
+blocked_by: [T-137]
 ---
 # T-136: the release build is signed with the debug keystore
 
@@ -39,3 +39,23 @@ Overlaps found by the scan on 2026-11-28, not ruled by the owner:
 - T-128's patch check lands in the same release build path; without it a store build can ship a
   half-patched module.
 - T-101 counts on release minify staying off. Whether the store build turns R8 on is decided here.
+
+**Triage, 2026-12-07.** Confirmed: the generated `android/app/build.gradle` signs `release` with
+`signingConfigs.debug`; `/android` is gitignored and there is no `eas.json`. No other Ticket asks
+for a release key. Blocked by T-137: its new package id and this new key each force a fresh
+install of the owner's app, so both land at the same moment, after T-137's one-time data copy.
+
+## Open decisions
+
+Settled, 2026-12-07 (owner): the key changes together with T-137's package id, one fresh install
+for both.
+
+Still open:
+
+- Where the key lives and signs: a local upload keystore wired by a config plugin, or EAS Build
+  with its managed credentials: *worth more brainstorming*
+- Whether agent builds for the owner's phone sign with the upload key, or a separate debug-keyed
+  app stays the agents' build: *worth more brainstorming*
+- The store build's path: the toolkit's build without `EXPO_PUBLIC_DEBUG_CHECK_HOOKS`, or a
+  build of its own: *fine for grilling*
+- Whether the store build turns R8 minify on (T-101 counts on it off): *fine for grilling*

@@ -1,9 +1,11 @@
 import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import { DEFAULT_SPORT } from '../../sport/sport'
 
 export const trails = sqliteTable('trails', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('name').notNull(),
   difficulty: text('difficulty').notNull(),
+  sport: text('sport').notNull().default(DEFAULT_SPORT),
   distanceMeters: real('distance_meters').notNull(),
   elevationGainMeters: real('elevation_gain_meters'),
   elevationLossMeters: real('elevation_loss_meters'),
@@ -20,6 +22,7 @@ export const activities = sqliteTable('activities', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('name').notNull(),
   effort: text('effort').notNull(),
+  sport: text('sport').notNull().default(DEFAULT_SPORT),
   comments: text('comments'),
   linkedTrailId: integer('linked_trail_id'),
   geometry: text('geometry').notNull(),
@@ -49,6 +52,7 @@ export const recordingSessions = sqliteTable(
     pausedMs: integer('paused_ms').notNull().default(0),
     currentSegment: integer('current_segment').notNull().default(0),
     segmentStartedAt: integer('segment_started_at').notNull().default(0),
+    sport: text('sport').notNull().default(DEFAULT_SPORT),
     singleton: integer('singleton').notNull().default(1),
   },
   (table) => ({

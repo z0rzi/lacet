@@ -8,6 +8,7 @@ import { activityMetricTiles, formatActivityDate } from './format'
 import { MetricsGrid } from '../components/MetricsGrid'
 import type { MenuAnchor } from '../components/ActionsMenu'
 import { CardSummaryRow, CardTitleRow } from '../components/CardRows'
+import { sportField } from '../sport/sport'
 import { ActivityActions } from './ActivityActions'
 import { FamilyList } from './FamilyList'
 
@@ -26,9 +27,15 @@ export function ActivityInfoSheet({
 
   return (
     <>
-      <CardTitleRow name={activity.name} actions={{ accessibilityLabel: 'Activity actions', onOpen: setMenuAnchor }} />
+      <CardTitleRow
+        name={activity.name}
+        actions={{ accessibilityLabel: 'Activity actions', onOpen: setMenuAnchor }}
+      />
       <CardSummaryRow
-        badge={{ field: effortField, value: activity.effort }}
+        badges={[
+          { field: effortField, value: activity.effort },
+          { field: sportField, value: activity.sport },
+        ]}
         text={formatActivityDate(activity.startedAt)}
       />
 

@@ -8,6 +8,7 @@ import type { MapMode } from '../map/mapMode'
 import type { LoadedRecording } from '../recording/mapRecording'
 import type { CaptureCheck } from '../recording/recordingController'
 import type { RecordingPhase } from '../recording/recordingPhase'
+import { DEFAULT_SPORT, SPORT_CODES, type Sport } from '../sport/sport'
 import type { Selection } from '../store/mapStore'
 import { DIFFICULTIES } from '../trails/difficulty'
 import { gpxImportAlert, type GpxImportFailure } from '../trails/importAlerts'
@@ -63,6 +64,7 @@ interface HookFolderImport {
   file: string
   name: string
   difficulty: Difficulty
+  sport: Sport
 }
 
 // What the hooks call in the app, the screens' own functions: injected, so a test fakes them.
@@ -82,7 +84,7 @@ export interface Cores {
   liveSession(): LiveSession | null
   agentSession: AgentSessionRecord
   // A start from the map through the gate that prompts for nothing.
-  startRecording(): Promise<'started' | 'already-active' | CaptureCheckRefusal>
+  startRecording(sport: Sport): Promise<'started' | 'already-active' | CaptureCheckRefusal>
   pauseRecording(): Promise<void>
   // A resume through the gate that prompts for nothing.
   resumeRecording(): Promise<'resumed' | CaptureCheckRefusal>
@@ -130,15 +132,27 @@ function difficulty(value: unknown): Difficulty {
   return known
 }
 
+// The sport a request names, if it names one.
+function givenSport(value: unknown): Sport | undefined {
+  if (value === undefined) return undefined
+  const known = SPORT_CODES.find((code) => code === value)
+  if (!known) throw new Error(`sport must be one of ${SPORT_CODES.join(', ')}`)
+  return known
+}
+
+function sportOrDefault(value: unknown): Sport {
+  return givenSport(value) ?? DEFAULT_SPORT
+}
+
 // What a request carries besides the arguments its hook reads.
 function noOtherArguments(rest: Record<string, unknown>): void {
   if (Object.keys(rest).length > 0) throw new Error(`unknown arguments: ${Object.keys(rest).join(', ')}`)
 }
 
 function importArguments(args: Record<string, unknown>): HookFolderImport {
-  const { file, name, difficulty: level, ...rest } = args
+  const { file, name, difficulty: level, sport: chosen, ...rest } = args
   noOtherArguments(rest)
-  return { file: hookFolderFile(file), name: trailName(name), difficulty: difficulty(level) }
+  return { file: hookFolderFile(file), name: trailName(name), difficulty: difficulty(level), sport: sportOrDefault(chosen) }
 }
 
 // Activities first, so a trail's delete has no DEVCHECK activity left to unlink.
@@ -181,17 +195,25 @@ const agentSessionId = (cores: Cores) => cores.liveSession()?.id
 const pausedOnly = (_args: unknown, _app: unknown, cores: Cores) =>
   cores.liveSession()?.paused ? null : 'only a paused agent session is saved; pause it first'
 
+function startArguments(args: Record<string, unknown>): { sport: Sport } {
+  const { sport: chosen, ...rest } = args
+  noOtherArguments(rest)
+  return { sport: sportOrDefault(chosen) }
+}
+
 interface SaveArguments {
   name: string
   effort: Effort
+  // The sport that replaces the recording's; the recording's when absent.
+  sport: Sport | undefined
 }
 
 function saveArguments(args: Record<string, unknown>): SaveArguments {
-  const { name, effort, ...rest } = args
+  const { name, effort, sport: chosen, ...rest } = args
   noOtherArguments(rest)
   if (typeof name !== 'string') throw new Error('name must be a string')
   if (!EFFORTS.includes(effort as Effort)) throw new Error(`effort must be one of ${EFFORTS.join(', ')}`)
-  return { name, effort: effort as Effort }
+  return { name, effort: effort as Effort, sport: givenSport(chosen) }
 }
 
 // Every hook the app answers, by the name the toolkit sends.
@@ -202,11 +224,11 @@ export const HOOKS: Record<string, Hook<Cores>> = {
     run: async (_args, cores, app) =>
       ok({ screen: app.screen, ...cores.readState(), agentSession: (await recordingOwner(cores)) === 'agent' }),
   }),
-  'record-start': hook<object, Cores>({
-    parse: noArguments,
+  'record-start': hook<{ sport: Sport }, Cores>({
+    parse: startArguments,
     guards: [mapInFront],
-    run: async (_args, cores) => {
-      const outcome = await cores.startRecording()
+    run: async (args, cores) => {
+      const outcome = await cores.startRecording(args.sport)
       if (outcome !== 'started') return refused(CAPTURE_REFUSALS[outcome])
       const live = cores.liveSession()
       if (!live) throw new Error('the recording started but no session is live')
@@ -244,12 +266,12 @@ export const HOOKS: Record<string, Hook<Cores>> = {
   'record-save': hook<SaveArguments, Cores>({
     parse: saveArguments,
     guards: [mapInFront, agentSessionOnly, pausedOnly, devcheckOnly(({ name }) => [name])],
-    run: async ({ name, effort }, cores) => {
+    run: async ({ name, effort, sport }, cores) => {
       const sessionId = agentSessionId(cores)
       await cores.stopForSave()
       const recording = await cores.loadRecording()
       if (!recording || recording.session.id !== sessionId) throw new Error('the agent session ended before its save')
-      const activityId = await cores.saveRecording(recording, { name, effort, comments: null })
+      const activityId = await cores.saveRecording(recording, { name, effort, sport: sport ?? recording.session.sport, comments: null })
       await cores.agentSession.drop()
       return ok({ sessionId, activityId })
     },

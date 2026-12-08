@@ -1,3 +1,4 @@
+import type { Sport } from '../../sport/sport'
 import { OverviewFields } from '../geo/overview'
 export interface GpxPoint { lat: number; lng: number; ele: number | null }
 export interface GpxWaypoint {
@@ -10,14 +11,14 @@ export interface TrailMetrics {
 }
 export interface TrailGeometry { segments: GpxPoint[][]; waypoints: GpxWaypoint[] }
 export interface NewTrailInput {
-  name: string; difficulty: Difficulty; description: string | null
+  name: string; difficulty: Difficulty; sport: Sport; description: string | null
   metrics: TrailMetrics; geometry: TrailGeometry
 }
 export interface TrailUpdate {
-  name: string; difficulty: Difficulty; description: string | null
+  name: string; difficulty: Difficulty; sport: Sport; description: string | null
 }
 export interface TrailSummary {
-  id: number; name: string; difficulty: Difficulty
+  id: number; name: string; difficulty: Difficulty; sport: Sport
   metrics: TrailMetrics; createdAt: number
 }
 export interface Trail extends TrailSummary {

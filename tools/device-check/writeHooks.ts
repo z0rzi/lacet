@@ -16,14 +16,14 @@ const PUSHED_GPX = 'import.gpx'
 
 // Imports a GPX under the name the app's picker would give it, its title, which the app refuses
 // unless it starts with DEVCHECK.
-export async function importGpx(file: string, difficulty: string): Promise<string> {
+export async function importGpx(file: string, difficulty: string, sport: string): Promise<string> {
   const path = resolve(file)
   const name = gpxTitle(readFileSync(path, 'utf8'), basename(path).replace(/\.[^.]+$/, ''))
   const remote = `${HOOK_FOLDER}/${PUSHED_GPX}`
   await shell(`mkdir -p ${quote(HOOK_FOLDER)}`)
   await adb(['push', path, remote], TIMEOUT.pull)
   try {
-    return importReport(await hookData('import-gpx', { file: PUSHED_GPX, name, difficulty }))
+    return importReport(await hookData('import-gpx', { file: PUSHED_GPX, name, difficulty, sport }))
   } finally {
     await shell(`rm -f ${quote(remote)}`)
   }

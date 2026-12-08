@@ -8,7 +8,7 @@ import type { LocationFix } from '../../location'
 import type { RecordingSession, TrackPoint } from '../../data/activities'
 
 const session: RecordingSession = {
-  id: 7, startedAt: 1000, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 2, segmentStartedAt: 5000,
+  id: 7, startedAt: 1000, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 2, segmentStartedAt: 5000, sport: 'hike',
 }
 const fix = (t: number, accuracy: number | null = null, lat = 45, lng = 6): LocationFix => ({
   lat, lng, ele: 1200, t, accuracy,

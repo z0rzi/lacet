@@ -69,6 +69,8 @@ describe('gateFixes', () => {
     expect(result.droppedJump).toBe(2)
     expect(result.recovered).toBe(0)
     expect(result.candidate).toBeNull()
+    expect(result.worstJump?.seconds).toBe(5)
+    expect(result.worstJump?.metres).toBeCloseTo(675, 6)
   })
 
   it('keeps the first fix of a segment on rule 1 alone', () => {
@@ -81,11 +83,18 @@ describe('gateFixes', () => {
     expect(gateFixes([fix(120, 15)], anchorAt(0), null).kept).toHaveLength(1)
   })
 
-  it('keeps 200 m at +15 s, the allowance exactly, and drops 201 m', () => {
-    const atAllowance = fix(200, 15)
-    expect(haversineMeters(latAt(0), LNG, atAllowance.lat, atAllowance.lng)).toBeLessThanOrEqual(200)
+  it('keeps 250 m at +10 s, a fast descent on a bike, and drops 400 m', () => {
+    expect(gateFixes([fix(250, 10)], anchorAt(0), null).kept).toHaveLength(1)
+    const past = gateFixes([fix(400, 10)], anchorAt(0), null)
+    expect(past.kept).toEqual([])
+    expect(past.droppedJump).toBe(1)
+  })
+
+  it('keeps 300 m at +9 s, the allowance exactly, and drops 301 m', () => {
+    const atAllowance = fix(300, 9)
+    expect(haversineMeters(latAt(0), LNG, atAllowance.lat, atAllowance.lng)).toBeLessThanOrEqual(300)
     expect(gateFixes([atAllowance], anchorAt(0), null).kept).toEqual([atAllowance])
-    const past = gateFixes([fix(201, 15)], anchorAt(0), null)
+    const past = gateFixes([fix(301, 9)], anchorAt(0), null)
     expect(past.kept).toEqual([])
     expect(past.droppedJump).toBe(1)
   })
@@ -98,25 +107,25 @@ describe('gateFixes', () => {
 
   it('judges each fix from the last kept one', () => {
     const a = fix(0, 0)
-    const b = fix(30, 5)
-    const c = fix(60, 10)
+    const b = fix(150, 9)
+    const c = fix(300, 18)
     expect(gateFixes([a, b, c], null, null).kept).toEqual([a, b, c])
 
-    // 100 m from A in 10 s is inside A's 150 m, but 130 m from B in 5 s is outside B's 100 m.
-    const behindA = fix(-100, 10)
+    // 200 m from A in 18 s is inside A's 550 m, but 350 m from B in 9 s is outside B's 300 m.
+    const behindA = fix(-200, 18)
     expect(gateFixes([a, behindA], null, null).kept).toEqual([a, behindA])
     const judgedFromB = gateFixes([a, b, behindA], null, null)
     expect(judgedFromB.kept).toEqual([a, b])
-    expect(judgedFromB.worstJump?.allowedMetres).toBe(100)
+    expect(judgedFromB.worstJump?.allowedMetres).toBeCloseTo(300, 6)
   })
 
   it('reports the rejected jump that most exceeded its allowance', () => {
-    const result = gateFixes([fix(300, 5), fix(900, 10), fix(250, 15)], anchorAt(0), null)
+    const result = gateFixes([fix(500, 9), fix(1200, 18), fix(-1000, 27)], anchorAt(0), null)
     expect(result.droppedJump).toBe(3)
     expect(result.kept).toHaveLength(0)
-    expect(result.worstJump?.seconds).toBe(10)
-    expect(result.worstJump?.allowedMetres).toBe(150)
-    expect(result.worstJump?.metres).toBeCloseTo(900, 6)
+    expect(result.worstJump?.seconds).toBe(18)
+    expect(result.worstJump?.allowedMetres).toBeCloseTo(550, 6)
+    expect(result.worstJump?.metres).toBeCloseTo(1200, 6)
   })
 
   describe('anchor recovery', () => {

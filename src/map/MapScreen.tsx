@@ -58,6 +58,7 @@ export function MapScreen() {
   const recenter = useMapStore((s) => s.recenter)
   const selection = useMapStore((s) => s.selection)
   const phase = useRecordingStore((s) => recordingPhase(s.session))
+  const recordingSport = useRecordingStore((s) => s.session?.sport ?? null)
   const recording = phase !== 'idle'
   const mode = mapMode({ recording, selection })
   // Root height + the card's live top edge drive the overlays' bottom, so they ride continuously on
@@ -109,8 +110,8 @@ export function MapScreen() {
         onViewLinkedTrail={(id) => select('trail', id)}
         onSelectActivity={(id) => select('activity', id)}
       />
-    ) : mode === 'recording' && trail ? (
-      <RecordingInfoSheet trail={trail} display={display} puck={puck} onRemoveTrail={clearSelection} />
+    ) : mode === 'recording' && recordingSport ? (
+      <RecordingInfoSheet sport={recordingSport} trail={trail} display={display} puck={puck} onRemoveTrail={clearSelection} />
     ) : null
 
   useEffect(() => {

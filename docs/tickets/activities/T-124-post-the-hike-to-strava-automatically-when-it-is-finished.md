@@ -44,10 +44,29 @@ Found by the scan on 2026-11-24:
 
 **Note, 2026-11-28** (scan for T-132). T-132 (features) adds fields to an activity (rating, weather, people, tags, description); the open decision on an edit reaching Strava widens with them.
 
+**Note, 2026-12-07** (brainstorm on publication and revenue). The app is to be published free and
+open source, with no server beyond tile hosting. Two facts bear on this Ticket:
+
+- **The client secret.** Strava's OAuth needs the app's client secret, one for every install, both
+  to exchange the login code for the walker's token and to refresh that token, which expires every
+  6 hours. Shipped in the APK, it would be in the public repo. The owner agreed to a small
+  token-exchange endpoint (a Cloudflare Worker, beside the planned transfer relay of T-135) that
+  adds the secret and stores nothing; the walker's token stays on the phone.
+- **Athlete capacity.** A new Strava API app serves 1 athlete ("Single Player Mode"), self-raised
+  to 10 from the API dashboard; more needs Strava's review, which staff say can take months and is
+  not guaranteed ([rate limits](https://developers.strava.com/docs/rate-limits/),
+  [API FAQ](https://communityhub.strava.com/developers-knowledge-base-14/strava-api-faq-12906)).
+  The feature works for the owner from day one, and for other walkers only once Strava approves.
+  The owner's ruling: it ships behind a feature flag until then, and is no launch promise.
+
 ## Open decisions
 
 - Settled (owner, 2026-11-24): T-11's GPX writer comes first, and the upload is GPX.
 - Settled (triage, 2026-11-25): the upload starts after the save, outside the controller's `exclusive` queue; the offline download's toggle, net gate, consent and Retry are the existing shape to reuse.
+- Settled (owner, 2026-12-07): the client secret lives in a token-exchange endpoint that stores nothing, never in the app; the walker's token stays on the phone.
+- Settled (owner, 2026-12-07): the feature ships behind a feature flag until Strava raises the athlete capacity past 10.
+- The feature flag: a build-time switch or a hidden setting, and who can turn it on while the capacity is 10: *fine for grilling*
+- The token-exchange endpoint: where it is hosted, its domain, and the seam the app's client reaches it through: *fine for grilling*
 - What the walker connects and controls in Settings: the Strava login (OAuth), where the token is kept, an on/off toggle, a disconnect: *worth more brainstorming*
 - Whether a rename or edit after the upload (T-15) reaches Strava, or the upload is once and final: *worth more brainstorming*
 - The retry: only while the app is open, or in the background where T-111's battery managers kill it; and whether it waits on the connectivity port's `subscribe`, still future work: *worth more brainstorming*

@@ -117,10 +117,19 @@ const noArguments = (name: string) => (args: string[]) => {
 // difficulties are.
 export const EFFORTS = ['Easy', 'Moderate', 'Hard', 'Max']
 
+// The app's sports (src/sport/sport.ts) as it stores them; held as the difficulties are.
+export const SPORTS = ['walk', 'hike', 'run', 'trail-run', 'ride']
+export const DEFAULT_SPORT = 'hike'
+
+function sportOption(value: string): string {
+  if (!SPORTS.includes(value)) throw new UsageError(`--sport must be one of ${SPORTS.join(', ')}`)
+  return value
+}
+
 const AN_AGENT_SESSION = 'it drives a recording: run it on its own'
 
-// `record start|pause|resume|discard`: one hook each, on the agent session.
-const recordAction = (action: 'start' | 'pause' | 'resume' | 'discard', help: string[]) =>
+// `record pause|resume|discard`: one hook each, on the agent session.
+const recordAction = (action: 'pause' | 'resume' | 'discard', help: string[]) =>
   entry({
     usage: `record ${action}`,
     help,
@@ -193,35 +202,53 @@ const COMMANDS = {
     startsTheRecorder: false,
   }),
   'import-gpx': entry({
-    usage: 'import-gpx <file> [--difficulty Easy|Medium|Hard]',
-    help: ['push a DEVCHECK GPX into the hook folder and import it through a check hook;', "prints the new trail's id"],
+    usage: `import-gpx <file> [--difficulty Easy|Medium|Hard] [--sport ${SPORTS.join('|')}]`,
+    help: [
+      'push a DEVCHECK GPX into the hook folder and import it through a check hook,',
+      "for a hike unless --sport says otherwise; prints the new trail's id",
+    ],
     parse: (args: string[]) => {
-      const { values, positionals } = options(args, { difficulty: { type: 'string', default: 'Easy' } })
+      const { values, positionals } = options(args, { difficulty: { type: 'string', default: 'Easy' }, sport: { type: 'string', default: DEFAULT_SPORT } })
       const file = exactly(positionals, 1, 'import-gpx <file>')[0]
       if (!DIFFICULTIES.includes(values.difficulty)) throw new UsageError(`--difficulty must be one of ${DIFFICULTIES.join(', ')}`)
-      return { file, difficulty: values.difficulty.toLowerCase() }
+      return { file, difficulty: values.difficulty.toLowerCase(), sport: sportOption(values.sport) }
     },
-    run: (c) => importGpx(c.file, c.difficulty),
+    run: (c) => importGpx(c.file, c.difficulty, c.sport),
     step: { refused: A_WRITE },
     startsTheRecorder: true,
   }),
-  'record-start': recordAction('start', [
-    'start an agent session through a check hook; refused, never prompting, when a',
-    'permission is missing, location is off, the app is behind or a recording is live',
-  ]),
+  'record-start': entry({
+    usage: `record start [--sport ${SPORTS.join('|')}]`,
+    help: [
+      'start an agent session through a check hook, a hike unless --sport says otherwise;',
+      'refused, never prompting, when a permission is missing, location is off, the app',
+      'is behind or a recording is live',
+    ],
+    parse: (args: string[]) => {
+      const { values, positionals } = options(args, { sport: { type: 'string', default: DEFAULT_SPORT } })
+      exactly(positionals, 0, 'record start [--sport <sport>]')
+      return { sport: sportOption(values.sport) }
+    },
+    run: async (c) => recordReport('record-start', await hookData('record-start', { sport: c.sport })),
+    step: { refused: AN_AGENT_SESSION },
+    startsTheRecorder: true,
+  }),
   'record-pause': recordAction('pause', ['pause the agent session; refused on a recording a hook did not start']),
   'record-resume': recordAction('resume', ['resume the agent session; refused, never prompting, as record start is']),
   'record-discard': recordAction('discard', ['discard the agent session; refused on a recording a hook did not start']),
   'record-save': entry({
-    usage: 'record save <name> [--effort Easy|Moderate|Hard|Max]',
-    help: ['save the paused agent session as the activity DEVCHECK <name>, linked to', 'the trail shown'],
+    usage: `record save <name> [--effort Easy|Moderate|Hard|Max] [--sport ${SPORTS.join('|')}]`,
+    help: [
+      'save the paused agent session as the activity DEVCHECK <name>, linked to',
+      "the trail shown, with the recording's sport unless --sport says otherwise",
+    ],
     parse: (args: string[]) => {
-      const { values, positionals } = options(args, { effort: { type: 'string', default: 'Easy' } })
+      const { values, positionals } = options(args, { effort: { type: 'string', default: 'Easy' }, sport: { type: 'string' } })
       const name = devcheckName(exactly(positionals, 1, 'record save <name>')[0])
       if (!EFFORTS.includes(values.effort)) throw new UsageError(`--effort must be one of ${EFFORTS.join(', ')}`)
-      return { name, effort: values.effort.toLowerCase() }
+      return { name, effort: values.effort.toLowerCase(), sport: values.sport === undefined ? undefined : sportOption(values.sport) }
     },
-    run: async (c) => recordReport('record-save', await hookData('record-save', { name: c.name, effort: c.effort })),
+    run: async (c) => recordReport('record-save', await hookData('record-save', { name: c.name, effort: c.effort, sport: c.sport })),
     step: { refused: AN_AGENT_SESSION },
     startsTheRecorder: true,
   }),

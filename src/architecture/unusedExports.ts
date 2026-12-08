@@ -105,7 +105,6 @@ export const UNUSED_EXPORT_EXEMPT: UnusedExportExemption[] = [
   { path: 'src/recording/captureAlerts.ts', name: 'CaptureAction', rationale: PRE_EXISTING },
   { path: 'src/recording/recordingController.ts', name: 'CaptureReadiness', rationale: PRE_EXISTING },
   { path: 'src/recording/recordingFigures.ts', name: 'RecordingFigure', rationale: PRE_EXISTING },
-  { path: 'src/settings/preferencesStore.ts', name: 'nextPaceSpeedMode', rationale: PRE_EXISTING },
   { path: 'src/store/loadStoresAtLaunch.ts', name: 'loadStoresAtLaunch', rationale: HOOK_CORE },
   { path: 'src/store/overviewBackfill.ts', name: 'backfillOverviews', rationale: HOOK_CORE },
   { path: 'src/theme/colors.ts', name: 'darkColors', rationale: PRE_EXISTING },

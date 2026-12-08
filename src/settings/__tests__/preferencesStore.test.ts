@@ -2,16 +2,10 @@ jest.mock('../../log', () => ({ ...jest.requireActual('../../log/errorClass'), l
 
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { logEvent } from '../../log'
-import { nextPaceSpeedMode, usePreferencesStore, ELEVATION_SMOOTHING_PRESETS } from '../preferencesStore'
+import { SPORT_CODES, type Sport } from '../../sport/sport'
+import { paceSpeedModeOf, usePreferencesStore, ELEVATION_SMOOTHING_PRESETS } from '../preferencesStore'
 
-describe('nextPaceSpeedMode', () => {
-  it('flips pace to speed and back', () => {
-    expect(nextPaceSpeedMode('pace')).toBe('speed')
-    expect(nextPaceSpeedMode('speed')).toBe('pace')
-  })
-})
-
-beforeEach(() => usePreferencesStore.setState({ elevationSmoothingMeters: 50 }))
+beforeEach(() => usePreferencesStore.setState({ elevationSmoothingMeters: 50, lastSport: 'hike' }))
 
 describe('elevation smoothing preference', () => {
   it('defaults to 50 m', () => {
@@ -27,13 +21,61 @@ describe('elevation smoothing preference', () => {
   })
 })
 
+describe('the last sport used', () => {
+  it('is hike on a fresh install', () => {
+    expect(usePreferencesStore.getInitialState().lastSport).toBe('hike')
+  })
+  it('is stored when set', () => {
+    jest.mocked(AsyncStorage.setItem).mockClear()
+    usePreferencesStore.getState().setLastSport('ride')
+    expect(usePreferencesStore.getState().lastSport).toBe('ride')
+    const [, json] = jest.mocked(AsyncStorage.setItem).mock.calls.at(-1)!
+    expect(JSON.parse(json).state.lastSport).toBe('ride')
+  })
+})
+
+describe('pace or speed per sport', () => {
+  beforeEach(() => usePreferencesStore.setState({ paceSpeedBySport: {} }))
+  const modeOf = (sport: Sport) => paceSpeedModeOf(sport, usePreferencesStore.getState().paceSpeedBySport)
+  const modes = () => Object.fromEntries(SPORT_CODES.map((sport) => [sport, modeOf(sport)]))
+
+  it('with nothing stored, each on-foot sport reads pace and ride reads speed', () => {
+    usePreferencesStore.setState(usePreferencesStore.getInitialState())
+    expect(modes()).toEqual({ walk: 'pace', hike: 'pace', run: 'pace', 'trail-run': 'pace', ride: 'speed' })
+  })
+  it('a tap during a ride stores pace for ride and leaves every other sport on its default', () => {
+    usePreferencesStore.getState().togglePaceSpeed('ride')
+    expect(modes()).toEqual({ walk: 'pace', hike: 'pace', run: 'pace', 'trail-run': 'pace', ride: 'pace' })
+  })
+  it('each sport reads its own mode, so a change of sport switches the figure to the new sport\'s', () => {
+    usePreferencesStore.getState().togglePaceSpeed('run')
+    expect(modeOf('hike')).toBe('pace')
+    expect(modeOf('run')).toBe('speed')
+    expect(modeOf('ride')).toBe('speed')
+  })
+  it('a second tap returns the sport to its default', () => {
+    usePreferencesStore.getState().togglePaceSpeed('hike')
+    usePreferencesStore.getState().togglePaceSpeed('hike')
+    expect(modeOf('hike')).toBe('pace')
+    expect(usePreferencesStore.getState().paceSpeedBySport).toEqual({})
+  })
+})
+
 describe('persisted state', () => {
-  it('a write stores the pace/speed mode and the smoothing, nothing else', () => {
+  it('holds only the sports whose mode was changed', () => {
+    usePreferencesStore.setState({ paceSpeedBySport: {} })
+    jest.mocked(AsyncStorage.setItem).mockClear()
+    usePreferencesStore.getState().togglePaceSpeed('ride')
+    const [, json] = jest.mocked(AsyncStorage.setItem).mock.calls.at(-1)!
+    expect(JSON.parse(json).state.paceSpeedBySport).toEqual({ ride: 'pace' })
+  })
+  it('a write stores the pace/speed modes changed, the smoothing and the last sport used, nothing else', () => {
+    usePreferencesStore.setState({ paceSpeedBySport: { ride: 'pace' } })
     jest.mocked(AsyncStorage.setItem).mockClear()
     usePreferencesStore.getState().setElevationSmoothing(100)
     const [key, json] = jest.mocked(AsyncStorage.setItem).mock.calls.at(-1)!
     expect(key).toBe('onfoot-preferences')
-    expect(JSON.parse(json).state).toEqual({ paceSpeedMode: 'pace', elevationSmoothingMeters: 100 })
+    expect(JSON.parse(json).state).toEqual({ paceSpeedBySport: { ride: 'pace' }, elevationSmoothingMeters: 100, lastSport: 'hike' })
   })
 })
 
@@ -41,11 +83,11 @@ describe('hydration', () => {
   const getItem = jest.mocked(AsyncStorage.getItem)
   const setItem = jest.mocked(AsyncStorage.setItem)
   const persisted = JSON.stringify({
-    state: { paceSpeedMode: 'speed', elevationSmoothingMeters: 200 },
+    state: { paceSpeedBySport: { hike: 'speed' }, elevationSmoothingMeters: 200, lastSport: 'run' },
     version: 0,
   })
   beforeEach(() => {
-    usePreferencesStore.setState({ paceSpeedMode: 'pace', elevationSmoothingMeters: 50 })
+    usePreferencesStore.setState({ paceSpeedBySport: {}, elevationSmoothingMeters: 50, lastSport: 'hike' })
     setItem.mockClear()
   })
   afterEach(() => {
@@ -56,8 +98,8 @@ describe('hydration', () => {
   it('a failed hydration never writes the defaults over the stored preferences', async () => {
     getItem.mockRejectedValueOnce(new Error('storage unavailable'))
     await usePreferencesStore.persist.rehydrate()
-    usePreferencesStore.getState().togglePaceSpeed()
-    expect(usePreferencesStore.getState().paceSpeedMode).toBe('speed')
+    usePreferencesStore.getState().togglePaceSpeed('hike')
+    expect(usePreferencesStore.getState().paceSpeedBySport).toEqual({ hike: 'speed' })
     expect(setItem).not.toHaveBeenCalled()
   })
   it('a failed hydration is logged by its class, and the defaults stay', async () => {
@@ -67,7 +109,43 @@ describe('hydration', () => {
     expect(logEvent).toHaveBeenCalledWith('warn', 'launch', 'preferences hydration failed, defaults used', {
       errorClass: 'TypeError',
     })
-    expect(usePreferencesStore.getState().paceSpeedMode).toBe('pace')
+    expect(usePreferencesStore.getState().paceSpeedBySport).toEqual({})
+  })
+  it('restores the pace/speed modes changed', async () => {
+    getItem.mockResolvedValueOnce(persisted)
+    await usePreferencesStore.persist.rehydrate()
+    expect(usePreferencesStore.getState().paceSpeedBySport).toEqual({ hike: 'speed' })
+  })
+  it('a state written by the old version hydrates without error, every sport on its default', async () => {
+    jest.mocked(logEvent).mockClear()
+    getItem.mockResolvedValueOnce(
+      JSON.stringify({ state: { paceSpeedMode: 'speed', elevationSmoothingMeters: 200, lastSport: 'run' }, version: 0 }),
+    )
+    await usePreferencesStore.persist.rehydrate()
+    expect(logEvent).not.toHaveBeenCalled()
+    expect(usePreferencesStore.getState()).not.toHaveProperty('paceSpeedMode')
+    expect(usePreferencesStore.getState()).toMatchObject({ paceSpeedBySport: {}, elevationSmoothingMeters: 200, lastSport: 'run' })
+    usePreferencesStore.getState().setElevationSmoothing(25)
+    expect(JSON.parse(setItem.mock.calls.at(-1)![1]).state).toEqual({ paceSpeedBySport: {}, elevationSmoothingMeters: 25, lastSport: 'run' })
+  })
+  it('drops a stored pace/speed entry that is not a sport or not a mode', async () => {
+    getItem.mockResolvedValueOnce(
+      JSON.stringify({ state: { paceSpeedBySport: { ride: 'pace', unicycle: 'speed', run: 'fast' } }, version: 0 }),
+    )
+    await usePreferencesStore.persist.rehydrate()
+    expect(usePreferencesStore.getState().paceSpeedBySport).toEqual({ ride: 'pace' })
+  })
+  it('restores the last sport used', async () => {
+    getItem.mockResolvedValueOnce(persisted)
+    await usePreferencesStore.persist.rehydrate()
+    expect(usePreferencesStore.getState().lastSport).toBe('run')
+  })
+  it('reads a stored last sport that is not a sport as hike', async () => {
+    usePreferencesStore.setState({ lastSport: 'ride' })
+    getItem.mockResolvedValueOnce(JSON.stringify({ state: { elevationSmoothingMeters: 200, lastSport: 'unicycle' }, version: 0 }))
+    await usePreferencesStore.persist.rehydrate()
+    expect(usePreferencesStore.getState().lastSport).toBe('hike')
+    expect(usePreferencesStore.getState().elevationSmoothingMeters).toBe(200)
   })
   it('a hydration that lands logs nothing', async () => {
     jest.mocked(logEvent).mockClear()
@@ -87,8 +165,9 @@ describe('hydration', () => {
     usePreferencesStore.getState().setElevationSmoothing(25)
     expect(setItem).toHaveBeenCalledTimes(1)
     expect(JSON.parse(setItem.mock.calls[0][1]).state).toEqual({
-      paceSpeedMode: 'speed',
+      paceSpeedBySport: { hike: 'speed' },
       elevationSmoothingMeters: 25,
+      lastSport: 'run',
     })
   })
 })

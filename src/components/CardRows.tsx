@@ -26,19 +26,40 @@ export function CardTitleRow({
   )
 }
 
-// The row under it: the entity's badge, and beside it a line in the secondary text when given. Not
-// EntitySummary: the card sets the badge apart in a row, where a list row runs it into its first line.
-export function CardSummaryRow<T extends string>({
-  badge,
+// A card's title, filling its row: a word in its field's colour, then the rest of the line when there
+// is one, wrapping together.
+export function CardTitleText<T extends string>({
+  word,
+  rest,
+}: {
+  word: { field: EnumField<T>; value: T; text: string }
+  rest: string | null
+}) {
+  const c = useTheme()
+  return (
+    <Text style={[styles.name, { color: c.panelContent }]}>
+      <Text style={{ color: word.field.color(word.value, c) }}>{word.text}</Text>
+      {rest === null ? null : ` ${rest}`}
+    </Text>
+  )
+}
+
+// The row under it: the entity's badges, each from its own field, and beside them a line in the
+// secondary text when given. Not EntitySummary: the card sets the badges apart in a row, where a list
+// row runs its badge into its first line.
+export function CardSummaryRow<T extends readonly string[]>({
+  badges,
   text,
 }: {
-  badge: { field: EnumField<T>; value: T }
+  badges: { [K in keyof T]: { field: EnumField<T[K]>; value: T[K] } }
   text?: string
 }) {
   const c = useTheme()
   return (
     <View style={styles.summaryRow}>
-      <EnumBadge field={badge.field} value={badge.value} />
+      {badges.map((badge) => (
+        <EnumBadge key={badge.field.name} field={badge.field} value={badge.value} />
+      ))}
       {text != null && <Text style={[styles.summary, { color: c.onSurfaceVariant }]}>{text}</Text>}
     </View>
   )

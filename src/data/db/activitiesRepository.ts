@@ -12,6 +12,7 @@ const overviewRowColumns = {
   id: activities.id,
   name: activities.name,
   effort: activities.effort,
+  sport: activities.sport,
   linkedTrailId: activities.linkedTrailId,
   distanceMeters: activities.distanceMeters,
   durationSeconds: activities.durationSeconds,
@@ -23,10 +24,10 @@ const overviewRowColumns = {
 }
 
 export const sqliteActivitiesRepository: ActivitiesRepository = {
-  async startSession(startedAt) {
+  async startSession(startedAt, sport) {
     const [inserted] = await db
       .insert(recordingSessions)
-      .values({ startedAt, segmentStartedAt: startedAt })
+      .values({ startedAt, segmentStartedAt: startedAt, sport })
       .returning({ id: recordingSessions.id })
     return inserted.id
   },
@@ -66,6 +67,9 @@ export const sqliteActivitiesRepository: ActivitiesRepository = {
   },
   async markLinkedTrail(sessionId, linkedTrailId) {
     await db.update(recordingSessions).set({ linkedTrailId }).where(eq(recordingSessions.id, sessionId))
+  },
+  async markSport(sessionId, sport) {
+    await db.update(recordingSessions).set({ sport }).where(eq(recordingSessions.id, sessionId))
   },
   async discardSession(sessionId) {
     await db.transaction((tx) => {

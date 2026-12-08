@@ -3,6 +3,7 @@ import { EntityListItem } from '../components/EntityListItem'
 import { EntitySummary } from '../components/EntitySummary'
 import type { MenuAnchor } from '../components/ActionsMenu'
 import { formatDuration } from '../format/units'
+import { sportInfo } from '../sport/sport'
 import { effortField } from './effort'
 import { formatActivityDate, formatActivitySummary } from './format'
 
@@ -31,6 +32,7 @@ export function ActivityListItem({
     <EntityListItem
       variant={variant}
       selected={selected}
+      icon={sportInfo(activity.sport).icon}
       title={activity.name}
       summary={<EntitySummary badge={{ field: effortField, value: activity.effort }} lines={lines} />}
       onPress={() => onSelect(activity.id)}

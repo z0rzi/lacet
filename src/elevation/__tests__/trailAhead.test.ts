@@ -23,7 +23,8 @@ function segmentedDisplay(
   return { kind: 'trail', profile, ...displaySlopeBands(profile, smoothingMeters) }
 }
 
-const climbTime = ({ climb }: TrailAhead) => (climb.kind === 'none' ? 0 : climb.walkingSeconds)
+const endTime = ({ movingSeconds }: TrailAhead) => movingSeconds ?? NaN
+const climbTime = ({ climb }: TrailAhead) => (climb.kind === 'none' ? 0 : climb.movingSeconds ?? NaN)
 
 // 0-200 flat · 200-500 up 30 m · 500-700 flat.
 const trail = display([100, 100, 100, 110, 120, 130, 130, 130])
@@ -128,31 +129,38 @@ describe('trailAhead', () => {
 
   it('takes Tobler\'s flat time over a flat trail', () => {
     // 1 km at 6 · e^(−0.175) ≈ 5.037 km/h.
-    expect(trailAhead(display(Array(11).fill(100)), 0, 1).walkingSeconds).toBeCloseTo(714.75, 1)
+    expect(trailAhead(display(Array(11).fill(100)), 0, 1).movingSeconds).toBeCloseTo(714.75, 1)
   })
 
   it('takes longer over a climb than over the same distance flat', () => {
-    const flat = trailAhead(display(Array(11).fill(100)), 0, 1).walkingSeconds
-    const climb = trailAhead(display(Array.from({ length: 11 }, (_, i) => 100 + 10 * i)), 0, 1).walkingSeconds
+    const flat = endTime(trailAhead(display(Array(11).fill(100)), 0, 1))
+    const climb = endTime(trailAhead(display(Array.from({ length: 11 }, (_, i) => 100 + 10 * i)), 0, 1))
     expect(climb).toBeGreaterThan(flat)
   })
 
-  it('before a climb, gives the walking time to its foot', () => {
+  it('before a climb, gives the moving time to its foot', () => {
     // 100 m flat at 6 · e^(−0.175) ≈ 5.037 km/h.
-    expect(trailAhead(trail, 100, 1).climb).toMatchObject({ kind: 'next', walkingSeconds: expect.closeTo(71.5, 1) })
+    expect(trailAhead(trail, 100, 1).climb).toMatchObject({ kind: 'next', movingSeconds: expect.closeTo(71.5, 1) })
   })
 
-  it('on a climb, gives the walking time to its top', () => {
+  it('on a climb, gives the moving time to its top', () => {
     // 200 m up 10 % at 6 · e^(−0.525) ≈ 3.549 km/h.
-    expect(trailAhead(trail, 300, 1).climb).toMatchObject({ kind: 'climbing', walkingSeconds: expect.closeTo(202.9, 1) })
+    expect(trailAhead(trail, 300, 1).climb).toMatchObject({ kind: 'climbing', movingSeconds: expect.closeTo(202.9, 1) })
   })
 
-  it.each([100, 300])('doubles every walking time with a factor of 2 (at %i m)', (at) => {
+  it.each([100, 300])('doubles every moving time with a factor of 2 (at %i m)', (at) => {
     const one = trailAhead(trail, at, 1)
     const two = trailAhead(trail, at, 2)
-    expect(two.walkingSeconds).toBeCloseTo(2 * one.walkingSeconds)
+    expect(endTime(two)).toBeCloseTo(2 * endTime(one))
     expect(climbTime(two)).toBeCloseTo(2 * climbTime(one))
     expect(climbTime(one)).toBeGreaterThan(0)
+  })
+
+  it.each([
+    [100, { kind: 'next', distanceMeters: 100, heightMeters: 30, movingSeconds: null }],
+    [300, { kind: 'climbing', heightMeters: 20, movingSeconds: null }],
+  ])('with no factor, gives distances and heights and no time (at %i m)', (at, climb) => {
+    expect(trailAhead(trail, at, null)).toEqual({ leftMeters: 700 - at, movingSeconds: null, climb })
   })
 
   it('gives no time to the gap between two segments', () => {
@@ -167,7 +175,7 @@ describe('trailAhead', () => {
     ])
     // 400 m walked at 6 · e^(−0.175) ≈ 5.037 km/h.
     expect(trailAhead(gapped, 0, 1)).toMatchObject({ leftMeters: 1400 })
-    expect(trailAhead(gapped, 0, 1).walkingSeconds).toBeCloseTo(285.9, 1)
+    expect(trailAhead(gapped, 0, 1).movingSeconds).toBeCloseTo(285.9, 1)
   })
 
   it('never runs a climb across the gap between two segments', () => {
@@ -186,12 +194,12 @@ describe('trailAhead', () => {
   it('over an empty profile, has nothing left and no climb', () => {
     const empty: ElevationProfile = { samples: [], minEle: Infinity, maxEle: -Infinity, totalDistance: 0 }
     const none: RouteDisplay = { kind: 'trail', profile: empty, smoothed: empty, bands: [] }
-    expect(trailAhead(none, 100, 1)).toEqual({ leftMeters: 0, walkingSeconds: 0, climb: { kind: 'none' } })
+    expect(trailAhead(none, 100, 1)).toEqual({ leftMeters: 0, movingSeconds: 0, climb: { kind: 'none' } })
   })
 
   it('over a one-point profile, has nothing left and no climb', () => {
     expect(trailAhead(segmentedDisplay([{ distance: 0, ele: 100, segment: 0 }]), 100, 1))
-      .toEqual({ leftMeters: 0, walkingSeconds: 0, climb: { kind: 'none' } })
+      .toEqual({ leftMeters: 0, movingSeconds: 0, climb: { kind: 'none' } })
   })
 
   it.each([0, 100, 300, 600])('finds the same climb whatever the smoothing preference (%i m)', (smoothing) => {

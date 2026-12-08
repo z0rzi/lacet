@@ -35,30 +35,38 @@ interface AheadLine {
 export function formatTrailAhead(ahead: TrailAhead | null): AheadLine[] {
   if (!ahead) return [{ kind: 'offTrail', text: 'Not on the trail' }]
   return [
-    { kind: 'end', text: formatEnd(ahead.leftMeters, ahead.walkingSeconds) },
+    { kind: 'end', text: formatEnd(ahead.leftMeters, ahead.movingSeconds) },
     { kind: 'climb', text: formatClimb(ahead.climb) },
   ]
 }
 
 // With no distance to read, there is no time to give either.
-function formatEnd(leftMeters: number, walkingSeconds: number): string {
+function formatEnd(leftMeters: number, movingSeconds: number | null): string {
   const distance = formatDistance(leftMeters)
-  return distance === formatDistance(0)
-    ? 'At the trail end'
-    : `Trail end in ${formatWalkingTime(walkingSeconds)} (${distance})`
+  if (distance === formatDistance(0)) return 'At the trail end'
+  return `Trail end in ${timeAndDistance(movingSeconds, distance)}`
 }
 
 function formatClimb(climb: ClimbAhead): string {
   switch (climb.kind) {
     case 'next':
-      return `Next climb in ${formatWalkingTime(climb.walkingSeconds)} (${formatDistance(climb.distanceMeters)}) · ${formatElevation(climb.heightMeters)} to climb`
-    case 'climbing':
-      return `Climbing · ${formatWalkingTime(climb.walkingSeconds)} to the top (${formatElevation(climb.heightMeters)} up)`
+      return `Next climb in ${timeAndDistance(climb.movingSeconds, formatDistance(climb.distanceMeters))} · ${formatElevation(climb.heightMeters)} to climb`
+    case 'climbing': {
+      const height = formatElevation(climb.heightMeters)
+      return climb.movingSeconds === null
+        ? `Climbing · ${height} to the top`
+        : `Climbing · ${formatMovingTime(climb.movingSeconds)} to the top (${height} up)`
+    }
     case 'none':
       return 'No climb left'
   }
 }
 
-function formatWalkingTime(seconds: number): string {
+// The time to a place with its distance in brackets, or the distance alone with no time.
+function timeAndDistance(movingSeconds: number | null, distance: string): string {
+  return movingSeconds === null ? distance : `${formatMovingTime(movingSeconds)} (${distance})`
+}
+
+function formatMovingTime(seconds: number): string {
   return formatDuration(Math.max(1, Math.round(seconds / 60)) * 60)
 }

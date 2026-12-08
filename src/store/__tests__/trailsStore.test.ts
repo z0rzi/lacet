@@ -22,17 +22,17 @@ const fakeRepo = trailsRepository as jest.Mocked<typeof trailsRepository>
 const fakeActivitiesRepo = activitiesRepository as jest.Mocked<typeof activitiesRepository>
 
 const summary = (id: number): TrailOverviewRow => ({
-  id, name: `T${id}`, difficulty: 'easy',
+  id, name: `T${id}`, difficulty: 'easy', sport: 'hike',
   metrics: { distanceMeters: 0, elevationGainMeters: 0, elevationLossMeters: 0 },
   createdAt: id, overviewGeometry: null, start: null,
 })
 const activitySummary = (id: number, linkedTrailId: number | null): ActivityOverviewRow => ({
-  id, name: `A${id}`, effort: 'easy',
+  id, name: `A${id}`, effort: 'easy', sport: 'hike',
   metrics: { distanceMeters: 0, durationSeconds: 0, elevationGainMeters: 0, elevationLossMeters: 0 },
   linkedTrailId, startedAt: id, createdAt: id, overviewGeometry: null, start: null,
 })
 const input: NewTrailInput = {
-  name: 'New', difficulty: 'medium', description: null,
+  name: 'New', difficulty: 'medium', sport: 'hike', description: null,
   metrics: { distanceMeters: 1, elevationGainMeters: 0, elevationLossMeters: 0 },
   geometry: { segments: [], waypoints: [] },
 }
@@ -94,7 +94,7 @@ test('addTrail bumps the mutation version', async () => {
 test('updateTrail bumps the mutation version', async () => {
   fakeRepo.updateTrail.mockResolvedValue(undefined)
   fakeRepo.listOverviewRows.mockResolvedValue([summary(1)])
-  await useTrailsStore.getState().updateTrail(1, { name: 'Renamed', difficulty: 'hard', description: 'note' })
+  await useTrailsStore.getState().updateTrail(1, { name: 'Renamed', difficulty: 'hard', sport: 'run', description: 'note' })
   expect(useTrailsStore.getState().version).toBe(1)
 })
 

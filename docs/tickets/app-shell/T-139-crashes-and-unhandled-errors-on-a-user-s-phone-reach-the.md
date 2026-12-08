@@ -1,8 +1,8 @@
 ---
 category: enhancement
-size:
-triage: needs-triage
-priority: now
+size: M
+triage: needs-grilling
+priority: next
 origin: agent
 filed: 2026-11-28
 blocked_by: []
@@ -18,8 +18,9 @@ and native errors in logcat. `docs/architecture/debug-log.md` says so itself: th
 because the app has no backend to report crashes to". With users who are not the owner, a crash
 is known only when one of them thinks of sending the log.
 
-Wanted: crashes and unhandled errors on a user's phone reach the developer with no action from
-the user, and never carry a coordinate.
+Wanted (rewritten 2026-12-07, see the note below): a crash or an unhandled error on a user's phone
+is noticed at the next launch, which offers the walker to send a report to the developer by email;
+the report never carries a coordinate.
 
 What the scan read, not checked further:
 
@@ -49,3 +50,32 @@ Overlaps found by the scan on 2026-11-28, not ruled by the owner:
   errors sends the same fields.
 - T-124 (Strava) is the other automatic upload, and names the shape to reuse: `src/net/gate.ts`,
   the mobile-data consent, a failed state with Retry.
+
+**Triage, 2026-12-07.** Confirmed: no crash or error-reporting package in `package.json`;
+`ErrorBoundary` and the uncaught handlers write to the local debug log only. No other Ticket asks
+for remote reports; the overlaps above stand.
+
+**Note, 2026-12-07** (brainstorm on publication and revenue). The app is to be published with no
+server beyond tile hosting, and "your position and your hikes never leave your phone" as its pitch
+(T-150). The owner ruled: no crash service. The app notices a crash or an unhandled error at the
+next launch and shows a notice with a "Send crash report" button; the report goes to the owner by
+email, so the walker sees what they send. No reporting SDK, no key, no endpoint. This replaces
+"with no action from the user", and what the scan read about a crash SDK's `seams.ts` entry and a
+remote reporter falls with it; the Play data-safety form and the privacy policy (T-154) still name
+the report the walker chooses to send. Supposed, not checked: what a crash leaves for the next
+launch to find (the debug log's entries, an uncaught handler's marker), given that a system kill
+leaves no entry.
+
+## Open decisions
+
+Settled, 2026-12-07 (owner): wanted at `now`; never a coordinate off the phone; works in the
+headless runtime; no key in the tree.
+
+Settled, 2026-12-07 (owner, brainstorm on publication and revenue): no crash service and no SDK; noticed at the next launch, sent by the walker by email; the `seams.ts` entry for a crash SDK is moot.
+
+Still open:
+
+- How a crash is noticed at the next launch: what the crashed run leaves behind, in the main and the headless runtime: *fine for grilling*
+- What the report holds (the debug log's recent entries, the device header, the error's class or a scrubbed message), the email address, and how the email is composed (share sheet, `mailto:`): *fine for grilling*
+- Whether handled failures are sent beside crashes, and with which fields (T-101's `errorCode`): *fine for grilling*
+- How an error's message is scrubbed, or whether only its class leaves the phone: *fine for grilling*

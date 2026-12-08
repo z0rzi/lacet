@@ -9,7 +9,12 @@ import { showToast } from '../components/toast'
 import { TrailDescription } from '../trails/TrailDescription'
 import { TrailSummaryRow } from '../trails/TrailSummaryRow'
 import { formatTrailAhead, type AheadLineKind } from '../trails/format'
+import { CardTitleText } from '../components/CardRows'
+import { sportField, type Sport } from '../sport/sport'
+import { recordingTitle } from './recordingTitle'
+import { SportSheet } from './SportSheet'
 import { usePersonalFactor } from './usePersonalFactor'
+import { useSportChangeSheet } from './useSportChangeSheet'
 
 const AHEAD_ICONS: Record<AheadLineKind, keyof typeof MaterialCommunityIcons.glyphMap> = {
   end: 'flag-checkered',
@@ -17,46 +22,52 @@ const AHEAD_ICONS: Record<AheadLineKind, keyof typeof MaterialCommunityIcons.gly
   offTrail: 'map-marker-off',
 }
 
-// The open sheet's details while recording along a trail: that trail with its summary as the Trails
-// list shows it and a way to end it, what is ahead on it from the graph's puck, and its description
-// set apart. The figures and the location state are the top pill's. A trail with no elevation
-// profile has no route display, so no ahead lines; with a display but no puck, the one line says
-// the walk is not on the trail. Their icons are decorative, out of the accessibility tree: the text
-// carries the meaning.
+// The open sheet's details while recording or paused. They open on the title line: the sport and the
+// trail followed, a pencil that changes the sport, and a way to end the trail. Along a trail, its
+// summary as the Trails list shows it, what is ahead on it from the graph's puck, and its description
+// set apart. The figures and the location state are the top pill's. A trail with no elevation profile
+// has no route display, so no ahead lines; with a display but no puck, the one line says the walk is
+// not on the trail. Their icons are decorative, out of the accessibility tree: the text carries the
+// meaning.
 export function RecordingInfoSheet({
+  sport,
   trail,
   display,
   puck,
   onRemoveTrail,
 }: {
-  trail: Trail
+  sport: Sport
+  trail: Trail | null
   display: RouteDisplay | null
   puck: number | null
   onRemoveTrail: () => void
 }) {
   const c = useTheme()
   const personalFactor = usePersonalFactor()
+  const sportSheet = useSportChangeSheet(sport)
+  const title = recordingTitle(sport, trail?.name ?? null)
   return (
     <>
-      <View style={styles.along}>
-        <View style={styles.trail}>
-          <Text style={[styles.alongText, { color: c.onSurface }]}>
-            Along {trail.name}
-          </Text>
-          <TrailSummaryRow trail={trail} />
+      <View style={styles.heading}>
+        <View style={styles.titleRow}>
+          <CardTitleText word={{ field: sportField, value: sport, text: title.word }} rest={title.rest} />
+          <IconButton icon="pencil" color={c.onSurfaceVariant} accessibilityLabel="Change sport" onPress={sportSheet.onOpen} />
+          {trail && (
+            <IconButton
+              icon="close"
+              color={c.onSurfaceVariant}
+              accessibilityLabel="Stop recording along this trail"
+              onPress={() => {
+                onRemoveTrail()
+                showToast('Recording without a trail')
+              }}
+            />
+          )}
         </View>
-        <IconButton
-          icon="close"
-          color={c.onSurfaceVariant}
-          accessibilityLabel="Stop recording along this trail"
-          onPress={() => {
-            onRemoveTrail()
-            showToast('Recording without a trail')
-          }}
-        />
+        {trail && <TrailSummaryRow trail={trail} />}
       </View>
 
-      {display && (
+      {trail && display && (
         <View style={styles.ahead}>
           {formatTrailAhead(puck === null ? null : trailAhead(display, puck, personalFactor)).map((line) => (
             <View key={line.kind} style={styles.aheadLine}>
@@ -72,15 +83,16 @@ export function RecordingInfoSheet({
         </View>
       )}
 
-      <TrailDescription trail={trail} setApart />
+      {trail && <TrailDescription trail={trail} setApart />}
+
+      <SportSheet {...sportSheet.sheet} />
     </>
   )
 }
 
 const styles = StyleSheet.create({
-  along: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  trail: { flexShrink: 1, gap: 2 },
-  alongText: { fontSize: 15, fontWeight: '600' },
+  heading: { gap: 2 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   ahead: { gap: 4 },
   aheadLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   aheadText: { fontSize: 15, flexShrink: 1 },

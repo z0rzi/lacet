@@ -3,7 +3,7 @@ import type { TrackPoint } from '../data/activities/types'
 import { LocationFix } from '../location'
 
 const MAX_ACCURACY_M = 50
-const MAX_SPEED_MPS = 10
+const MAX_SPEED_MPS = 100 / 3.6
 const JUMP_FLOOR_M = 50
 const RECOVERY_ACCURACY_M = 20
 

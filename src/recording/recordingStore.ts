@@ -1,8 +1,9 @@
 import { create } from 'zustand'
 import { activitiesRepository, LiveTrackPoint, RecordingSession, TrackPoint } from '../data/activities'
 import { errorClass, logEvent } from '../log'
+import { DEFAULT_SPORT, type Sport } from '../sport/sport'
 import type { InterruptionGap } from './interruption'
-import { historyActivityIds, historyFactor } from './personalFactor'
+import { historyActivityIds, historyFactor, startingFactor } from './personalFactor'
 import { recordingPhase, type RecordingPhase } from './recordingPhase'
 
 export type CaptureFault = 'start-failed' | 'permission-missing'
@@ -35,10 +36,11 @@ interface RecordingStore extends StreamState {
   resumeSettled: boolean
   // A gap left by a dead process, waiting to be announced once the map is on screen.
   interruption: InterruptionGap | null
-  // The personal factor of the walker's recent hikes, read from the saved activities whenever the
-  // store takes a session it did not hold or the session's next segment begins (a start, a resume, a
-  // relaunch). 1 until that read resolves, and after a failed one.
-  historyFactor: number
+  // The personal factor of the recent saved activities of the session's sport, read whenever the
+  // store takes a session it did not hold, the session's next segment begins (a start, a resume, a
+  // relaunch) or its sport changes. The sport's starting factor until that read resolves, and after
+  // a failed one; none for a sport with no starting factor.
+  historyFactor: number | null
   beginSession: (session: RecordingSession) => void
   hydrate: (session: RecordingSession, points: LiveTrackPoint[]) => void
   setSession: (session: RecordingSession) => void
@@ -52,24 +54,29 @@ interface RecordingStore extends StreamState {
 
 const CLEARED_STREAM: StreamState = { locationAvailable: null, stream: { kind: 'stopped' } }
 
+const NO_SESSION_FACTOR = startingFactor(DEFAULT_SPORT)
+
 export const useRecordingStore = create<RecordingStore>((set, get) => {
-  // A read that resolves once its recording has ended is dropped.
-  const loadHistoryFactor = async () => {
-    const sessionId = get().session?.id
-    let factor = 1
+  // A read that resolves once its recording has ended or its sport has changed is dropped.
+  const loadHistoryFactor = async (session: RecordingSession, starting: number) => {
+    let factor = starting
     try {
-      factor = await historyFactorOfSavedActivities()
+      factor = await historyFactorOfSavedActivities(session.sport, starting)
     } catch (error) {
       logEvent('warn', 'recording', 'personal factor history read failed', { errorClass: errorClass(error) })
     }
-    if (get().session?.id === sessionId) set({ historyFactor: factor })
+    if (readsSameHistory(get().session, session)) set({ historyFactor: factor })
   }
-  // Every transition that sets the session goes through here, so no path that begins a segment
-  // misses the history read.
+  // Every transition that sets the session goes through here, so no path that begins a segment or
+  // changes the sport misses the history read.
   const takeSession = (session: RecordingSession, state: Partial<RecordingStore> = {}) => {
     const held = get().session
-    set({ ...state, session })
-    if (held?.id !== session.id || held.currentSegment !== session.currentSegment) void loadHistoryFactor()
+    const starting = startingFactor(session.sport)
+    const sameHistory = readsSameHistory(held, session)
+    set({ ...state, session, ...(sameHistory ? {} : { historyFactor: starting }) })
+    if (starting !== null && (!sameHistory || held?.currentSegment !== session.currentSegment)) {
+      void loadHistoryFactor(session, starting)
+    }
   }
   return {
     session: null,
@@ -77,8 +84,8 @@ export const useRecordingStore = create<RecordingStore>((set, get) => {
     ...CLEARED_STREAM,
     resumeSettled: false,
     interruption: null,
-    historyFactor: 1,
-    beginSession: (session) => takeSession(session, { livePoints: [], historyFactor: 1, ...CLEARED_STREAM }),
+    historyFactor: NO_SESSION_FACTOR,
+    beginSession: (session) => takeSession(session, { livePoints: [], ...CLEARED_STREAM }),
     hydrate: (session, points) => takeSession(session, { livePoints: points, ...CLEARED_STREAM }),
     setSession: (session) => takeSession(session),
     appendLivePoints: (segment, points) =>
@@ -91,14 +98,19 @@ export const useRecordingStore = create<RecordingStore>((set, get) => {
     markResumeSettled: () => set({ resumeSettled: true }),
     announceInterruption: (gap) => set({ interruption: gap }),
     clearInterruption: () => set({ interruption: null }),
-    reset: () => set({ session: null, livePoints: [], interruption: null, historyFactor: 1, ...CLEARED_STREAM }),
+    reset: () => set({ session: null, livePoints: [], interruption: null, historyFactor: NO_SESSION_FACTOR, ...CLEARED_STREAM }),
   }
 })
 
-async function historyFactorOfSavedActivities(): Promise<number> {
-  const ids = historyActivityIds(await activitiesRepository.listOverviewRows())
+// Two sessions read the same history when they are one recording in one sport.
+function readsSameHistory(held: RecordingSession | null, session: RecordingSession): boolean {
+  return held?.id === session.id && held.sport === session.sport
+}
+
+async function historyFactorOfSavedActivities(sport: Sport, starting: number): Promise<number> {
+  const ids = historyActivityIds(await activitiesRepository.listOverviewRows(), sport)
   const activities = await Promise.all(ids.map((id) => activitiesRepository.getActivity(id)))
-  return historyFactor(activities.flatMap((a) => (a ? [a.geometry.segments] : [])))
+  return historyFactor(activities.flatMap((a) => (a ? [a.geometry.segments] : [])), starting)
 }
 
 export function currentRecordingPhase(): RecordingPhase {

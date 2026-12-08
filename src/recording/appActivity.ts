@@ -23,6 +23,15 @@ function subscribeToAppState(onChange: () => void): () => void {
   return () => subscription.remove()
 }
 
+// Calls the listener on each change of the app's state that leaves it not active; answers the call
+// that stops listening.
+export function onAppLeavesForeground(listener: () => void): () => void {
+  const subscription = AppState.addEventListener('change', (state) => {
+    if (state !== 'active') listener()
+  })
+  return () => subscription.remove()
+}
+
 export function useAppActive(): boolean {
   return useSyncExternalStore(subscribeToAppState, isAppActive)
 }

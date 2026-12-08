@@ -24,6 +24,7 @@ jest.mock('../../data/activities', () => ({
     markPaused: jest.fn(),
     markResumed: jest.fn(),
     markLinkedTrail: jest.fn(),
+    markSport: jest.fn(),
     getSessionPoints: jest.fn(),
     getLastSegmentPoint: jest.fn(),
     appendPoints: jest.fn(),
@@ -31,7 +32,7 @@ jest.mock('../../data/activities', () => ({
     getActivity: jest.fn(),
   },
 }))
-jest.mock('../personalFactor', () => ({ historyActivityIds: () => [], historyFactor: () => 1.5 }))
+jest.mock('../personalFactor', () => ({ ...jest.requireActual('../personalFactor'), historyActivityIds: () => [], historyFactor: () => 1.5 }))
 
 import * as locationPort from '../../location'
 import * as appActivity from '../appActivity'
@@ -39,11 +40,14 @@ import * as notificationAccess from '../notificationAccess'
 import { activitiesRepository, NewActivityInput, RecordingSession } from '../../data/activities'
 import { RECORDING_OPTIONS } from '../options'
 import {
+  changeSport,
   discardRecording,
   ensureStreaming,
   finishRecording,
   pauseRecording,
+  prepareStart,
   checkForCapture,
+  linkTrailForSave,
   promptForResume,
   promptForStart,
   resumeIfActive,
@@ -59,7 +63,7 @@ const app = jest.mocked(appActivity)
 const notifications = jest.mocked(notificationAccess)
 
 const recording: RecordingSession = {
-  id: 7, startedAt: 1000, linkedTrailId: null, pausedAt: null, pausedMs: 500, currentSegment: 1, segmentStartedAt: 1000,
+  id: 7, startedAt: 1000, linkedTrailId: null, pausedAt: null, pausedMs: 500, currentSegment: 1, segmentStartedAt: 1000, sport: 'hike',
 }
 const paused: RecordingSession = { ...recording, pausedAt: 4000 }
 
@@ -99,8 +103,8 @@ beforeEach(() => {
   })
 
   repo.getActiveSession.mockImplementation(async () => row)
-  repo.startSession.mockImplementation(async (startedAt) => {
-    row = { id: 42, startedAt, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: startedAt }
+  repo.startSession.mockImplementation(async (startedAt, sport) => {
+    row = { id: 42, startedAt, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: startedAt, sport }
     calls.push('startSession')
     return 42
   })
@@ -114,6 +118,13 @@ beforeEach(() => {
   })
   repo.discardSession.mockImplementation(async () => {
     row = null
+  })
+  repo.markSport.mockImplementation(async (_id, sport) => {
+    row = row && { ...row, sport }
+    calls.push('markSport')
+  })
+  repo.markLinkedTrail.mockImplementation(async (_id, linkedTrailId) => {
+    row = row && { ...row, linkedTrailId }
   })
   repo.getSessionPoints.mockResolvedValue([])
   repo.listOverviewRows.mockResolvedValue([])
@@ -145,34 +156,34 @@ beforeEach(() => {
 describe('startRecording', () => {
   it('only reports an existing session', async () => {
     row = recording
-    await expect(startRecording(promptForStart)).resolves.toBe('already-active')
+    await expect(startRecording(promptForStart, 'hike', 'tap')).resolves.toBe('already-active')
     expect(port.requestForegroundAccess).not.toHaveBeenCalled()
   })
 
   it('refuses to start while location is off and the prompt is declined', async () => {
     port.isLocationAvailable.mockResolvedValue(false)
     port.promptToEnableLocation.mockResolvedValue(false)
-    await expect(startRecording(promptForStart)).resolves.toBe('location-off')
+    await expect(startRecording(promptForStart, 'hike', 'tap')).resolves.toBe('location-off')
     expect(repo.startSession).not.toHaveBeenCalled()
     expect(port.startBackgroundTracking).not.toHaveBeenCalled()
   })
 
   it('starts once the user accepts the location prompt, even before a provider reports available', async () => {
     port.isLocationAvailable.mockResolvedValue(false)
-    await expect(startRecording(promptForStart)).resolves.toBe('started')
+    await expect(startRecording(promptForStart, 'hike', 'tap')).resolves.toBe('started')
     expect(port.startBackgroundTracking).toHaveBeenCalledWith(RECORDING_OPTIONS)
     expect(useRecordingStore.getState().stream).toEqual({ kind: 'stopped' })
   })
 
   it('asks for notification access after the location gate and before writing the session', async () => {
-    await startRecording(promptForStart)
+    await startRecording(promptForStart, 'hike', 'tap')
     expect(calls).toEqual(['notification', 'startSession', 'start'])
   })
 
   it('writes the session only once the app is active again', async () => {
     const active = deferred()
     app.whenAppActive.mockReturnValue(active.promise)
-    const started = startRecording(promptForStart)
+    const started = startRecording(promptForStart, 'hike', 'tap')
     await settle()
     expect(repo.startSession).not.toHaveBeenCalled()
     active.resolve()
@@ -181,7 +192,7 @@ describe('startRecording', () => {
 
   it('keeps the session and records the fault when the start is rejected while the app is active', async () => {
     port.startBackgroundTracking.mockRejectedValue(new Error('refused'))
-    await expect(startRecording(promptForStart)).resolves.toBe('started')
+    await expect(startRecording(promptForStart, 'hike', 'tap')).resolves.toBe('started')
     expect(useRecordingStore.getState().session?.id).toBe(42)
     expect(useRecordingStore.getState().stream).toEqual({ kind: 'faulted', fault: 'start-failed' })
     expect(repo.discardSession).not.toHaveBeenCalled()
@@ -190,7 +201,7 @@ describe('startRecording', () => {
   it('records no fault for a start rejected while the app is not active', async () => {
     port.startBackgroundTracking.mockRejectedValue(new Error('backgrounded'))
     app.isAppActive.mockReturnValue(false)
-    await startRecording(promptForStart)
+    await startRecording(promptForStart, 'hike', 'tap')
     expect(useRecordingStore.getState().stream).toEqual({ kind: 'stopped' })
   })
 
@@ -198,7 +209,7 @@ describe('startRecording', () => {
     const prompt = deferred<boolean>()
     port.isLocationAvailable.mockResolvedValue(false)
     port.promptToEnableLocation.mockReturnValue(prompt.promise)
-    const started = startRecording(promptForStart)
+    const started = startRecording(promptForStart, 'hike', 'tap')
     await expect(ensureStreaming()).resolves.toBeUndefined()
     prompt.resolve(false)
     await expect(started).resolves.toBe('location-off')
@@ -207,7 +218,7 @@ describe('startRecording', () => {
   it('does not hold other operations behind the notification request', async () => {
     const asking = deferred()
     notifications.ensureTrackingNotificationAccess.mockReturnValue(asking.promise)
-    const started = startRecording(promptForStart)
+    const started = startRecording(promptForStart, 'hike', 'tap')
     await settle()
     await expect(ensureStreaming()).resolves.toBeUndefined()
     asking.resolve()
@@ -217,7 +228,7 @@ describe('startRecording', () => {
   it('does not hold other operations while waiting for the app to become active', async () => {
     const active = deferred()
     app.whenAppActive.mockReturnValue(active.promise)
-    const started = startRecording(promptForStart)
+    const started = startRecording(promptForStart, 'hike', 'tap')
     await settle()
     await expect(ensureStreaming()).resolves.toBeUndefined()
     active.resolve()
@@ -225,15 +236,71 @@ describe('startRecording', () => {
   })
 
   it('starts one session when Record is pressed twice before either start queues', async () => {
-    const results = await Promise.all([startRecording(promptForStart), startRecording(promptForStart)])
+    const results = await Promise.all([startRecording(promptForStart, 'hike', 'tap'), startRecording(promptForStart, 'hike', 'tap')])
     expect(results).toEqual(['started', 'started'])
     expect(repo.startSession).toHaveBeenCalledTimes(1)
   })
 
   it('begins the first segment when the session starts', async () => {
-    await startRecording(promptForStart)
+    await startRecording(promptForStart, 'hike', 'tap')
     const session = useRecordingStore.getState().session
     expect(session?.segmentStartedAt).toBe(session?.startedAt)
+  })
+
+  it('creates the session with the sport chosen, in the write that creates it', async () => {
+    await expect(startRecording(promptForStart, 'ride', 'tap')).resolves.toBe('started')
+    expect(repo.startSession).toHaveBeenCalledTimes(1)
+    expect(repo.startSession).toHaveBeenCalledWith(expect.any(Number), 'ride')
+    expect(row?.sport).toBe('ride')
+    expect(useRecordingStore.getState().session?.sport).toBe('ride')
+  })
+
+  it('logs its sport and its trigger, and no coordinate', async () => {
+    await startRecording(promptForStart, 'trail-run', 'tap')
+    row = null
+    await startRecording(promptForStart, 'walk', 'countdown')
+    const started = jest.mocked(logEvent).mock.calls.filter((call) => call[2] === 'start started')
+    expect(started).toEqual([
+      ['info', 'recording', 'start started', { sport: 'trail-run', trigger: 'tap' }],
+      ['info', 'recording', 'start started', { sport: 'walk', trigger: 'countdown' }],
+    ])
+  })
+
+  it('creates no session when the gate refuses', async () => {
+    port.requestForegroundAccess.mockResolvedValue(false)
+    await expect(startRecording(promptForStart, 'run', 'tap')).resolves.toBe('permission-denied')
+    expect(repo.startSession).not.toHaveBeenCalled()
+    expect(useRecordingStore.getState().session).toBeNull()
+  })
+
+  it('creates one session, with the sport of the tap that won, when two starts race', async () => {
+    const results = await Promise.all([startRecording(promptForStart, 'ride', 'tap'), startRecording(promptForStart, 'walk', 'tap')])
+    expect(results).toEqual(['started', 'started'])
+    expect(repo.startSession).toHaveBeenCalledTimes(1)
+    expect(useRecordingStore.getState().session?.sport).toBe('ride')
+  })
+})
+
+describe('prepareStart', () => {
+  it('reports an existing session, asking nothing', async () => {
+    row = recording
+    await expect(prepareStart(promptForStart)).resolves.toBe('already-active')
+    expect(port.requestForegroundAccess).not.toHaveBeenCalled()
+  })
+
+  it('runs the prompts and answers ready, writing no session', async () => {
+    await expect(prepareStart(promptForStart)).resolves.toBe('ready')
+    expect(port.requestForegroundAccess).toHaveBeenCalled()
+    expect(notifications.ensureTrackingNotificationAccess).toHaveBeenCalled()
+    expect(repo.startSession).not.toHaveBeenCalled()
+    expect(port.startBackgroundTracking).not.toHaveBeenCalled()
+  })
+
+  it('answers the refusal, writing no session', async () => {
+    port.isLocationAvailable.mockResolvedValue(false)
+    port.promptToEnableLocation.mockResolvedValue(false)
+    await expect(prepareStart(promptForStart)).resolves.toBe('location-off')
+    expect(repo.startSession).not.toHaveBeenCalled()
   })
 })
 
@@ -510,6 +577,78 @@ describe('pauseRecording', () => {
   })
 })
 
+describe('changeSport', () => {
+  it.each([
+    ['recording', recording],
+    ['paused', paused],
+  ])("writes the sport to a %s session's row and the store's session, and nothing else of it", async (_, session) => {
+    row = session
+    useRecordingStore.setState({ session })
+    await expect(changeSport('ride')).resolves.toBe('changed')
+    expect(row).toEqual({ ...session, sport: 'ride' })
+    expect(useRecordingStore.getState().session).toEqual({ ...session, sport: 'ride' })
+  })
+
+  it('logs the old and the new sport, and no coordinate', async () => {
+    row = recording
+    useRecordingStore.setState({ session: recording })
+    await changeSport('trail-run')
+    const changed = jest.mocked(logEvent).mock.calls.filter((call) => call[1] === 'recording')
+    expect(changed).toEqual([['info', 'recording', 'sport changed', { from: 'hike', to: 'trail-run' }]])
+  })
+
+  it("leaves the store's sport as it was and logs a warning when the write fails", async () => {
+    row = recording
+    useRecordingStore.setState({ session: recording })
+    repo.markSport.mockRejectedValue(new Error('db gone'))
+    await expect(changeSport('ride')).resolves.toBe('failed')
+    expect(useRecordingStore.getState().session).toEqual(recording)
+    expect(logEvent).toHaveBeenCalledWith('warn', 'recording', 'sport change failed', { from: 'hike', to: 'ride', errorClass: 'Error' })
+  })
+
+  it('writes nothing when the session already has the sport', async () => {
+    row = recording
+    useRecordingStore.setState({ session: recording })
+    await expect(changeSport('hike')).resolves.toBe('unchanged')
+    expect(repo.markSport).not.toHaveBeenCalled()
+  })
+
+  it('writes nothing when there is no session', async () => {
+    await expect(changeSport('ride')).resolves.toBe('unchanged')
+    expect(repo.markSport).not.toHaveBeenCalled()
+    expect(useRecordingStore.getState().session).toBeNull()
+  })
+
+  it('waits for a pause in progress, and keeps the pause', async () => {
+    row = recording
+    useRecordingStore.setState({ session: recording })
+    const pausing = deferred()
+    repo.markPaused.mockImplementation(async (_id, pausedAt) => {
+      await pausing.promise
+      row = row && { ...row, pausedAt }
+      calls.push('markPaused')
+    })
+    const pause = pauseRecording()
+    const change = changeSport('ride')
+    await settle()
+    expect(repo.markSport).not.toHaveBeenCalled()
+    pausing.resolve()
+    await Promise.all([pause, change])
+    expect(calls).toEqual(['markPaused', 'stop', 'markSport'])
+    expect(useRecordingStore.getState().session).toMatchObject({ pausedAt: expect.any(Number), sport: 'ride' })
+  })
+})
+
+describe('linkTrailForSave', () => {
+  it("links the trail and leaves the session's sport as it was", async () => {
+    row = { ...recording, sport: 'ride' }
+    useRecordingStore.setState({ session: row })
+    await linkTrailForSave(5)
+    expect(row).toEqual({ ...recording, sport: 'ride', linkedTrailId: 5 })
+    expect(useRecordingStore.getState().session).toEqual({ ...recording, sport: 'ride', linkedTrailId: 5 })
+  })
+})
+
 describe('discardRecording', () => {
   it('still discards when the stream cannot be stopped, and logs the failed stop', async () => {
     row = paused
@@ -643,6 +782,13 @@ describe('resumeIfActive', () => {
     expect(port.startBackgroundTracking).not.toHaveBeenCalled()
   })
 
+  it('hydrates the sport a session was started with', async () => {
+    await startRecording(promptForStart, 'ride', 'tap')
+    useRecordingStore.setState({ session: null })
+    await resumeIfActive()
+    expect(useRecordingStore.getState().session?.sport).toBe('ride')
+  })
+
   it('settles launch handling even when it fails', async () => {
     repo.getActiveSession.mockRejectedValueOnce(new Error('db gone'))
     await expect(resumeIfActive()).rejects.toThrow('db gone')
@@ -654,6 +800,7 @@ describe('finishRecording', () => {
   const input: NewActivityInput = {
     name: 'Walk',
     effort: 'moderate',
+    sport: 'hike',
     comments: null,
     linkedTrailId: null,
     geometry: { segments: [] },
@@ -673,7 +820,7 @@ describe('finishRecording', () => {
 
   it('stops the stream before saving, then clears the recording', async () => {
     registered = true
-    await expect(finishRecording(7, input)).resolves.toBe(99)
+    await expect(finishRecording(paused, input)).resolves.toBe(99)
     expect(calls).toEqual(['stop', 'save'])
     expect(registered).toBe(false)
     expect(useRecordingStore.getState().session).toBeNull()
@@ -681,7 +828,7 @@ describe('finishRecording', () => {
 
   it('still saves when the stream cannot be stopped', async () => {
     port.stopBackgroundTracking.mockRejectedValue(new Error('service already gone'))
-    await expect(finishRecording(7, input)).resolves.toBe(99)
+    await expect(finishRecording(paused, input)).resolves.toBe(99)
     expect(mockSaveActivity).toHaveBeenCalledWith(7, input)
     expect(stopOutcomes()).toEqual([failedStop])
   })
@@ -690,8 +837,20 @@ describe('finishRecording', () => {
     registered = true
     useRecordingStore.setState({ stream: { kind: 'live' } })
     mockSaveActivity.mockRejectedValue(new Error('db gone'))
-    await expect(finishRecording(7, input)).rejects.toThrow('db gone')
+    await expect(finishRecording(paused, input)).rejects.toThrow('db gone')
     expect(useRecordingStore.getState().stream).toEqual({ kind: 'stopped' })
+  })
+
+  const finished = () => jest.mocked(logEvent).mock.calls.filter((call) => call[2] === 'finished')
+
+  it('logs the sport the activity is saved with, and no coordinate', async () => {
+    await finishRecording(paused, input)
+    expect(finished()).toEqual([['info', 'recording', 'finished', { sessionId: 7, sport: 'hike' }]])
+  })
+
+  it("logs the session's sport too when the save changes it", async () => {
+    await finishRecording(paused, { ...input, sport: 'ride' })
+    expect(finished()).toEqual([['info', 'recording', 'finished', { sessionId: 7, sport: 'ride', from: 'hike' }]])
   })
 })
 
@@ -699,7 +858,7 @@ describe('the history factor', () => {
   const historyFactor = () => useRecordingStore.getState().historyFactor
 
   it('is read when a recording starts', async () => {
-    await startRecording(promptForStart)
+    await startRecording(promptForStart, 'hike', 'tap')
     await settle()
     expect(historyFactor()).toBe(1.5)
   })
@@ -720,6 +879,22 @@ describe('the history factor', () => {
     await resumeIfActive()
     await settle()
     expect(historyFactor()).toBe(1.5)
+  })
+
+  it('is read again when the sport changes', async () => {
+    row = recording
+    useRecordingStore.setState({ session: recording })
+    await changeSport('run')
+    await settle()
+    expect(historyFactor()).toBe(1.5)
+  })
+
+  it('is none once the sport changes to one with no starting factor', async () => {
+    row = recording
+    useRecordingStore.setState({ session: recording })
+    await changeSport('ride')
+    await settle()
+    expect(historyFactor()).toBeNull()
   })
 
   it('is not read for a session the running process already holds', async () => {

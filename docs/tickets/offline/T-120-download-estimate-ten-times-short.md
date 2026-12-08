@@ -2,7 +2,7 @@
 category: bug
 size: M
 triage: needs-grilling
-priority: now
+priority: later
 origin: agent
 filed: 2026-11-16
 from: "[[2026-11-15-check-hooks-design]]"

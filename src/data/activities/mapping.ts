@@ -1,3 +1,4 @@
+import { readSport, type Sport } from '../../sport/sport'
 import { metricsForSegments } from '../geo/metrics'
 import { OverviewColumns, overviewColumns, overviewFromColumns, simplifyToOverview } from '../geo/overview'
 import { movingDurationMs } from './duration'
@@ -10,6 +11,7 @@ export interface ActivityRow extends OverviewColumns {
   id: number
   name: string
   effort: string
+  sport: string
   comments: string | null
   linkedTrailId: number | null
   geometry: string
@@ -34,6 +36,7 @@ export interface RecordingSessionRow {
   pausedMs: number
   currentSegment: number
   segmentStartedAt: number
+  sport: string
 }
 
 export interface RecordingPointRow {
@@ -51,6 +54,7 @@ export type RecordingPointInsertValues = Omit<RecordingPointRow, 'id'>
 export interface ActivityFormFields {
   name: string
   effort: Effort
+  sport: Sport
   comments: string | null
 }
 
@@ -96,6 +100,7 @@ export function rowToSession(row: RecordingSessionRow): RecordingSession {
     pausedMs: row.pausedMs,
     currentSegment: row.currentSegment,
     segmentStartedAt: row.segmentStartedAt,
+    sport: readSport(row.sport),
   }
 }
 
@@ -104,6 +109,7 @@ export function rowToSummary(row: ActivitySummaryRow): ActivitySummary {
     id: row.id,
     name: row.name,
     effort: row.effort as Effort,
+    sport: readSport(row.sport),
     metrics: {
       distanceMeters: row.distanceMeters,
       durationSeconds: row.durationSeconds,
@@ -153,6 +159,7 @@ export function buildNewActivityInput(
   return {
     name: form.name,
     effort: form.effort,
+    sport: form.sport,
     comments: form.comments,
     linkedTrailId: session.linkedTrailId,
     geometry: { segments },
@@ -166,6 +173,7 @@ export function inputToActivityValues(input: NewActivityInput, now: number): Act
   return {
     name: input.name,
     effort: input.effort,
+    sport: input.sport,
     comments: input.comments,
     linkedTrailId: input.linkedTrailId,
     geometry: serializeActivityGeometry(input.geometry),

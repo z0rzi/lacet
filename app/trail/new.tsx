@@ -8,10 +8,12 @@ import { readTrailFile, TrailFile } from '../../src/trails/importTrail'
 import { useGoBackOrHome } from '../../src/components/useGoBackOrHome'
 import { useShowTrail } from '../../src/trails/useShowTrail'
 import { LoadingScreen } from '../../src/components/LoadingScreen'
+import { usePreferencesStore } from '../../src/settings/preferencesStore'
 
 export default function NewTrailScreen() {
   const params = useLocalSearchParams<{ uri?: string; name?: string }>()
   const addTrail = useTrailsStore((s) => s.addTrail)
+  const lastSport = usePreferencesStore((s) => s.lastSport)
   const leave = useGoBackOrHome()
   const showTrail = useShowTrail()
 
@@ -45,10 +47,11 @@ export default function NewTrailScreen() {
       metrics={file.metrics}
       initialName={file.name}
       initialDifficulty={null}
+      initialSport={lastSport}
       initialDescription=""
       submitLabel="I'm done"
-      onSubmit={async ({ name, difficulty, description }) => {
-        const id = await addTrail({ name, difficulty, description, metrics: file.metrics, geometry: file.geometry })
+      onSubmit={async ({ name, difficulty, sport, description }) => {
+        const id = await addTrail({ name, difficulty, sport, description, metrics: file.metrics, geometry: file.geometry })
         showTrail({ id, name }, { added: true })
       }}
     />
