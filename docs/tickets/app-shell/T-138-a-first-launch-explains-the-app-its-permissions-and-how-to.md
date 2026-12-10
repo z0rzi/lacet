@@ -1,8 +1,8 @@
 ---
 category: enhancement
-size:
-triage: needs-triage
-priority:
+size: M
+triage: needs-grilling
+priority: next
 origin: agent
 filed: 2026-11-28
 blocked_by: []
@@ -51,3 +51,20 @@ the third. An onboarding-done flag is the only new persisted state.
   disclaimer beside it too.
 - **A first trail without a GPX:** the collection of T-152 is a candidate for what a walker with no
   GPX of their own is offered here; how it is found is an open decision of T-152.
+
+**Triage, 2026-12-10.** T-108 has landed (002e577): a permission is asked only when not already held,
+from the same two functions. T-166 (which features the walker wants) would be asked in this flow,
+and T-111's battery-optimisation ask may be shown here. T-137 (name, logo) and T-152 (the
+collection) feed it.
+
+## Open decisions
+
+- Settled (owner, 2026-12-07): a safety disclaimer on the first launch and in the store listing; the collection of T-152 is a candidate first trail for a walker with no GPX.
+- Settled (owner, 2026-12-10): wanted, M, grilled later.
+- The screens and their order, and whether any can be skipped: *fine for grilling*
+- Which permission is explained where: up front, or just before each system prompt as today: *fine for grilling*
+- Play's disclosure before the background location prompt, checked against the current policy: *fine for grilling*
+- The disclaimer's wording and where it shows again after the first launch: *fine for grilling*
+- The paths to a first trail: add a GPX, share one to the app, the collection: *fine for grilling*
+- Whether T-166's feature choice and T-111's battery ask are steps of this flow: *fine for grilling*
+- What a walker who denies location sees, the hiking-ux finding F22: *fine for grilling*
