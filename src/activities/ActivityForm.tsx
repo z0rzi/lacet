@@ -109,10 +109,6 @@ export function ActivityForm({
         </FormField>
       ))}
 
-      <Pressable accessibilityLabel="Discard activity" disabled={busy} onPress={handleDiscard} style={styles.discard}>
-        <Text style={[styles.discardLabel, { color: c.danger }]}>Discard</Text>
-      </Pressable>
-
       <SubmitButton
         accessibilityLabel="Save activity"
         label="Save activity"
@@ -123,6 +119,10 @@ export function ActivityForm({
       {!canSave && !busy && (
         <Text style={[styles.hint, { color: c.onSurfaceVariant }]}>A name is needed.</Text>
       )}
+
+      <Pressable accessibilityLabel="Discard activity" disabled={busy} onPress={handleDiscard} style={styles.discard}>
+        <Text style={[styles.discardLabel, { color: c.danger }]}>Discard</Text>
+      </Pressable>
     </FormScreen>
   )
 }

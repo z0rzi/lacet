@@ -118,7 +118,7 @@ function input(root: ReactTestRenderer, label: string): ReactTestInstance {
 
 const HINT = 'A name is needed.'
 
-// The form's own parts, the header's icon aside: its fields, Discard, Save and Save's hint.
+// The form's own parts, the header's icon aside: its fields, Save, Save's hint and Discard.
 function partsTopToBottom(root: ReactTestRenderer): string[] {
   return root.root
     .findAll(
@@ -135,11 +135,11 @@ function partsTopToBottom(root: ReactTestRenderer): string[] {
 const hint = (root: ReactTestRenderer) =>
   root.root.findAllByType(Text).map((text) => text.props.children).filter((children) => typeof children === 'string' && children.endsWith('needed.'))
 
-test('the sport and the name come first, the optional fields in the registry order, then Discard, and Save last', () => {
+test('the sport and the name come first, the optional fields in the registry order, then Save, and Discard last', () => {
   act(() => {
     root = create(form('hike'))
   })
-  expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Effort', 'Description', 'Who was there', 'Discard activity', 'Save activity'])
+  expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Effort', 'Description', 'Who was there', 'Save activity', 'Discard activity'])
   expect(input(root, 'Description').props.multiline).toBe(true)
 })
 
@@ -153,7 +153,7 @@ test('Save needs a name and nothing else, and its hint says so under it', () => 
     input(root, 'Name *').props.onChangeText('   ')
   })
   expect(saveButton(root).props.disabled).toBe(true)
-  expect(partsTopToBottom(root).slice(-2)).toEqual(['Save activity', HINT])
+  expect(partsTopToBottom(root).slice(-3)).toEqual(['Save activity', HINT, 'Discard activity'])
 })
 
 test('the header carries a save icon, labelled apart from the button, disabled with it when the name is blank', () => {
@@ -254,7 +254,7 @@ test('with Effort off, no effort chip is asked and Save gives no effort', async 
   act(() => {
     root = create(form('hike', onSave))
   })
-  expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Description', 'Who was there', 'Discard activity', 'Save activity'])
+  expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Description', 'Who was there', 'Save activity', 'Discard activity'])
   expect(chipIcons(root, 'Effort')).toEqual({})
   act(() => {
     input(root, 'Description').props.onChangeText('Windy')
@@ -271,19 +271,19 @@ test('with Description off, no description is asked and Save gives none', async 
   act(() => {
     root = create(form('hike', onSave))
   })
-  expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Effort', 'Who was there', 'Discard activity', 'Save activity'])
+  expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Effort', 'Who was there', 'Save activity', 'Discard activity'])
   await act(async () => {
     await saveButton(root).props.onPress()
   })
   expect(onSave).toHaveBeenCalledWith({ name: 'Hike along Ridge', sport: 'hike', effort: null, comments: null, people: [] })
 })
 
-test('with every switchable feature off, the form is the sport, the name, Discard and Save', () => {
+test('with every switchable feature off, the form is the sport, the name, Save and Discard', () => {
   usePreferencesStore.setState({ featureSwitches: { effort: false, description: false, people: false } })
   act(() => {
     root = create(form('hike'))
   })
-  expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Discard activity', 'Save activity'])
+  expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Save activity', 'Discard activity'])
 })
 
 describe('who was there', () => {
@@ -541,7 +541,7 @@ describe('who was there', () => {
     act(() => {
       root = create(form('hike', onSave))
     })
-    expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Effort', 'Description', 'Discard activity', 'Save activity'])
+    expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Effort', 'Description', 'Save activity', 'Discard activity'])
     expect(chipLabels(root)).toEqual([])
     expect(await savedPeople(root, onSave)).toEqual([])
   })
