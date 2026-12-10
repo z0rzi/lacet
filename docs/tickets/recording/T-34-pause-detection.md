@@ -1,7 +1,7 @@
 ---
 category: idea
 size:
-triage: needs-human
+triage: rejected
 priority: later
 origin: owner
 filed: 2026-10-26
@@ -15,6 +15,6 @@ Owner idea. On the save screen, ask the user whether to keep the walking-around 
 
 **Note, 2026-12-02** (scan for T-145). T-145 trims a saved activity by hand: it drops points from a saved track and recomputes its stats. Cutting the walking-around of a pause is the same write, so this reuses T-145's rather than writing a second one (owner's ruling: separate Tickets, no order).
 
-## Waiting on
+## Rejected
 
-The owner's decision to do it: a parked idea.
+Folded into T-175 (owner, 2026-12-10): one rule for what a break is serves both showing breaks and cutting them.
