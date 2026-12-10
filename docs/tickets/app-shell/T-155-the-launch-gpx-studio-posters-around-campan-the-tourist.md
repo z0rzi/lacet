@@ -40,9 +40,18 @@ request upstream**, finished work rather than a favour asked. Supposed, not chec
 GPX at a URL, and gpx.studio may keep files in the browser only, so the PR's design may need a place
 to put the file (gpx.studio's side, or T-135's relay); to settle with the maintainers before coding.
 
+**Note, 2026-12-10.** Checked: gpx.studio is a static site and keeps files in the browser only
+(IndexedDB, `website/src/lib/engine/storage.ts`). The owner opened the issue upstream without waiting
+for the landing page: https://github.com/gpxstudio/gpx.studio/issues/420. It proposes four ways (a
+relay, peer-to-peer, the compressed route inside one QR code, an animated QR read by a page on the
+phone) and prefers the two with no server. Measured on six routed routes: 2 to 114 km fit one QR code
+within about 2.4 m of the original, kept points rounded to 5 decimals (owner's ruling). The phone side
+builds on their open issue #314 (Web Share). The scripts and results are in
+`.scratch/gpx-qr-compression/`. Not tested: recorded GPS tracks, and scanning a large QR off a screen.
+
 ## Waiting on
 
-- The owner's message to gpx.studio's maintainers, once the landing page (T-154) exists to link to,
-  proposing the QR feature as a pull request and asking how they want it shaped.
+- The maintainer's answer on gpx.studio issue #420, which decides the shape of the pull request.
+- The link back to gpx.studio from the site, once the landing page (T-154) exists.
 - The posters and their places, once T-152's collection exists.
 - The owner's visit to the tourist office, after the first Play Store release.

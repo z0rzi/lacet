@@ -22,6 +22,9 @@ const AHEAD_ICONS: Record<AheadLineKind, keyof typeof MaterialCommunityIcons.gly
   offTrail: 'map-marker-off',
 }
 
+// The pencil's glyph fills more of its box than the cross's: drawn smaller, the two read as one size.
+const PENCIL_SIZE = 16
+
 // The open sheet's details while recording or paused. They open on the title line: the sport and the
 // trail followed, a pencil that changes the sport, and a way to end the trail. Along a trail, its
 // summary as the Trails list shows it, what is ahead on it from the graph's puck, and its description
@@ -51,18 +54,28 @@ export function RecordingInfoSheet({
       <View style={styles.heading}>
         <View style={styles.titleRow}>
           <CardTitleText word={{ field: sportField, value: sport, text: title.word }} rest={title.rest} />
-          <IconButton icon="pencil" color={c.onSurfaceVariant} accessibilityLabel="Change sport" onPress={sportSheet.onOpen} />
-          {trail && (
+          <View style={styles.actions}>
             <IconButton
-              icon="close"
+              compact
+              icon="pencil-outline"
+              size={PENCIL_SIZE}
               color={c.onSurfaceVariant}
-              accessibilityLabel="Stop recording along this trail"
-              onPress={() => {
-                onRemoveTrail()
-                showToast('Recording without a trail')
-              }}
+              accessibilityLabel="Change sport"
+              onPress={sportSheet.onOpen}
             />
-          )}
+            {trail && (
+              <IconButton
+                compact
+                icon="close"
+                color={c.onSurfaceVariant}
+                accessibilityLabel="Stop recording along this trail"
+                onPress={() => {
+                  onRemoveTrail()
+                  showToast('Recording without a trail')
+                }}
+              />
+            )}
+          </View>
         </View>
         {trail && <TrailSummaryRow trail={trail} />}
       </View>
@@ -92,7 +105,8 @@ export function RecordingInfoSheet({
 
 const styles = StyleSheet.create({
   heading: { gap: 2 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  actions: { flexDirection: 'row', alignItems: 'center' },
   ahead: { gap: 4 },
   aheadLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   aheadText: { fontSize: 15, flexShrink: 1 },
