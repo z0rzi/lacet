@@ -1,8 +1,8 @@
 ---
 category: bug
-size:
-triage: needs-triage
-priority:
+size: S
+triage: rejected
+priority: later
 origin: agent
 filed: 2026-12-08
 from: feature-list
@@ -24,3 +24,7 @@ The trace runs through `ReactModalHostManager` (`onShow`) and react-native-keybo
 
 Reproduce: Trails tab, a row's "Trail actions"; `adb logcat -s unknown:UIManagerHelper`.
 Evidence: `.scratch/device-checks/2026-12-08/44-app-log.txt` (gitignored, local).
+
+## Rejected
+
+Declined (owner, 2026-12-10): a non-fatal log line from a library with no symptom; a real fault gets its own Ticket with the symptom.
