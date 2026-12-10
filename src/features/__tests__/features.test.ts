@@ -3,7 +3,7 @@ import { FEATURES, featureIsOn, showsSwitch } from '../features'
 
 const feature = (code: string) => FEATURES.find((f) => f.code === code)!
 
-test('the list holds the seven features in order, each with its name', () => {
+test('the list holds the eight features in order, each with its name', () => {
   expect(FEATURES.map((f) => [f.code, f.name])).toEqual([
     ['time', 'Time'],
     ['distance', 'Distance'],
@@ -12,6 +12,7 @@ test('the list holds the seven features in order, each with its name', () => {
     ['ahead', 'Ahead'],
     ['effort', 'Effort'],
     ['description', 'Description'],
+    ['people', 'People'],
   ])
 })
 
@@ -32,6 +33,11 @@ test('time and distance have no switch, every feature starts on', () => {
   expect(FEATURES.every((f) => f.startsOn)).toBe(true)
 })
 
+test('people records the people field and is the one feature with a page', () => {
+  expect(feature('people').outputs).toEqual([{ kind: 'field', field: 'people' }])
+  expect(FEATURES.filter((f) => f.hasPage).map((f) => f.code)).toEqual(['people'])
+})
+
 describe('whether a feature is on', () => {
   test('a feature with no switch is on whatever is stored', () => {
     expect(featureIsOn('time', {})).toBe(true)
@@ -41,11 +47,13 @@ describe('whether a feature is on', () => {
   test('a feature with a switch is on its default with nothing stored', () => {
     expect(featureIsOn('effort', {})).toBe(true)
     expect(featureIsOn('description', { effort: false })).toBe(true)
+    expect(featureIsOn('people', {})).toBe(true)
   })
 
   test('a stored choice wins over the default', () => {
     expect(featureIsOn('effort', { effort: false })).toBe(false)
     expect(featureIsOn('description', { description: false })).toBe(false)
+    expect(featureIsOn('people', { people: false })).toBe(false)
   })
 })
 
@@ -64,5 +72,6 @@ describe('whether a row shows a switch', () => {
   test('for a feature with a switch and an output', () => {
     expect(showsSwitch(feature('effort'))).toBe(true)
     expect(showsSwitch(feature('description'))).toBe(true)
+    expect(showsSwitch(feature('people'))).toBe(true)
   })
 })

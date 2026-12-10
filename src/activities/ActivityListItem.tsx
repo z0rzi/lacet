@@ -10,7 +10,7 @@ import { formatActivityDate, formatActivitySummary } from './format'
 
 // An activity's row: in the Activities list with its actions, or compact in a list over the map. In
 // its trail's family the distance is the trail's, so the row gives the date and the duration, and
-// the activity's description tells the outings apart.
+// the activity's description tells the outings apart. Who was there is one more line, in every list.
 export function ActivityListItem({
   activity,
   onSelect,
@@ -32,11 +32,12 @@ export function ActivityListItem({
   const lines: [string, ...string[]] = inFamily
     ? [`${date} · ${formatDuration(activity.metrics.durationSeconds)}`]
     : [formatActivitySummary(activity.metrics), date]
+  if (shows.withLine !== null) lines.push(shows.withLine)
   return (
     <EntityListItem
       variant={variant}
       selected={selected}
-      icon={sportInfo(activity.sport).icon}
+      icon={{ set: 'material', name: sportInfo(activity.sport).icon }}
       title={activity.name}
       summary={<EntitySummary badges={shows.badges} lines={lines} />}
       description={inFamily ? shows.description : null}

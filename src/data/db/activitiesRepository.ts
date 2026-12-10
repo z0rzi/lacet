@@ -6,6 +6,7 @@ import {
   rowToActivity, rowToLivePoint, rowToSession, rowToOverviewRow,
 } from '../activities/mapping'
 import { db } from './client'
+import { linkEveryField, readLinksByActivity, unlinkEveryField } from './namedLinks'
 import { fillOverview, listIdsWithoutOverview, overviewColumnsOf } from './overviewTable'
 import { activities, recordingPoints, recordingSessions } from './schema'
 
@@ -85,6 +86,7 @@ export const sqliteActivitiesRepository: ActivitiesRepository = {
         .values(inputToActivityValues(input, Date.now()))
         .returning({ id: activities.id })
         .all()
+      linkEveryField(tx, inserted.id, input)
       tx.delete(recordingPoints).where(eq(recordingPoints.sessionId, sessionId)).run()
       tx.delete(recordingSessions).where(eq(recordingSessions.id, sessionId)).run()
       return inserted.id
@@ -92,14 +94,20 @@ export const sqliteActivitiesRepository: ActivitiesRepository = {
   },
   async listOverviewRows() {
     const rows = await db.select(overviewRowColumns).from(activities).orderBy(desc(activities.startedAt))
-    return rows.map(rowToOverviewRow)
+    const linksOf = await readLinksByActivity()
+    return rows.map((row) => rowToOverviewRow(row, linksOf(row.id)))
   },
   async getActivity(id) {
     const rows = await db.select().from(activities).where(eq(activities.id, id)).limit(1)
-    return rows.length ? rowToActivity(rows[0]) : null
+    if (!rows.length) return null
+    const linksOf = await readLinksByActivity(id)
+    return rowToActivity(rows[0], linksOf(id))
   },
   async deleteActivity(id) {
-    await db.delete(activities).where(eq(activities.id, id))
+    await db.transaction((tx) => {
+      unlinkEveryField(tx, id)
+      tx.delete(activities).where(eq(activities.id, id)).run()
+    })
   },
   listIdsWithoutOverview: () => listIdsWithoutOverview(activities),
   fillOverview: (id) => fillOverview(activities, id, (geometry) => deserializeActivityGeometry(geometry).segments),

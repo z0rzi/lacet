@@ -35,3 +35,9 @@ export function refuseWithoutField(nodes: UiNode[]): void {
   const named = label === undefined ? focused.className : `"${label}"`
   throw new Error(`focus is on ${named}, not a text field: tap a field first`)
 }
+
+// The `adb shell` line pressing Enter in the field read as focused in `nodes`; refused as typing is.
+export function enterScript(nodes: UiNode[]): string {
+  refuseWithoutField(nodes)
+  return 'input keyevent KEYCODE_ENTER'
+}

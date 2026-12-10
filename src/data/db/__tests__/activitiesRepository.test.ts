@@ -1,4 +1,6 @@
 jest.mock('../client', () => ({ db: { select: jest.fn(), update: jest.fn(), insert: jest.fn() } }))
+// The names' read is proven on a real database (activitiesRepository.sqlite.test.ts).
+jest.mock('../namedLinks', () => ({ readLinksByActivity: async () => () => ({ people: ['Ana'] }) }))
 
 import { db } from '../client'
 import { activities, recordingSessions } from '../schema'
@@ -38,7 +40,7 @@ test('the activity overview rows read selects columns, never the geometry', asyn
 
 test('the activity overview rows map from the selected columns', async () => {
   await expect(sqliteActivitiesRepository.listOverviewRows()).resolves.toEqual([{
-    id: 4, name: 'Morning', effort: 'moderate', sport: 'run', comments: 'Windy ridge', linkedTrailId: 2, startedAt: 7, createdAt: 8,
+    id: 4, name: 'Morning', effort: 'moderate', sport: 'run', comments: 'Windy ridge', people: ['Ana'], linkedTrailId: 2, startedAt: 7, createdAt: 8,
     metrics: { distanceMeters: 5000, durationSeconds: 3600, elevationGainMeters: 120, elevationLossMeters: 110 },
     overviewGeometry: '{"type":"MultiLineString","coordinates":[]}', start: { lat: 45.2, lng: 6.1 },
   }])

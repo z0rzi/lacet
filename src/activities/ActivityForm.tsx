@@ -7,13 +7,14 @@ import { HeaderAction } from '../components/HeaderAction'
 import { FormField, FormScreen, FormTextInput, SubmitButton } from '../components/form'
 import { sportField, type Sport } from '../sport/sport'
 import { readEnumValue } from '../fields/enumValue'
-import { fieldsOn, savedFieldValues, type FieldInput } from '../fields/fields'
-import type { StoredFields } from '../fields/storedFields'
+import { fieldsOn, savedFieldValues, type ColumnInput, type EnteredValues, type LinksInput } from '../fields/fields'
+import type { NamedLinksPairCode } from '../fields/storedFields'
 import { usePreferencesStore } from '../settings/preferencesStore'
 import { saveFormName } from './defaultName'
 import { activityMetricTiles } from './format'
 import { useTheme } from '../theme/useTheme'
 import { errorClass, logEvent } from '../log'
+import { NamesInput } from './NamesInput'
 
 export function ActivityForm({
   metrics,
@@ -35,7 +36,7 @@ export function ActivityForm({
   const [chosenSport, setSport] = useState<Sport | null>(null)
   const sport = chosenSport ?? initialSport
   const [typedName, setTypedName] = useState<string | null>(null)
-  const [entered, setEntered] = useState<StoredFields>({})
+  const [entered, setEntered] = useState<EnteredValues>({})
   const [busy, setBusy] = useState(false)
   const switches = usePreferencesStore((s) => s.featureSwitches)
   const name = saveFormName(typedName, sport, linkedTrailName, startedAt)
@@ -88,11 +89,23 @@ export function ActivityForm({
 
       {fieldsOn(switches).map((field) => (
         <FormField key={field.code} label={field.label}>
-          <FieldControl
-            input={field.input}
-            value={entered[field.column] ?? null}
-            onChange={(value) => setEntered((prev) => ({ ...prev, [field.column]: value }))}
-          />
+          {field.storage === 'column' ? (
+            <FieldControl
+              storage="column"
+              input={field.input}
+              value={entered[field.column] ?? null}
+              onChange={(value) => setEntered((prev) => ({ ...prev, [field.column]: value }))}
+            />
+          ) : (
+            <FieldControl
+              storage="links"
+              input={field.input}
+              pair={field.pair}
+              label={field.label}
+              value={entered[field.code] ?? []}
+              onChange={(names) => setEntered((prev) => ({ ...prev, [field.code]: names }))}
+            />
+          )}
         </FormField>
       ))}
 
@@ -114,16 +127,27 @@ export function ActivityForm({
   )
 }
 
-// A field's input: an enum field's chips, through the selector the sport's chips use, or a text box.
-function FieldControl({
-  input,
-  value,
-  onChange,
-}: {
-  input: FieldInput
-  value: string | null
-  onChange: (value: string) => void
-}) {
+type FieldControlProps =
+  | { storage: 'column'; input: ColumnInput; value: string | null; onChange: (value: string) => void }
+  | {
+      storage: 'links'
+      input: LinksInput
+      pair: NamedLinksPairCode
+      label: string
+      value: readonly string[]
+      onChange: (names: readonly string[]) => void
+    }
+
+// A field's input: an enum field's chips, through the selector the sport's chips use, a text box, or
+// the chips of the names its pair knows.
+function FieldControl(props: FieldControlProps) {
+  if (props.storage === 'links') {
+    switch (props.input.kind) {
+      case 'names':
+        return <NamesInput pair={props.pair} label={props.label} value={props.value} onChange={props.onChange} />
+    }
+  }
+  const { input, value, onChange } = props
   switch (input.kind) {
     case 'enum':
       return input.field.open((field) => <EnumSelector field={field} value={readEnumValue(field, value)} onChange={onChange} />)

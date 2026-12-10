@@ -1,14 +1,21 @@
 import { ScrollView, StyleSheet, Text } from 'react-native'
-import { SettingsRow } from '../components/SettingsRow'
-import { FEATURES, featureIsOn, showsSwitch } from '../features/features'
+import { SettingsRow, type SettingsRowTrailing } from '../components/SettingsRow'
+import { FEATURES, featureIsOn, hasPage, showsSwitch, type Feature, type PagedFeatureCode } from '../features/features'
 import { useTheme } from '../theme/useTheme'
 import { usePreferencesStore } from './preferencesStore'
 
-// The app's features in the list's order, each with its switch when it has one that changes something.
-export function FeatureList() {
+// The app's features in the list's order, each with its switch when it has one that changes
+// something, and opening its page when it has one, whether it is on or off.
+export function FeatureList({ onOpenPage }: { onOpenPage: (code: PagedFeatureCode) => void }) {
   const c = useTheme()
   const switches = usePreferencesStore((s) => s.featureSwitches)
   const setFeatureOn = usePreferencesStore((s) => s.setFeatureOn)
+  const trailing = (feature: Feature): SettingsRowTrailing | undefined => {
+    const onOpen = hasPage(feature) ? () => onOpenPage(feature.code) : undefined
+    if (!showsSwitch(feature)) return onOpen && { kind: 'chevron', onPress: onOpen }
+    const toggle = { on: featureIsOn(feature.code, switches), onChange: (on: boolean) => setFeatureOn(feature.code, on) }
+    return onOpen ? { kind: 'switch-and-page', ...toggle, onOpen } : { kind: 'switch', ...toggle }
+  }
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <Text style={[styles.intro, { color: c.onSurfaceVariant }]}>
@@ -20,11 +27,7 @@ export function FeatureList() {
           icon={feature.icon}
           label={feature.name}
           subtitle={feature.description}
-          trailing={
-            showsSwitch(feature)
-              ? { kind: 'switch', on: featureIsOn(feature.code, switches), onChange: (on) => setFeatureOn(feature.code, on) }
-              : undefined
-          }
+          trailing={trailing(feature)}
         />
       ))}
     </ScrollView>

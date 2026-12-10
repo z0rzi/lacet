@@ -177,7 +177,7 @@ describe("the toolkit's reading of a check hook's reply", () => {
     return {
       readState: () => ({ selection: { kind: 'activity', id: 12 }, mapMode: 'activity', followMode: 'off', recording, build }),
       recordingPhase: () => recording,
-      listed: (kind) => (kind === 'trail' ? trails : [{ id: 12, name: 'Sunday walk' }]),
+      listed: (kind) => ({ trail: trails, activity: [{ id: 12, name: 'Sunday walk' }], companion: [{ id: 4, name: 'DEVCHECK Ana' }] })[kind],
       showTrail: () => ({ kind: 'shown' }),
       showActivity: () => ({ kind: 'shown' }),
       clearSelection: () => undefined,
@@ -228,7 +228,11 @@ describe("the toolkit's reading of a check hook's reply", () => {
 
   it("prints the app's cleanup answer, what it could not delete apart", async () => {
     expect(cleanupReport(await dataOf('cleanup'))).toEqual({
-      report: ['deleted 1: trail 5 "DEVCHECK "quoted" climb"', 'could not delete:', '  trail 9 "DEVCHECK flat": database is locked'].join('\n'),
+      report: [
+        'deleted 2: trail 5 "DEVCHECK "quoted" climb", companion 4 "DEVCHECK Ana"',
+        'could not delete:',
+        '  trail 9 "DEVCHECK flat": database is locked',
+      ].join('\n'),
       complete: false,
     })
   })
@@ -260,6 +264,7 @@ describe("the toolkit's reading of a check hook's reply", () => {
     ['record-save', 'paused', { name: 'DEVCHECK climb', effort: 'easy' }, 'agent session 42 saved as activity 31'],
     ['record-save', 'paused', { name: 'DEVCHECK climb' }, 'agent session 42 saved as activity 31'],
     ['record-save', 'paused', { name: 'DEVCHECK climb', effort: 'easy', sport: 'ride' }, 'agent session 42 saved as activity 31'],
+    ['record-save', 'paused', { name: 'DEVCHECK climb', people: ['DEVCHECK Ana'] }, 'agent session 42 saved as activity 31'],
   ] as const)("prints the app's %s answer", async (hook, recording, args, printedAnswer) => {
     expect(recordReport(hook, await answered(appWith(recording), hook, args))).toBe(printedAnswer)
   })

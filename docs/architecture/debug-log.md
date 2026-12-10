@@ -56,8 +56,8 @@ no coordinate (below), so the mirror shows nothing the Share export does not.
   point (`sheet settled`, with the mode and the index), the sheet/root/graph geometry sampled on
   `AppState` becoming `'active'` (`useSheetGeometryLog`), each hand-off of a destination to an
   external map app (`openMapApp`), a failed launch-time load of the offline packs (the offline
-  maps list retries it on focus) or of the trails or activities store (`loadStoresAtLaunch`; a
-  list's focus refresh or the next change retries it), and the launch camera falling back: the map store's hydration
+  maps list retries it on focus) or of the trails, activities or companions store
+  (`loadStoresAtLaunch`; a list's focus refresh or the next change retries it), and the launch camera falling back: the map store's hydration
   failing (with the error class) or timing out (with the bound), and a persisted
   launch camera ignored (with the fault: `missing`, `non-finite`, `out-of-range` or
   `unknown-follow-state`), the launch's camera choice and every fit of the camera to a route (below),
@@ -66,13 +66,19 @@ no coordinate (below), so the mirror shows nothing the Share export does not.
   download settling, once per trail whatever its number of packs (`offline download complete`, or
   `offline download failed` (`warn`), with the toast).
 - **`settings`** — a feature turned on or off on the Features page (`feature switched` `{ feature,
-  on }`, the feature's code and its new state), so a field report says what the app was showing.
+  on }`, the feature's code and its new state), so a field report says what the app was showing,
+  a failed reload of the companions store when the activities change (`loading the
+  companions failed` (`warn`), `{ errorClass }`); the store keeps the list it had, and each change
+  made on the People page, by ids and counts, never a name: `companion renamed` `{ id }`,
+  `companions merged` `{ fromId, intoId, activities }` and `companion deleted` `{ id, activities }`,
+  `activities` counting the activities that had the companion merged or deleted.
 - **`error`** — uncaught errors (the global `ErrorUtils` handler, installed by `src/bootstrap` in
   every runtime, so a throw in a headless one lands here too), render errors caught by
   `ErrorBoundary`, and every failure or refusal the user is told about in an alert or a toast:
   start, pause, resume and stop recording, opening an activity while recording, saving or
   discarding an activity, saving a trail, opening the file picker, importing a GPX file or measuring
-  its route, refreshing the trails or activities list, reloading the offline maps, deleting a trail or an activity, clearing the log, and the
+  its route, refreshing the trails or activities list, reloading the offline maps, deleting a trail or an activity, renaming, merging or
+  deleting a companion (with its ids and the error's class), clearing the log, and the
   offline-download refusals (offline, not enough space, a trail with no route). A pack whose
   download fails once started logs `download failed` (`warn`) `{ stage }`: `start` when the kickoff
   rejects, with its `errorClass`; `progress` when the SDK reports it mid-download, with no class,

@@ -25,7 +25,7 @@ What the scan read, not checked further:
 - The debug log stays English: a `message` is a "short, fixed phrase" that Tickets,
   `docs/device-checks.md` and the toolkit read by its text.
 - The device-check toolkit finds controls by their English label
-  (`tools/device-check/deleteDialog.ts:8`, the `ui-*.xml` fixtures, the `DEVCHECK ` prefix). With
+  (`tools/device-check/confirmRefusal.ts`, the `ui-*.xml` fixtures, the `DEVCHECK ` prefix). With
   the language following the phone's locale, a check needs a pinned language.
 - The Android permission string is in `app.config.ts`, outside any JS string table. So is the
   recording notification's text, a constant in `src/recording/options.ts` handed once to the

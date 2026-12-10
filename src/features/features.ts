@@ -4,14 +4,19 @@ import type { Ionicons } from '@expo/vector-icons'
 // (src/fields/storedFields.ts, held to this list by src/fields/__tests__/fields.test.ts).
 type FeatureOutput = { kind: 'field'; field: string }
 
+// A feature's icon, which stands for it wherever its output shows.
+export type FeatureIcon = keyof typeof Ionicons.glyphMap
+
 interface FeatureInfo {
   code: string
   name: string
-  icon: keyof typeof Ionicons.glyphMap
+  icon: FeatureIcon
   description: string
   hasSwitch: boolean
   startsOn: boolean
   outputs: readonly FeatureOutput[]
+  // Whether its row opens a page of its own, reachable with the feature off too.
+  hasPage: boolean
 }
 
 // The app's features, in the order the Features page lists them. The code is what is stored.
@@ -24,6 +29,7 @@ export const FEATURES = [
     hasSwitch: false,
     startsOn: true,
     outputs: [],
+    hasPage: false,
   },
   {
     code: 'distance',
@@ -33,6 +39,7 @@ export const FEATURES = [
     hasSwitch: false,
     startsOn: true,
     outputs: [],
+    hasPage: false,
   },
   {
     code: 'pace',
@@ -42,6 +49,7 @@ export const FEATURES = [
     hasSwitch: true,
     startsOn: true,
     outputs: [],
+    hasPage: false,
   },
   {
     code: 'elevation',
@@ -51,6 +59,7 @@ export const FEATURES = [
     hasSwitch: true,
     startsOn: true,
     outputs: [],
+    hasPage: false,
   },
   {
     code: 'ahead',
@@ -60,6 +69,7 @@ export const FEATURES = [
     hasSwitch: true,
     startsOn: true,
     outputs: [],
+    hasPage: false,
   },
   {
     code: 'effort',
@@ -69,6 +79,7 @@ export const FEATURES = [
     hasSwitch: true,
     startsOn: true,
     outputs: [{ kind: 'field', field: 'effort' }],
+    hasPage: false,
   },
   {
     code: 'description',
@@ -78,16 +89,32 @@ export const FEATURES = [
     hasSwitch: true,
     startsOn: true,
     outputs: [{ kind: 'field', field: 'description' }],
+    hasPage: false,
+  },
+  {
+    code: 'people',
+    name: 'People',
+    icon: 'people-outline',
+    description: 'Who was there on an outing, asked when you save it.',
+    hasSwitch: true,
+    startsOn: true,
+    outputs: [{ kind: 'field', field: 'people' }],
+    hasPage: true,
   },
 ] as const satisfies readonly FeatureInfo[]
 
-type Feature = (typeof FEATURES)[number]
+export type Feature = (typeof FEATURES)[number]
 
 type SwitchableFeature = Extract<Feature, { hasSwitch: true }>
+
+type PagedFeature = Extract<Feature, { hasPage: true }>
 
 export type FeatureCode = Feature['code']
 
 export type SwitchableFeatureCode = SwitchableFeature['code']
+
+// A feature whose row opens its page, the settings route of the same name.
+export type PagedFeatureCode = PagedFeature['code']
 
 export const SWITCHABLE_FEATURE_CODES: readonly SwitchableFeatureCode[] = FEATURES.filter(
   (f): f is SwitchableFeature => f.hasSwitch,
@@ -112,4 +139,8 @@ export function featureIsOn(code: FeatureCode, switches: FeatureSwitches): boole
 // A switch that would change nothing is not shown: a feature shows one once it has an output.
 export function showsSwitch(feature: Feature): feature is SwitchableFeature {
   return feature.hasSwitch && feature.outputs.length > 0
+}
+
+export function hasPage(feature: Feature): feature is PagedFeature {
+  return feature.hasPage
 }

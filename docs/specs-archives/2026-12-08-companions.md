@@ -264,8 +264,12 @@ Pure, knows names and their uses and nothing of companions:
 
 - `record-save` accepts an optional list of names, each refused unless it is `DEVCHECK `-named;
   the toolkit's `record save` gains a repeatable `--with <name>`. With none, no companions.
-- The hook's cleanup deletes every `DEVCHECK` companion after the activities, through the
-  repository's delete.
+- The hook's cleanup deletes every `DEVCHECK` companion after the activities, through the same
+  delete as the People page (repository, then the store's republish), as trails and activities
+  are cleaned, so the companions store never lists a deleted one *(agent, review, 2026-12-09)*.
+- The rename sheet quotes the name it renames, and the device-check toolkit refuses `tap Rename`
+  on it when the quoted name or the typed one is not `DEVCHECK `-named *(agent, review,
+  2026-12-09)*.
 - The device-check delete guard knows the "Delete companion" and "Merge companion" dialogs: it
   refuses to confirm one whose quoted name is not `DEVCHECK `-named (a merge: either name).
 - The device-check skill's command table, its write rules and its privacy rules name companions:

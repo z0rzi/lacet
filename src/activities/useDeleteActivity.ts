@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
 import { Alert } from 'react-native'
+import { tellOutcome } from '../components/tellOutcome'
 import { showToast } from '../components/toast'
 import { deleteActivity } from './deleteActivity'
 
@@ -7,15 +8,11 @@ import { deleteActivity } from './deleteActivity'
 // delete.
 export function useDeleteActivity(): (activity: { id: number; name: string }) => void {
   return useCallback((activity) => {
-    const remove = async () => {
-      try {
-        await deleteActivity(activity.id)
-      } catch {
-        showToast('Could not delete the activity')
-        return
-      }
-      showToast('Activity deleted')
-    }
+    const remove = () =>
+      tellOutcome(() => deleteActivity(activity.id), {
+        failed: () => showToast('Could not delete the activity'),
+        done: () => showToast('Activity deleted'),
+      })
     Alert.alert(
       'Delete activity',
       `Are you sure you want to delete "${activity.name}"? This action cannot be undone.`,

@@ -13,6 +13,7 @@ import { usePreferencesStore } from '../settings/preferencesStore'
 import { sportField } from '../sport/sport'
 import { ActivityActions } from './ActivityActions'
 import { FamilyList } from './FamilyList'
+import { WhoWasThere } from './WhoWasThere'
 
 export function ActivityInfoSheet({
   activity,
@@ -45,6 +46,8 @@ export function ActivityInfoSheet({
       {shows.description != null && (
         <Text style={[styles.description, { color: c.panelContent }]}>{shows.description}</Text>
       )}
+
+      {shows.names && <WhoWasThere {...shows.names} />}
 
       {linkedTrail && (
         <Pressable

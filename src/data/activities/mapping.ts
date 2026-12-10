@@ -1,4 +1,4 @@
-import { readFieldValues, writeFieldValues, type FieldColumns } from '../../fields/storedFields'
+import { readFieldValues, writeFieldValues, type FieldColumns, type LinksValues } from '../../fields/storedFields'
 import { readSport } from '../../sport/sport'
 import { metricsForSegments } from '../geo/metrics'
 import { OverviewColumns, overviewColumns, overviewFromColumns, simplifyToOverview } from '../geo/overview'
@@ -96,12 +96,13 @@ export function rowToSession(row: RecordingSessionRow): RecordingSession {
   }
 }
 
-export function rowToSummary(row: ActivitySummaryRow): ActivitySummary {
+// A row with the names its links fields hold, which the data layer reads apart.
+export function rowToSummary(row: ActivitySummaryRow, links: LinksValues): ActivitySummary {
   return {
     id: row.id,
     name: row.name,
     sport: readSport(row.sport),
-    ...readFieldValues(row),
+    ...readFieldValues(row, links),
     metrics: {
       distanceMeters: row.distanceMeters,
       durationSeconds: row.durationSeconds,
@@ -114,13 +115,13 @@ export function rowToSummary(row: ActivitySummaryRow): ActivitySummary {
   }
 }
 
-export function rowToOverviewRow(row: ActivitySummaryRow): ActivityOverviewRow {
-  return { ...rowToSummary(row), ...overviewFromColumns(row) }
+export function rowToOverviewRow(row: ActivitySummaryRow, links: LinksValues): ActivityOverviewRow {
+  return { ...rowToSummary(row, links), ...overviewFromColumns(row) }
 }
 
-export function rowToActivity(row: ActivityRow): Activity {
+export function rowToActivity(row: ActivityRow, links: LinksValues): Activity {
   return {
-    ...rowToSummary(row),
+    ...rowToSummary(row, links),
     geometry: deserializeActivityGeometry(row.geometry),
     endedAt: row.endedAt,
   }

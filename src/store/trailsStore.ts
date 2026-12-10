@@ -44,7 +44,7 @@ export const useTrailsStore = create<TrailsStore>((set, get) => {
       await trailsRepository.deleteTrail(id)
       // The trails still reload if the activities publication fails.
       try {
-        await useActivitiesStore.getState().publishTrailDeleted()
+        await useActivitiesStore.getState().republish()
       } finally {
         await commit()
       }

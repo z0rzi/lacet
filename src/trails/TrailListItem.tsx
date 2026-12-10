@@ -22,7 +22,7 @@ export function TrailListItem({
   return (
     <EntityListItem
       variant={variant}
-      icon={sportInfo(trail.sport).icon}
+      icon={{ set: 'material', name: sportInfo(trail.sport).icon }}
       title={trail.name}
       summary={<TrailSummaryRow trail={trail} completed={completed} />}
       onPress={() => onSelect(trail.id)}

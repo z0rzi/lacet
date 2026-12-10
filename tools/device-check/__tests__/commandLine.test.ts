@@ -93,12 +93,22 @@ describe('record', () => {
       command: 'record-save',
       name: 'DEVCHECK climb',
       effort: 'hard',
+      people: [],
     })
     expect(parseCommand(['record', 'save', 'DEVCHECK climb'])).toStrictEqual({
       command: 'record-save',
       name: 'DEVCHECK climb',
       effort: undefined,
       sport: undefined,
+      people: [],
+    })
+  })
+
+  it('saves with each companion --with names, under its DEVCHECK name', () => {
+    expect(parseCommand(['record', 'save', 'climb', '--with', 'Ana', '--with', 'DEVCHECK Ben'])).toMatchObject({
+      command: 'record-save',
+      name: 'DEVCHECK climb',
+      people: ['DEVCHECK Ana', 'DEVCHECK Ben'],
     })
   })
 
@@ -107,8 +117,9 @@ describe('record', () => {
       command: 'record-save',
       name: 'DEVCHECK climb',
       sport: 'ride',
+      people: [],
     })
-    expect(parseCommand(['record', 'save', 'climb'])).toEqual({ command: 'record-save', name: 'DEVCHECK climb', sport: undefined })
+    expect(parseCommand(['record', 'save', 'climb'])).toEqual({ command: 'record-save', name: 'DEVCHECK climb', sport: undefined, people: [] })
   })
 
   it.each([

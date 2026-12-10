@@ -1,7 +1,8 @@
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 import { useTrailsStore } from '../store/trailsStore'
 import type { Trail, TrailSummary } from '../data/trails/types'
 import type { MenuAnchor } from '../components/ActionsMenu'
+import { useActionsMenuTarget } from '../components/useActionsMenuTarget'
 import { showToast } from '../components/toast'
 import { errorClass, logEvent } from '../log'
 
@@ -12,7 +13,7 @@ const LOAD_FAILURE_TOAST = 'Could not open the trail'
 // target once the menu closes, so the offline layer chooser it opened keeps its trail, and is
 // dropped once the trail leaves the list.
 export function useTrailActionsMenu(trails: TrailSummary[]) {
-  const [target, setTarget] = useState<{ trail: Trail; anchor: MenuAnchor | null } | null>(null)
+  const { target, open: show, closeMenu } = useActionsMenuTarget<Trail>(trails)
 
   const open = useCallback((summary: TrailSummary, anchor: MenuAnchor) => {
     void useTrailsStore.getState().getTrail(summary.id).then(
@@ -22,17 +23,14 @@ export function useTrailActionsMenu(trails: TrailSummary[]) {
           showToast(LOAD_FAILURE_TOAST)
           return
         }
-        setTarget({ trail, anchor })
+        show(trail, anchor)
       },
       (error: unknown) => {
         logEvent('error', 'error', 'loading the trail for its actions menu failed', { id: summary.id, errorClass: errorClass(error) })
         showToast(LOAD_FAILURE_TOAST)
       },
     )
-  }, [])
+  }, [show])
 
-  const closeMenu = useCallback(() => setTarget((t) => t && { ...t, anchor: null }), [])
-
-  const listed = target != null && trails.some((t) => t.id === target.trail.id)
-  return { target: listed ? target : null, open, closeMenu }
+  return { target, open, closeMenu }
 }

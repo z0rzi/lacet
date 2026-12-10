@@ -1,9 +1,27 @@
-import { MaterialCommunityIcons } from '@expo/vector-icons'
-import { ReactNode } from 'react'
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
+import { ReactNode, useRef } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useTheme } from '../theme/useTheme'
 import type { MenuAnchor } from './ActionsMenu'
-import { ActionsMenuButton } from './ActionsMenuButton'
+import { ActionsMenuButton, type ActionsMenuOpener } from './ActionsMenuButton'
+
+// A row's icon: a sport's, from Material Community Icons, or a feature's, from Ionicons.
+type RowIcon =
+  | { set: 'material'; name: keyof typeof MaterialCommunityIcons.glyphMap }
+  | { set: 'ionicons'; name: keyof typeof Ionicons.glyphMap }
+
+function RowGlyph({ icon, size, color }: { icon: RowIcon; size: number; color: string }) {
+  return icon.set === 'material' ? (
+    <MaterialCommunityIcons name={icon.name} size={size} color={color} />
+  ) : (
+    <Ionicons name={icon.name} size={size} color={color} />
+  )
+}
+
+type RowActions = { accessibilityLabel: string; onOpen: (anchor: MenuAnchor) => void }
+
+// What a tap on the row does: its own action, or, with none, open its actions menu, anchored on its ⋮.
+type RowPress = { onPress: () => void; actions?: RowActions } | { onPress?: undefined; actions: RowActions }
 
 // `card` is a list screen's row; `compact` is a row inside a panel (a card's list), outlined
 // rather than filled, its icon small with no thumbnail, the selected one outlined in the accent.
@@ -18,19 +36,18 @@ export function EntityListItem({
   variant = 'card',
   selected = false,
 }: {
-  icon: keyof typeof MaterialCommunityIcons.glyphMap
+  icon: RowIcon
   title: string
   // Under the title: the entity's badge and summary lines, as EntitySummary draws them.
   summary: ReactNode
   // Under the title, before the summary, cut to two lines.
   description?: string | null
-  onPress: () => void
   pressAccessibilityLabel: string
-  actions?: { accessibilityLabel: string; onOpen: (anchor: MenuAnchor) => void }
   variant?: 'card' | 'compact'
   selected?: boolean
-}) {
+} & RowPress) {
   const c = useTheme()
+  const opener = useRef<ActionsMenuOpener>(null)
   const compact = variant === 'compact'
   return (
     <View
@@ -43,14 +60,14 @@ export function EntityListItem({
       <Pressable
         accessibilityLabel={pressAccessibilityLabel}
         accessibilityState={{ selected }}
-        onPress={onPress}
+        onPress={onPress ?? (() => opener.current?.open())}
         style={styles.body}
       >
         {compact ? (
-          <MaterialCommunityIcons name={icon} size={20} color={c.onSurfaceVariant} />
+          <RowGlyph icon={icon} size={20} color={c.onSurfaceVariant} />
         ) : (
           <View style={[styles.thumb, { backgroundColor: c.background }]}>
-            <MaterialCommunityIcons name={icon} size={28} color={c.onSurfaceVariant} />
+            <RowGlyph icon={icon} size={28} color={c.onSurfaceVariant} />
           </View>
         )}
         <View style={[styles.info, compact ? styles.besideIcon : styles.besideThumb]}>
@@ -68,7 +85,7 @@ export function EntityListItem({
           {summary}
         </View>
       </Pressable>
-      {actions && <ActionsMenuButton accessibilityLabel={actions.accessibilityLabel} onOpen={actions.onOpen} />}
+      {actions && <ActionsMenuButton ref={opener} accessibilityLabel={actions.accessibilityLabel} onOpen={actions.onOpen} />}
     </View>
   )
 }

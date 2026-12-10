@@ -7,7 +7,7 @@ import { frames } from './frames'
 import { listReport, recordReport, stateReport } from './hookReply'
 import { hookData } from './hookData'
 import { checkBurst } from './framesPlan'
-import { back, typeText } from './keys'
+import { back, enter, typeText } from './keys'
 import { readLog } from './logCommand'
 import { crop, labels, scroll, shot, tap, waitFor, type TapOptions } from './look'
 import { reportNativeErrors } from './nativeErrors'
@@ -242,22 +242,29 @@ const COMMANDS = {
   'record-resume': recordAction('resume', ['resume the agent session; refused, never prompting, as record start is']),
   'record-discard': recordAction('discard', ['discard the agent session; refused on a recording a hook did not start']),
   'record-save': entry({
-    usage: `record save <name> [--effort Easy|Moderate|Hard|Max] [--sport ${SPORTS.join('|')}]`,
+    usage: `record save <name> [--effort Easy|Moderate|Hard|Max] [--sport ${SPORTS.join('|')}] [--with <name>]...`,
     help: [
       'save the paused agent session as the activity DEVCHECK <name>, linked to',
-      "the trail shown, with the recording's sport unless --sport says otherwise",
-      'and no effort unless --effort gives one',
+      "the trail shown, with the recording's sport unless --sport says otherwise,",
+      'no effort unless --effort gives one, and the companion DEVCHECK <name> of',
+      'each --with (repeat it)',
     ],
     parse: (args: string[]) => {
-      const { values, positionals } = options(args, { effort: { type: 'string' }, sport: { type: 'string' } })
+      const { values, positionals } = options(args, {
+        effort: { type: 'string' },
+        sport: { type: 'string' },
+        with: { type: 'string', multiple: true, default: [] },
+      })
       const name = devcheckName(exactly(positionals, 1, 'record save <name>')[0])
       return {
         name,
         effort: values.effort === undefined ? undefined : effortOption(values.effort),
         sport: values.sport === undefined ? undefined : sportOption(values.sport),
+        people: values.with.map(devcheckName),
       }
     },
-    run: async (c) => recordReport('record-save', await hookData('record-save', { name: c.name, effort: c.effort, sport: c.sport })),
+    run: async (c) =>
+      recordReport('record-save', await hookData('record-save', { name: c.name, effort: c.effort, sport: c.sport, people: c.people })),
     step: { refused: AN_AGENT_SESSION },
     startsTheRecorder: true,
   }),
@@ -273,10 +280,10 @@ const COMMANDS = {
   cleanup: entry({
     usage: 'cleanup',
     help: [
-      'go back to the map, then delete every DEVCHECK activity, then trail, in one check',
-      'hook; prints what it deleted and what not; unless a walk moves, stops the reader',
-      'and the recorder and copies the capture into the evidence folder; deletes the',
-      'snapshots from the evidence folder and empties the hook folder',
+      'go back to the map, then delete every DEVCHECK activity, then trail, then',
+      'companion, in one check hook; prints what it deleted and what not; unless a walk',
+      'moves, stops the reader and the recorder and copies the capture into the evidence',
+      'folder; deletes the snapshots from the evidence folder and empties the hook folder',
     ],
     parse: noArguments('cleanup'),
     run: async () => {
@@ -398,6 +405,18 @@ const COMMANDS = {
       return { text }
     },
     run: (c) => typeText(c.text),
+    step: true,
+    startsTheRecorder: true,
+  }),
+  enter: entry({
+    usage: 'enter',
+    help: [
+      'press Enter in the focused text field, then wait for the screen to settle; prints',
+      'what it caused and the labels on screen; refused, with no key sent, unless a text',
+      'field has the focus',
+    ],
+    parse: noArguments('enter'),
+    run: () => enter(),
     step: true,
     startsTheRecorder: true,
   }),

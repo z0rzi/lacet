@@ -1,4 +1,5 @@
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet } from 'react-native'
+import { ChipRow } from './ChipRow'
 import { EnumChip } from './EnumChip'
 import { EnumField } from './enumField'
 
@@ -12,15 +13,14 @@ export function EnumSelector<T extends string>({
   onChange: (value: T) => void
 }) {
   return (
-    <View style={styles.row}>
+    <ChipRow>
       {field.values.map((v) => (
         <EnumChip key={v} field={field} value={v} selected={v === value} onPress={() => onChange(v)} style={styles.chip} />
       ))}
-    </View>
+    </ChipRow>
   )
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { flexGrow: 1, paddingHorizontal: 12 },
+  chip: { flexGrow: 1 },
 })

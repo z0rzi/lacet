@@ -68,7 +68,7 @@ export default function TrailsScreen() {
         }
       />
       {actions.target && (
-        <TrailActions trail={actions.target.trail} anchor={actions.target.anchor} onCloseMenu={actions.closeMenu} />
+        <TrailActions trail={actions.target.item} anchor={actions.target.anchor} onCloseMenu={actions.closeMenu} />
       )}
     </>
   )

@@ -1,51 +1,12 @@
 import { DatabaseSync, type SQLInputValue, type SQLOutputValue } from 'node:sqlite'
 import { is } from 'drizzle-orm'
 import { SQLiteTable, getTableConfig } from 'drizzle-orm/sqlite-core'
-import { STORED_FIELDS } from '../../../fields/storedFields'
+import { COLUMN_FIELDS } from '../../../fields/storedFields'
 import bundle from '../migrations/migrations'
 import * as schema from '../schema'
-
-interface MigrationBundle {
-  journal: { entries: readonly { idx: number; tag: string }[] }
-  migrations: Record<string, string | undefined>
-}
+import { migratedDatabase, replay, type MigrationBundle } from './support/migrations'
 
 type Row = Record<string, SQLInputValue>
-
-// Replays as the app's migrator does: the journal's order, one SQL text per entry under `m<idx>`,
-// split on the statement breakpoint, the whole run in one transaction. `after` and `through` are
-// journal tags bounding the range, so fixture rows can be inserted between two migrations; each
-// call is then one update of the app, from the version that stored the rows.
-function replay(
-  db: DatabaseSync,
-  range: { after?: string; through?: string } = {},
-  { journal, migrations }: MigrationBundle = bundle,
-): void {
-  const tags = journal.entries.map((entry) => entry.tag)
-  for (const bound of [range.after, range.through]) {
-    if (bound !== undefined && !tags.includes(bound)) throw new Error(`No migration ${bound} in the journal`)
-  }
-  const first = range.after === undefined ? 0 : tags.indexOf(range.after) + 1
-  const last = range.through === undefined ? tags.length - 1 : tags.indexOf(range.through)
-  db.exec('BEGIN')
-  try {
-    for (const entry of journal.entries.slice(first, last + 1)) {
-      const sql = migrations[`m${entry.idx.toString().padStart(4, '0')}`]
-      if (!sql) throw new Error(`Missing migration: ${entry.tag}`)
-      for (const statement of sql.split('--> statement-breakpoint')) {
-        try {
-          db.exec(statement)
-        } catch (error) {
-          throw new Error(`Migration ${entry.tag} failed on:\n${statement.trim()}`, { cause: error })
-        }
-      }
-    }
-    db.exec('COMMIT')
-  } catch (error) {
-    db.exec('ROLLBACK')
-    throw error
-  }
-}
 
 function insert(db: DatabaseSync, table: string, row: Row): void {
   const columns = Object.keys(row)
@@ -117,12 +78,6 @@ const POINTS: Row[] = [
   { id: 1, session_id: 1, lat: 45.98, lng: 6.89, ele: 1460.5, t: 1787400001000 },
   { id: 2, session_id: 1, lat: 45.981, lng: 6.891, ele: null, t: 1787400006000 },
 ]
-
-function migrated(): DatabaseSync {
-  const db = new DatabaseSync(':memory:')
-  replay(db)
-  return db
-}
 
 function migratedWithFixtures(): DatabaseSync {
   const db = new DatabaseSync(':memory:')
@@ -239,7 +194,7 @@ describe('the migrated tables against the schema', () => {
   }
 
   test('the migrations create exactly the tables the schema declares', () => {
-    const tables = migrated()
+    const tables = migratedDatabase()
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
       .all()
       .map((row) => row.name)
@@ -256,15 +211,48 @@ describe('the migrated tables against the schema', () => {
         primaryKey: column.primary,
         default: sqlLiteral(column.default),
       })).sort(byName)
-      expect(migratedColumns(migrated(), name)).toEqual(expected)
+      expect(migratedColumns(migratedDatabase(), name)).toEqual(expected)
     },
   )
 
-  test.each(STORED_FIELDS.map((field) => [field.code, field] as const))(
+  test.each(COLUMN_FIELDS.map((field) => [field.code, field] as const))(
     'the %s field has a nullable column of its declared type on activities',
     (_code, field) => {
-      const column = migratedColumns(migrated(), 'activities').find((c) => c.name === schema.activities[field.column].name)
+      const column = migratedColumns(migratedDatabase(), 'activities').find((c) => c.name === schema.activities[field.column].name)
       expect(column).toMatchObject({ type: field.columnType, notNull: false })
     },
   )
+})
+
+describe('the companions and their links to activities', () => {
+  const indexes = (db: DatabaseSync, table: string) =>
+    db.prepare(`PRAGMA index_list(\`${table}\`)`).all().map((index) => ({
+      columns: db.prepare(`PRAGMA index_info(\`${String(index.name)}\`)`).all().map((column) => column.name),
+      unique: index.unique === 1,
+    }))
+
+  test('a companion\'s key is unique', () => {
+    expect(indexes(migratedDatabase(), 'companions')).toEqual([{ columns: ['name_key'], unique: true }])
+  })
+
+  test('a link is unique per activity and companion, and the links are indexed by companion', () => {
+    expect(indexes(migratedDatabase(), 'activity_companions')).toEqual(expect.arrayContaining([
+      { columns: ['activity_id', 'companion_id'], unique: true },
+      { columns: ['companion_id'], unique: false },
+    ]))
+    expect(indexes(migratedDatabase(), 'activity_companions')).toHaveLength(2)
+  })
+
+  test('a second companion with the same key is refused', () => {
+    const db = migratedWithFixtures()
+    insert(db, 'companions', { id: 1, name: 'Ana', name_key: 'ana' })
+    expect(() => insert(db, 'companions', { id: 2, name: 'ANA', name_key: 'ana' })).toThrow(/UNIQUE/)
+  })
+
+  test('a second link between the same activity and companion is refused', () => {
+    const db = migratedWithFixtures()
+    insert(db, 'companions', { id: 1, name: 'Ana', name_key: 'ana' })
+    insert(db, 'activity_companions', { activity_id: 2, companion_id: 1 })
+    expect(() => insert(db, 'activity_companions', { activity_id: 2, companion_id: 1 })).toThrow(/UNIQUE/)
+  })
 })

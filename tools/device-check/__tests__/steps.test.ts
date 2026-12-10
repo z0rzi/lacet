@@ -21,6 +21,10 @@ describe('parseSteps', () => {
     ])
   })
 
+  it('reads a name typed then Enter, which takes no argument', () => {
+    expect(commands(["type 'DEVCHECK Zoe'", 'enter'])).toEqual([{ command: 'type', text: 'DEVCHECK Zoe' }, { command: 'enter' }])
+  })
+
   it("reads a step's options as the command line does", () => {
     expect(commands([`tap 'Pause recording (press and hold)' --hold 1500 --until 'Stop and save recording' --timeout 5`, 'zoom in --at 540,1200'])).toEqual([
       {
@@ -44,6 +48,7 @@ describe('parseSteps', () => {
     ['a scroll with no way', 'scroll sideways', /step 2 \(scroll sideways\): expected scroll up\|down/],
     ['a burst out of range', 'frames sheet --count 40 --every 100', /step 2 .*--count must be/],
     ['text the phone cannot type', 'type café', /step 2 .*cannot type "é"/],
+    ['Enter given a text', "enter 'DEVCHECK Zoe'", /step 2 .*expected enter with no arguments/],
     ['an unclosed quote', `tap 'Trails`, /step 2 .*quote is not closed/],
     ['an unknown command', 'tpa Trails', /step 2 \(tpa Trails\): unknown command "tpa"/],
     ['nothing', '  ', /step 2 .*: it is empty/],

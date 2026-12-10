@@ -38,6 +38,35 @@ export const activities = sqliteTable('activities', {
   createdAt: integer('created_at').notNull(),
 })
 
+// A named-links pair: a names table and its join table to activities. Every pair names its columns
+// alike (`nameKey`, `nameId`), so the link operations (./namedLinks.ts) take any pair. A name's key
+// (src/data/namedLinks/nameKey.ts) is computed in the app, SQLite folding ASCII alone. The join table
+// has no id, so links copy from one name to another with an insert ... select, which drizzle takes
+// only when the selected columns are the table's.
+export const companions = sqliteTable(
+  'companions',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    name: text('name').notNull(),
+    nameKey: text('name_key').notNull(),
+  },
+  (table) => ({
+    nameKeyUnique: uniqueIndex('companions_name_key_unique').on(table.nameKey),
+  }),
+)
+
+export const activityCompanions = sqliteTable(
+  'activity_companions',
+  {
+    activityId: integer('activity_id').notNull(),
+    nameId: integer('companion_id').notNull(),
+  },
+  (table) => ({
+    pairUnique: uniqueIndex('activity_companions_pair_unique').on(table.activityId, table.nameId),
+    nameIndex: index('activity_companions_companion_idx').on(table.nameId),
+  }),
+)
+
 // The singleton column carries a constant 1 and is uniquely indexed, so at most one
 // recording session can ever exist — the durable "an unfinished activity exists" invariant
 // enforced structurally, not by convention.

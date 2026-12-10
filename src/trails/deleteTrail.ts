@@ -5,7 +5,7 @@ import { useMapStore } from '../store/mapStore'
 import { currentAlongTrailId } from '../recording/currentAlongTrail'
 import { errorClass, logEvent } from '../log'
 
-export interface TrailDeleted {
+interface TrailDeleted {
   wasRecordedAlong: boolean
 }
 

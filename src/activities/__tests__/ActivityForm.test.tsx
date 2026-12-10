@@ -1,4 +1,6 @@
 jest.mock('../../log', () => ({ ...jest.requireActual('../../log/errorClass'), logEvent: jest.fn() }))
+jest.mock('../../data/companions', () => ({ companionsRepository: { listCompanions: jest.fn(async () => []) } }))
+jest.mock('../../data/activities', () => ({ activitiesRepository: {} }))
 jest.mock('react-native-keyboard-controller', () => ({ KeyboardAwareScrollView: jest.requireActual('react-native').View }))
 // The header's right side, rendered where the form declares it.
 jest.mock('expo-router', () => ({
@@ -14,6 +16,7 @@ import { FormField, SubmitButton } from '../../components/form'
 import { IconButton } from '../../components/IconButton'
 import type { ActivityFormFields } from '../../data/activities/types'
 import { usePreferencesStore } from '../../settings/preferencesStore'
+import { useCompanionsStore } from '../../store/companionsStore'
 import type { Sport } from '../../sport/sport'
 import { ActivityForm } from '../ActivityForm'
 
@@ -46,7 +49,12 @@ function selectedSports(root: ReactTestRenderer): string[] {
 
 let root: ReactTestRenderer
 
-beforeEach(() => usePreferencesStore.setState({ featureSwitches: {} }))
+const DAY = 86_400_000
+
+beforeEach(() => {
+  usePreferencesStore.setState({ featureSwitches: {} })
+  useCompanionsStore.setState({ companions: [] })
+})
 
 afterEach(() => act(() => root.unmount()))
 
@@ -131,7 +139,7 @@ test('the sport and the name come first, the optional fields in the registry ord
   act(() => {
     root = create(form('hike'))
   })
-  expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Effort', 'Description', 'Discard activity', 'Save activity'])
+  expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Effort', 'Description', 'Who was there', 'Discard activity', 'Save activity'])
   expect(input(root, 'Description').props.multiline).toBe(true)
 })
 
@@ -174,7 +182,7 @@ test('a tap on the save icon saves with the form values', async () => {
   await act(async () => {
     await saveIcon(root).props.onPress()
   })
-  expect(onSave).toHaveBeenCalledWith({ name: 'Morning loop', sport: 'hike', effort: 'hard', comments: 'Windy' })
+  expect(onSave).toHaveBeenCalledWith({ name: 'Morning loop', sport: 'hike', effort: 'hard', comments: 'Windy', people: [] })
 })
 
 test('a save in flight disables the icon and the button', async () => {
@@ -204,7 +212,7 @@ test('Save with a name and no effort gives no effort', async () => {
   await act(async () => {
     await saveButton(root).props.onPress()
   })
-  expect(onSave).toHaveBeenCalledWith({ name: 'Hike along Ridge', sport: 'hike', effort: null, comments: null })
+  expect(onSave).toHaveBeenCalledWith({ name: 'Hike along Ridge', sport: 'hike', effort: null, comments: null, people: [] })
 })
 
 test('Save gives the effort chosen and the trimmed description', async () => {
@@ -246,7 +254,7 @@ test('with Effort off, no effort chip is asked and Save gives no effort', async 
   act(() => {
     root = create(form('hike', onSave))
   })
-  expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Description', 'Discard activity', 'Save activity'])
+  expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Description', 'Who was there', 'Discard activity', 'Save activity'])
   expect(chipIcons(root, 'Effort')).toEqual({})
   act(() => {
     input(root, 'Description').props.onChangeText('Windy')
@@ -254,7 +262,7 @@ test('with Effort off, no effort chip is asked and Save gives no effort', async 
   await act(async () => {
     await saveButton(root).props.onPress()
   })
-  expect(onSave).toHaveBeenCalledWith({ name: 'Hike along Ridge', sport: 'hike', effort: null, comments: 'Windy' })
+  expect(onSave).toHaveBeenCalledWith({ name: 'Hike along Ridge', sport: 'hike', effort: null, comments: 'Windy', people: [] })
 })
 
 test('with Description off, no description is asked and Save gives none', async () => {
@@ -263,17 +271,278 @@ test('with Description off, no description is asked and Save gives none', async 
   act(() => {
     root = create(form('hike', onSave))
   })
-  expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Effort', 'Discard activity', 'Save activity'])
+  expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Effort', 'Who was there', 'Discard activity', 'Save activity'])
   await act(async () => {
     await saveButton(root).props.onPress()
   })
-  expect(onSave).toHaveBeenCalledWith({ name: 'Hike along Ridge', sport: 'hike', effort: null, comments: null })
+  expect(onSave).toHaveBeenCalledWith({ name: 'Hike along Ridge', sport: 'hike', effort: null, comments: null, people: [] })
 })
 
 test('with every switchable feature off, the form is the sport, the name, Discard and Save', () => {
-  usePreferencesStore.setState({ featureSwitches: { effort: false, description: false } })
+  usePreferencesStore.setState({ featureSwitches: { effort: false, description: false, people: false } })
   act(() => {
     root = create(form('hike'))
   })
   expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Discard activity', 'Save activity'])
+})
+
+describe('who was there', () => {
+  // The pressables labelled as a chip of the names, or as "+", in the order they show.
+  const nameChips = (root: ReactTestRenderer) =>
+    root.root.findAll(
+      (node) =>
+        typeof node.type !== 'string' &&
+        node.props.onPress !== undefined &&
+        (String(node.props.accessibilityLabel).startsWith('Who was there ') || node.props.accessibilityLabel === 'Add a name'),
+      { deep: false },
+    )
+
+  const chipLabels = (root: ReactTestRenderer) => nameChips(root).map((chip) => chip.props.accessibilityLabel)
+
+  const selectedNames = (root: ReactTestRenderer) =>
+    nameChips(root).filter((chip) => chip.props.accessibilityState.selected).map((chip) => chip.props.accessibilityLabel)
+
+  const tapChip = (root: ReactTestRenderer, label: string) =>
+    act(() => {
+      nameChips(root).find((chip) => chip.props.accessibilityLabel === label)!.props.onPress()
+    })
+
+  const newNameBox = (root: ReactTestRenderer) =>
+    root.root.findAllByType(TextInput).find((box) => box.props.accessibilityLabel === 'New name')
+
+  const suggested = (root: ReactTestRenderer) =>
+    root.root
+      .findAll(
+        (node) => typeof node.type !== 'string' && String(node.props.accessibilityLabel).startsWith('Suggested ') && node.props.onPress !== undefined,
+        { deep: false },
+      )
+      .map((node) => node.props.accessibilityLabel)
+
+  function typeAndEnter(root: ReactTestRenderer, typed: string) {
+    tapChip(root, 'Add a name')
+    act(() => {
+      newNameBox(root)!.props.onChangeText(typed)
+    })
+    act(() => {
+      newNameBox(root)!.props.onSubmitEditing({ nativeEvent: { text: typed } })
+    })
+  }
+
+  const companion = (id: number, name: string, ...daysAgo: number[]) => ({
+    id,
+    name,
+    activityStarts: daysAgo.map((days) => Date.now() - days * DAY),
+  })
+
+  async function savedPeople(root: ReactTestRenderer, onSave: jest.Mock): Promise<string[]> {
+    await act(async () => {
+      await saveButton(root).props.onPress()
+    })
+    return onSave.mock.calls[0][0].people
+  }
+
+  beforeEach(() => {
+    useCompanionsStore.setState({ companions: [companion(1, 'Ana', 3, 10), companion(2, 'Anouk', 20), companion(3, 'Ben', 1)] })
+  })
+
+  test('the known names render as chips, the usual company first, then "+"', () => {
+    act(() => {
+      root = create(form('hike'))
+    })
+    expect(chipLabels(root)).toEqual(['Who was there Ben', 'Who was there Ana', 'Who was there Anouk', 'Add a name'])
+    expect(selectedNames(root)).toEqual([])
+  })
+
+  test('with no companion yet, "+" alone', () => {
+    useCompanionsStore.setState({ companions: [] })
+    act(() => {
+      root = create(form('hike'))
+    })
+    expect(chipLabels(root)).toEqual(['Add a name'])
+  })
+
+  test('a tap selects a chip, another unselects it', () => {
+    act(() => {
+      root = create(form('hike'))
+    })
+    tapChip(root, 'Who was there Ana')
+    expect(selectedNames(root)).toEqual(['Who was there Ana'])
+    tapChip(root, 'Who was there Ana')
+    expect(selectedNames(root)).toEqual([])
+  })
+
+  test('"+" becomes a focused text box, suggesting the known names that start with the typed one', () => {
+    act(() => {
+      root = create(form('hike'))
+    })
+    tapChip(root, 'Add a name')
+    expect(chipLabels(root)).not.toContain('Add a name')
+    expect(newNameBox(root)!.props.autoFocus).toBe(true)
+    act(() => {
+      newNameBox(root)!.props.onChangeText('an')
+    })
+    expect(suggested(root)).toEqual(['Suggested Ana', 'Suggested Anouk'])
+  })
+
+  test('a tap on a suggestion selects it, and the box turns back into "+"', () => {
+    act(() => {
+      root = create(form('hike'))
+    })
+    tapChip(root, 'Add a name')
+    act(() => {
+      newNameBox(root)!.props.onChangeText('ano')
+    })
+    act(() => {
+      root.root.find((node) => node.props.accessibilityLabel === 'Suggested Anouk' && node.props.onPress !== undefined).props.onPress()
+    })
+    expect(selectedNames(root)).toEqual(['Who was there Anouk'])
+    expect(newNameBox(root)).toBeUndefined()
+  })
+
+  test('Enter on a new name adds it selected, and the box turns back into "+"', () => {
+    act(() => {
+      root = create(form('hike'))
+    })
+    typeAndEnter(root, ' Zoé ')
+    expect(chipLabels(root)).toEqual(['Who was there Ben', 'Who was there Ana', 'Who was there Anouk', 'Who was there Zoé', 'Add a name'])
+    expect(selectedNames(root)).toEqual(['Who was there Zoé'])
+    expect(newNameBox(root)).toBeUndefined()
+  })
+
+  test('Enter on "ana" with "Ana" known selects "Ana" and adds no chip', () => {
+    act(() => {
+      root = create(form('hike'))
+    })
+    typeAndEnter(root, 'ana')
+    expect(chipLabels(root)).toEqual(['Who was there Ben', 'Who was there Ana', 'Who was there Anouk', 'Add a name'])
+    expect(selectedNames(root)).toEqual(['Who was there Ana'])
+  })
+
+  test('a name added just before, typed again in another case, adds nothing', () => {
+    act(() => {
+      root = create(form('hike'))
+    })
+    typeAndEnter(root, 'Zoé')
+    typeAndEnter(root, 'ZOÉ')
+    expect(chipLabels(root).filter((label) => label.endsWith('Zoé') || label.endsWith('ZOÉ'))).toEqual(['Who was there Zoé'])
+    expect(selectedNames(root)).toEqual(['Who was there Zoé'])
+  })
+
+  test('Enter on a blank box does nothing, and the box turns back into "+"', () => {
+    act(() => {
+      root = create(form('hike'))
+    })
+    typeAndEnter(root, '   ')
+    expect(chipLabels(root)).toEqual(['Who was there Ben', 'Who was there Ana', 'Who was there Anouk', 'Add a name'])
+    expect(selectedNames(root)).toEqual([])
+  })
+
+  test('leaving the box without Enter drops the text, and the box turns back into "+"', () => {
+    act(() => {
+      root = create(form('hike'))
+    })
+    tapChip(root, 'Add a name')
+    act(() => {
+      newNameBox(root)!.props.onChangeText('Zoé')
+    })
+    act(() => {
+      newNameBox(root)!.props.onBlur()
+    })
+    expect(chipLabels(root)).toEqual(['Who was there Ben', 'Who was there Ana', 'Who was there Anouk', 'Add a name'])
+  })
+
+  test('a tap on a chip while the box is open selects it, drops the text and turns the box back into "+"', () => {
+    act(() => {
+      root = create(form('hike'))
+    })
+    tapChip(root, 'Add a name')
+    act(() => {
+      newNameBox(root)!.props.onChangeText('Zoé')
+    })
+    tapChip(root, 'Who was there Ben')
+    expect(selectedNames(root)).toEqual(['Who was there Ben'])
+    expect(chipLabels(root)).toEqual(['Who was there Ben', 'Who was there Ana', 'Who was there Anouk', 'Add a name'])
+  })
+
+  describe('with the keyboard open', () => {
+    // How far above the keyboard the form keeps the focused box: the KeyboardAwareScrollView's
+    // bottomOffset, the mock rendering it as a View with its props.
+    const roomKept = (root: ReactTestRenderer) => root.root.findAll((node) => node.props.bottomOffset !== undefined)[0].props.bottomOffset
+
+    // The block of suggestions reports its height, as on the phone once laid out.
+    function suggestionsLaidOut(root: ReactTestRenderer, height: number) {
+      const holders = root.root.findAll(
+        (node) =>
+          typeof node.props.onLayout === 'function' &&
+          node.findAll((inner) => String(inner.props.accessibilityLabel).startsWith('Suggested ')).length > 0,
+      )
+      act(() => {
+        holders[holders.length - 1].props.onLayout({ nativeEvent: { layout: { x: 0, y: 60, width: 320, height } } })
+      })
+    }
+
+    test('the suggestions are kept above it with the box, 8 under the box', () => {
+      act(() => {
+        root = create(form('hike'))
+      })
+      expect(roomKept(root)).toBe(16)
+      tapChip(root, 'Add a name')
+      act(() => {
+        newNameBox(root)!.props.onChangeText('an')
+      })
+      suggestionsLaidOut(root, 120)
+      expect(roomKept(root)).toBe(16 + 8 + 120)
+      act(() => {
+        newNameBox(root)!.props.onChangeText('ano')
+      })
+      suggestionsLaidOut(root, 50)
+      expect(roomKept(root)).toBe(16 + 8 + 50)
+    })
+
+    test('the room goes when no name is suggested, and when the box turns back into "+"', () => {
+      act(() => {
+        root = create(form('hike'))
+      })
+      tapChip(root, 'Add a name')
+      act(() => {
+        newNameBox(root)!.props.onChangeText('an')
+      })
+      suggestionsLaidOut(root, 120)
+      act(() => {
+        newNameBox(root)!.props.onChangeText('anz')
+      })
+      expect(roomKept(root)).toBe(16)
+      act(() => {
+        newNameBox(root)!.props.onChangeText('an')
+      })
+      suggestionsLaidOut(root, 120)
+      act(() => {
+        newNameBox(root)!.props.onBlur()
+      })
+      expect(roomKept(root)).toBe(16)
+    })
+  })
+
+  test('Save passes the selected names, one per key', async () => {
+    const onSave = jest.fn(async () => {})
+    act(() => {
+      root = create(form('hike', onSave))
+    })
+    tapChip(root, 'Who was there Ben')
+    typeAndEnter(root, 'Zoé')
+    typeAndEnter(root, 'zoé')
+    typeAndEnter(root, 'ana')
+    expect(await savedPeople(root, onSave)).toEqual(['Ben', 'Zoé', 'Ana'])
+  })
+
+  test('with People off, no chip is asked and no name is saved', async () => {
+    usePreferencesStore.setState({ featureSwitches: { people: false } })
+    const onSave = jest.fn(async () => {})
+    act(() => {
+      root = create(form('hike', onSave))
+    })
+    expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Effort', 'Description', 'Discard activity', 'Save activity'])
+    expect(chipLabels(root)).toEqual([])
+    expect(await savedPeople(root, onSave)).toEqual([])
+  })
 })

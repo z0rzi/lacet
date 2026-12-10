@@ -6,7 +6,7 @@ priority: later
 origin: owner
 filed: 2026-12-08
 from: T-132
-blocked_by: [T-158]
+blocked_by: []
 ---
 # T-159: an activity carries tags, picked from chips
 

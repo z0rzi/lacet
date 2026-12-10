@@ -100,11 +100,11 @@ describe('activityMetricsFromSegments', () => {
 
 describe('buildNewActivityInput', () => {
   const session = { id: 9, startedAt: 1000, linkedTrailId: 42, pausedAt: 7000, pausedMs: 2000, currentSegment: 0, segmentStartedAt: 1000, sport: 'trail-run' as const }
-  const form = { name: 'Morning walk', effort: 'moderate' as const, sport: 'ride' as const, comments: 'nice' }
+  const form = { name: 'Morning walk', effort: 'moderate' as const, sport: 'ride' as const, comments: 'nice', people: [] }
   it('assembles the input with the form\'s sport, whatever the recording\'s; endedAt is the pause moment, geometry is segments', () => {
     const input = buildNewActivityInput(session, [pts], form)
     expect(input).toMatchObject({
-      name: 'Morning walk', effort: 'moderate', comments: 'nice', sport: 'ride',
+      name: 'Morning walk', effort: 'moderate', comments: 'nice', people: [], sport: 'ride',
       linkedTrailId: 42, startedAt: 1000, endedAt: 7000,
       geometry: { segments: [pts] },
     })
@@ -121,7 +121,7 @@ describe('buildNewActivityInput', () => {
 
 describe('inputToActivityValues / pointsToInsertValues', () => {
   const input: NewActivityInput = {
-    name: 'A', effort: 'hard', sport: 'ride', comments: null, linkedTrailId: null,
+    name: 'A', effort: 'hard', sport: 'ride', comments: null, people: [], linkedTrailId: null,
     geometry: { segments: [pts] },
     metrics: { distanceMeters: 12, durationSeconds: 6, elevationGainMeters: 10, elevationLossMeters: 5 },
     startedAt: 1000, endedAt: 7000,
@@ -160,29 +160,30 @@ describe('rowToSummary / rowToActivity', () => {
     startedAt: 1000, endedAt: 7000, createdAt: 9999,
     overviewGeometry: null, startLat: null, startLng: null,
   }
-  it('summary carries the sport, the description, metrics + link, no geometry', () => {
-    expect(rowToSummary(row)).toEqual({
-      id: 1, name: 'A', effort: 'max', sport: 'walk', comments: 'c',
+  const links = { people: ['Ana'] }
+  it('summary carries the sport, the description, the names, metrics + link, no geometry', () => {
+    expect(rowToSummary(row, links)).toEqual({
+      id: 1, name: 'A', effort: 'max', sport: 'walk', comments: 'c', people: ['Ana'],
       metrics: { distanceMeters: 12, durationSeconds: 6, elevationGainMeters: 10, elevationLossMeters: 5 },
       linkedTrailId: 3, startedAt: 1000, createdAt: 9999,
     })
   })
   it('reads an activity whose stored sport is not a code as a hike', () => {
-    expect(rowToSummary({ ...row, sport: '' }).sport).toBe('hike')
-    expect(rowToActivity({ ...row, sport: 'unicycle' }).sport).toBe('hike')
+    expect(rowToSummary({ ...row, sport: '' }, links).sport).toBe('hike')
+    expect(rowToActivity({ ...row, sport: 'unicycle' }, links).sport).toBe('hike')
   })
   it('reads a null effort column as an activity with no effort', () => {
-    expect(rowToSummary({ ...row, effort: null }).effort).toBeNull()
-    expect(rowToActivity({ ...row, effort: null }).effort).toBeNull()
+    expect(rowToSummary({ ...row, effort: null }, links).effort).toBeNull()
+    expect(rowToActivity({ ...row, effort: null }, links).effort).toBeNull()
   })
   it('reads an activity whose stored effort is not a code as one with no effort, without throwing', () => {
     for (const effort of ['', 'extreme', 'Easy']) {
-      expect(rowToSummary({ ...row, effort }).effort).toBeNull()
-      expect(rowToActivity({ ...row, effort }).effort).toBeNull()
+      expect(rowToSummary({ ...row, effort }, links).effort).toBeNull()
+      expect(rowToActivity({ ...row, effort }, links).effort).toBeNull()
     }
   })
   it('activity adds geometry, endedAt', () => {
-    const a = rowToActivity(row)
+    const a = rowToActivity(row, links)
     expect(a.geometry).toEqual({ segments: [pts] })
     expect(a.endedAt).toBe(7000)
   })

@@ -1,12 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { refuseWithoutField, typingScript } from '../typing'
+import { enterScript, refuseWithoutField, typingScript } from '../typing'
 import { parseUiDump } from '../uiDump'
 
 const fixture = (name: string) => readFileSync(join(__dirname, '..', 'fixtures', name), 'utf8')
 
-// No fixture was taken with a node focused, so the focus is written onto the first node whose tag
-// holds the marker.
+// The focus written onto the first node whose tag holds the marker, in a fixture taken with none.
 function focusedOn(name: string, marker: string) {
   const xml = fixture(name)
   const at = xml.indexOf(marker)
@@ -66,5 +65,20 @@ describe('refuseWithoutField', () => {
   it('lets a focused text field be typed into', () => {
     const descriptionFocused = focusedOn('ui-save-activity.xml', 'text="Optional"')
     expect(() => refuseWithoutField(descriptionFocused)).not.toThrow()
+  })
+})
+
+describe('enterScript', () => {
+  it('presses Enter in the focused text field, as the rename sheet was read with its box focused', () => {
+    expect(enterScript(parseUiDump(fixture('server-rename-companion-sheet.xml')))).toBe('input keyevent KEYCODE_ENTER')
+  })
+
+  it('refuses, sending no key, when nothing has focus', () => {
+    expect(() => enterScript(parseUiDump(fixture('server-map-idle.xml')))).toThrow('nothing has focus: tap a field first')
+  })
+
+  it('refuses a focused control that is not a field, naming it', () => {
+    const startFocused = focusedOn('server-map-idle.xml', 'content-desc="Start recording"')
+    expect(() => enterScript(startFocused)).toThrow('focus is on "Start recording", not a text field: tap a field first')
   })
 })

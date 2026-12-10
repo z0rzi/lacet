@@ -10,7 +10,7 @@ export function ListScreen<T>({
   emptyMessage,
   footer,
 }: {
-  items: T[]
+  items: readonly T[]
   keyOf: (item: T) => string
   renderItem: (item: T) => ReactElement
   emptyMessage: string

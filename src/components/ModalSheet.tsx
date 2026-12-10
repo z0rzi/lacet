@@ -12,7 +12,8 @@ import { useSheetBackDismiss } from './useSheetBackDismiss'
 
 // A modal sheet over the screen, as tall as its content, which scrolls past the room the screen
 // leaves below the status bar: its backdrop, a swipe down or back closes it. Its holder presents it
-// through the ref, and hears it closed, however it was, through `onDismiss`.
+// through the ref, and hears it closed, however it was, through `onDismiss`. With the keyboard open,
+// a tap on one of its controls reaches the control at once, as in a form.
 export function ModalSheet({
   ref,
   title,
@@ -46,7 +47,7 @@ export function ModalSheet({
       backgroundStyle={{ backgroundColor: c.panelBackground }}
       handleIndicatorStyle={{ backgroundColor: c.onSurfaceVariant }}
     >
-      <BottomSheetScrollView contentContainerStyle={styles.content}>
+      <BottomSheetScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={[styles.title, { color: c.panelContent }]}>{title}</Text>
         {subtitle ? (
           <Text style={[styles.subtitle, { color: c.onSurfaceVariant }]} numberOfLines={1}>

@@ -30,8 +30,19 @@ As landed:
   request counts on the tile host. F-Droid reports nothing; the Play numbers are a floor. Thousands
   of Android users is the owner's threshold to consider iOS.
 
+**Note, 2026-12-09.** gpx.studio is MIT (`gpxstudio/gpx.studio` on GitHub: SvelteKit, `maplibre-gl`,
+a Rust `gpx-rs` compiled to WebAssembly). A fork is allowed but not wanted: its routing runs on
+servers, not in the code (`website/src/lib/components/toolbar/tools/routing/routing.ts` calls
+`https://graphhopper.gpx.studio/route`, gpx.studio's own, and `https://brouter.de/brouter`, a public
+instance), so a fork still needs a routing server; the name is theirs; and it would compete with the
+partner. Ruled instead (owner): the QR "send to phone" feature is offered to gpx.studio as a **pull
+request upstream**, finished work rather than a favour asked. Supposed, not checked: a QR needs the
+GPX at a URL, and gpx.studio may keep files in the browser only, so the PR's design may need a place
+to put the file (gpx.studio's side, or T-135's relay); to settle with the maintainers before coding.
+
 ## Waiting on
 
-- The owner's message to gpx.studio's maintainers, once the landing page (T-154) exists to link to.
+- The owner's message to gpx.studio's maintainers, once the landing page (T-154) exists to link to,
+  proposing the QR feature as a pull request and asking how they want it shaped.
 - The posters and their places, once T-152's collection exists.
 - The owner's visit to the tourist office, after the first Play Store release.

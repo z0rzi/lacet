@@ -77,6 +77,11 @@ export const UNUSED_EXPORT_EXEMPT: UnusedExportExemption[] = [
     name: 'FIELDS',
     rationale: 'the whole registry, whatever the switches, which the feature list test reads; the app reads it through fieldsOn',
   },
+  {
+    path: 'src/fields/storedFields.ts',
+    name: 'COLUMN_FIELDS',
+    rationale: "the column fields alone, which the migration test holds to the activities' columns; the app reads them through byColumn",
+  },
   { path: 'src/location/expoLocation.ts', name: 'fixesFromTaskData', rationale: PRE_EXISTING },
   { path: 'src/location/expoLocation.ts', name: 'toLocationFix', rationale: PRE_EXISTING },
   { path: 'src/location/index.ts', name: 'NotificationAccess', rationale: PRE_EXISTING },

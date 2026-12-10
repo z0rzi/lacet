@@ -33,7 +33,7 @@ function fakeCores(recording: RecordingPhase = 'idle') {
   return {
     readState: () => read,
     recordingPhase: () => recording,
-    listed: (kind: 'trail' | 'activity') => (kind === 'trail' ? TRAILS : ACTIVITIES),
+    listed: (kind: 'trail' | 'activity' | 'companion') => (kind === 'trail' ? TRAILS : kind === 'activity' ? ACTIVITIES : []),
     showTrail: jest.fn<ReturnType<Cores['showTrail']>, [number]>(() => ({ kind: 'shown' })),
     showActivity: jest.fn<ReturnType<Cores['showActivity']>, [number]>(() => ({ kind: 'shown' })),
     clearSelection: jest.fn(),
@@ -254,7 +254,7 @@ describe('snapshot', () => {
 })
 
 // The write hooks: the phone's items as the stores hold them, edited by the cores as the app's would.
-let items: { trail: { id: number; name: string }[]; activity: { id: number; name: string }[] }
+let items: { trail: { id: number; name: string }[]; activity: { id: number; name: string }[]; companion: { id: number; name: string }[] }
 let deleted: string[]
 let imported: Parameters<Cores['importTrail']>[0][]
 
@@ -275,7 +275,7 @@ const writeCores: Cores = {
 
 const write = dispatchTo(writeCores)
 const OWNER_RECORDING = 'a recording a hook did not start is live: hooks never touch it'
-const ownersNames = /Croix|Morning/
+const ownersNames = /Croix|Morning|Morel/
 
 beforeEach(() => {
   items = {
@@ -287,6 +287,10 @@ beforeEach(() => {
     activity: [
       { id: 12, name: 'DEVCHECK walk' },
       { id: 13, name: 'Morning hike' },
+    ],
+    companion: [
+      { id: 2, name: 'Ana Morel' },
+      { id: 4, name: 'DEVCHECK Ana' },
     ],
   }
   deleted = []
@@ -394,8 +398,9 @@ describe('import-gpx', () => {
 })
 
 describe('cleanup', () => {
-  it("deletes every DEVCHECK activity, then trail, and leaves the owner's items", async () => {
+  it("deletes every DEVCHECK activity, then trail, then companion, and leaves the owner's items", async () => {
     items.trail.push({ id: 7, name: 'DEVCHECK flat' }, { id: 8, name: 'DEVCHECKS mine' })
+    items.companion.push({ id: 66, name: 'DEVCHECK locked' })
     await expect(write('cleanup')).resolves.toEqual({
       reply: 'ok',
       data: {
@@ -403,12 +408,18 @@ describe('cleanup', () => {
           { kind: 'activity', id: 12, name: 'DEVCHECK walk' },
           { kind: 'trail', id: 5, name: 'DEVCHECK climb' },
           { kind: 'trail', id: 7, name: 'DEVCHECK flat' },
+          { kind: 'companion', id: 4, name: 'DEVCHECK Ana' },
         ],
-        failed: [{ kind: 'trail', id: 66, name: 'DEVCHECK locked', reason: 'database is locked' }],
+        failed: [
+          { kind: 'trail', id: 66, name: 'DEVCHECK locked', reason: 'database is locked' },
+          { kind: 'companion', id: 66, name: 'DEVCHECK locked', reason: 'database is locked' },
+        ],
       },
     })
+    expect(deleted).toEqual(['activity 12', 'trail 5', 'trail 7', 'companion 4'])
     expect(items.trail.map((t) => t.name)).toEqual(['Col de la Croix', 'DEVCHECK locked', 'DEVCHECKS mine'])
     expect(items.activity.map((a) => a.name)).toEqual(['Morning hike'])
+    expect(items.companion.map((c) => c.name)).toEqual(['Ana Morel', 'DEVCHECK locked'])
   })
 
   it("never names the owner's items", async () => {
@@ -416,7 +427,7 @@ describe('cleanup', () => {
   })
 
   it('answers nothing deleted when no DEVCHECK item is left', async () => {
-    items = { trail: [{ id: 6, name: 'Col de la Croix' }], activity: [] }
+    items = { trail: [{ id: 6, name: 'Col de la Croix' }], activity: [], companion: [{ id: 2, name: 'Ana Morel' }] }
     await expect(write('cleanup')).resolves.toEqual({ reply: 'ok', data: { deleted: [], failed: [] } })
   })
 
@@ -511,8 +522,27 @@ describe('the hooks on an agent session', () => {
       data: { sessionId: 42, activityId: 31 },
     })
     expect(calls).toEqual(['stop for save', 'load', 'save 42'])
-    expect(cores.saveRecording).toHaveBeenCalledWith(expect.anything(), { name: 'DEVCHECK climb', effort: 'hard', sport: 'walk', comments: null })
+    expect(cores.saveRecording).toHaveBeenCalledWith(expect.anything(), { name: 'DEVCHECK climb', effort: 'hard', sport: 'walk', comments: null, people: [] })
     expect(kept).toBeNull()
+  })
+
+  it('saves it with the DEVCHECK companions given', async () => {
+    anAgentSession(true)
+    await expect(dispatch('record-save', { name: 'DEVCHECK climb', people: ['DEVCHECK Ana', 'DEVCHECK Ben'] })).resolves.toMatchObject({ reply: 'ok' })
+    expect(cores.saveRecording).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ people: ['DEVCHECK Ana', 'DEVCHECK Ben'] }))
+  })
+
+  it('saves with no companion when none is given', async () => {
+    anAgentSession(true)
+    await dispatch('record-save', { name: 'DEVCHECK climb' })
+    expect(cores.saveRecording).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ people: [] }))
+  })
+
+  it('saves only DEVCHECK companions, never quoting the name refused', async () => {
+    anAgentSession(true)
+    const answer = await dispatch('record-save', { name: 'DEVCHECK climb', people: ['DEVCHECK Ana', 'Ana Morel'] })
+    expect(answer).toEqual({ reply: 'refused', reason: 'an item not named "DEVCHECK …": only DEVCHECK items are written' })
+    expect(calls).toEqual([])
   })
 
   it('saves with no effort when none is given', async () => {
@@ -556,6 +586,9 @@ describe('the hooks on an agent session', () => {
     [{ name: 'DEVCHECK climb', effort: 'easy', comments: 'x' }, 'unknown arguments: comments'],
     [{ name: 'DEVCHECK climb', effort: 'easy', sport: 'unicycle' }, 'sport must be one of walk, hike, run, trail-run, ride'],
     [{ name: 'DEVCHECK climb', effort: 'easy', sport: null }, 'sport must be one of walk, hike, run, trail-run, ride'],
+    [{ name: 'DEVCHECK climb', people: 'DEVCHECK Ana' }, 'people must be a list of names'],
+    [{ name: 'DEVCHECK climb', people: ['DEVCHECK Ana', 3] }, 'people must be a list of names'],
+    [{ name: 'DEVCHECK climb', people: null }, 'people must be a list of names'],
   ])('refuses a save with malformed arguments: %j', async (args, reason) => {
     anAgentSession(true)
     await expect(dispatch('record-save', args)).resolves.toEqual({ reply: 'refused', reason })

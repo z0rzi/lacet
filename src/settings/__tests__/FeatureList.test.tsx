@@ -11,12 +11,14 @@ import { usePreferencesStore } from '../preferencesStore'
 import { FeatureList } from '../FeatureList'
 
 let root: ReactTestRenderer
+const openPage = jest.fn()
 
 beforeEach(() => {
   mockScheme = 'light'
+  openPage.mockClear()
   usePreferencesStore.setState({ featureSwitches: {} })
   act(() => {
-    root = create(<FeatureList />)
+    root = create(<FeatureList onOpenPage={openPage} />)
   })
 })
 
@@ -35,7 +37,7 @@ test('a line at the top says the cards and the pill are arranged from the card\'
 })
 
 test('the features are listed in order, each with its icon, its name and its description', () => {
-  const names = ['Time', 'Distance', 'Pace', 'Elevation', 'Ahead', 'Effort', 'Description']
+  const names = ['Time', 'Distance', 'Pace', 'Elevation', 'Ahead', 'Effort', 'Description', 'People']
   expect(texts().filter((text) => names.includes(text))).toEqual(names)
   expect(texts()).toContain('How hard an outing felt, asked when you save it.')
   expect(root.root.findAllByType(Ionicons).map((icon) => icon.props.name)).toEqual([
@@ -46,13 +48,16 @@ test('the features are listed in order, each with its icon, its name and its des
     'flag-outline',
     'barbell-outline',
     'reader-outline',
+    'people-outline',
+    'chevron-forward',
   ])
 })
 
-test('Effort and Description carry a switch, labelled by the feature, on by default', () => {
+test('Effort, Description and People carry a switch, labelled by the feature, on by default', () => {
   expect(switchStates()).toEqual([
     ['Effort', true],
     ['Description', true],
+    ['People', true],
   ])
 })
 
@@ -64,6 +69,7 @@ test('a switch turns its feature off and on again, at once', () => {
   expect(switchStates()).toEqual([
     ['Effort', false],
     ['Description', true],
+    ['People', true],
   ])
   act(() => {
     effortSwitch().props.onValueChange(true)
@@ -83,7 +89,7 @@ test.each([
   ['dark', darkColors],
 ] as const)('in the %s scheme, a switch wears the theme\'s thumb and track colours, on and off, and shows the stored switch', (name, colors) => {
   mockScheme = name
-  act(() => root.update(<FeatureList />))
+  act(() => root.update(<FeatureList onOpenPage={openPage} />))
   const tracks = { true: colors.switchTrackOn, false: colors.switchTrackOff }
   expect(switchLook(effortSwitch())).toEqual({ value: true, thumbColor: colors.switchThumbOn, trackColor: tracks })
   act(() => {
@@ -98,4 +104,36 @@ test('a switch stays the same switch when it is turned, so the platform slides i
     before.props.onValueChange(false)
   })
   expect(effortSwitch()).toBe(before)
+})
+
+const pressable = (label: string) =>
+  root.root.findAll((node) => node.props.accessibilityLabel === label && typeof node.props.onPress === 'function')
+
+test('the People row opens its page from a pressable labelled "Open People", its switch a sibling beside it', () => {
+  const [open] = pressable('Open People')
+  expect(open.findAllByType(Switch)).toEqual([])
+  expect(open.findAllByType(Text).map((node) => node.props.children)).toContain('People')
+  act(() => {
+    open.props.onPress()
+  })
+  expect(openPage).toHaveBeenCalledWith('people')
+})
+
+test('the People row opens its page with People off too, and its switch still turns it on', () => {
+  act(() => {
+    usePreferencesStore.getState().setFeatureOn('people', false)
+  })
+  expect(switchStates()).toContainEqual(['People', false])
+  act(() => {
+    pressable('Open People')[0].props.onPress()
+  })
+  expect(openPage).toHaveBeenCalledWith('people')
+  act(() => {
+    switches().find((node) => node.props.accessibilityLabel === 'People')!.props.onValueChange(true)
+  })
+  expect(usePreferencesStore.getState().featureSwitches).toEqual({})
+})
+
+test('a feature with no page opens nothing', () => {
+  expect(pressable('Open Effort')).toEqual([])
 })

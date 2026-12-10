@@ -6,7 +6,7 @@ priority: next
 origin: owner
 filed: 2026-12-02
 from: T-131
-blocked_by: [T-158]
+blocked_by: []
 ---
 # T-144: the moving time is learned from the owner's own speed on each slope, per sport and per companion
 

@@ -135,6 +135,7 @@ describe('history factor', () => {
     effort: 'moderate',
     sport,
     comments: null,
+    people: [],
     linkedTrailId: null,
     metrics: { distanceMeters: 3000, durationSeconds: 3600, elevationGainMeters: 0, elevationLossMeters: 0 },
     geometry: {

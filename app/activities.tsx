@@ -8,13 +8,15 @@ import { showToast } from '../src/components/toast'
 import { useRefreshOnFocus } from '../src/components/useRefreshOnFocus'
 import { ACTIVITIES_REFRESH_FAILURE } from '../src/activities/refreshFailure'
 import { ActivityActions } from '../src/activities/ActivityActions'
-import { useActivityActionsMenu } from '../src/activities/useActivityActionsMenu'
+import { useActionsMenuTarget } from '../src/components/useActionsMenuTarget'
+import type { ActivitySummary } from '../src/data/activities/types'
 
 export default function ActivitiesScreen() {
   const returnToMap = useReturnToMap()
   const activities = useActivitiesStore((s) => s.activities)
   const loadActivities = useActivitiesStore((s) => s.loadActivities)
-  const actions = useActivityActionsMenu()
+  // The activity's summary is all its menu needs; closing the menu drops it.
+  const actions = useActionsMenuTarget<ActivitySummary>()
 
   useRefreshOnFocus(loadActivities, ACTIVITIES_REFRESH_FAILURE)
 
@@ -40,7 +42,7 @@ export default function ActivitiesScreen() {
         )}
       />
       {actions.target && (
-        <ActivityActions activity={actions.target.activity} anchor={actions.target.anchor} onCloseMenu={actions.closeMenu} />
+        <ActivityActions activity={actions.target.item} anchor={actions.target.anchor} onCloseMenu={actions.drop} />
       )}
     </>
   )

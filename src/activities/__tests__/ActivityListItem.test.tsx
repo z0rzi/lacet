@@ -8,17 +8,23 @@ import { ActivityListItem } from '../ActivityListItem'
 
 const DESCRIPTION = 'Fog until the col, then sun on the ridge'
 
-const activity = (comments: string | null): ActivitySummary => ({
-  id: 7, name: 'Ridge loop', effort: 'moderate', sport: 'hike', comments,
+const activity = (comments: string | null, people: string[] = []): ActivitySummary => ({
+  id: 7, name: 'Ridge loop', effort: 'moderate', sport: 'hike', comments, people,
   metrics: { distanceMeters: 8000, durationSeconds: 7200, elevationGainMeters: 600, elevationLossMeters: 600 },
   linkedTrailId: 3, startedAt: 0, createdAt: 0,
 })
 
 let root: ReactTestRenderer
 
-function row(comments: string | null, inFamily: boolean, onSelect: (id: number) => void = () => {}) {
+function row(
+  comments: string | null,
+  inFamily: boolean,
+  { onSelect = () => {}, people = [] }: { onSelect?: (id: number) => void; people?: string[] } = {},
+) {
   act(() => {
-    root = create(<ActivityListItem activity={activity(comments)} onSelect={onSelect} variant="compact" inFamily={inFamily} />)
+    root = create(
+      <ActivityListItem activity={activity(comments, people)} onSelect={onSelect} variant="compact" inFamily={inFamily} />,
+    )
   })
 }
 
@@ -40,7 +46,7 @@ test("a family list row shows the activity's description, on two lines at most",
 
 test("a tap on a family list row's description opens the activity, as a tap on the row does", () => {
   const onSelect = jest.fn()
-  row(DESCRIPTION, true, onSelect)
+  row(DESCRIPTION, true, { onSelect })
   const [pressable] = root.root.findAll(
     (node) => node.props.accessibilityLabel === 'Show Ridge loop on map' && node.props.onPress !== undefined,
     { deep: false },
@@ -70,4 +76,28 @@ test('with the Description feature off, a family list row shows no description',
 test('a row of the Activities list shows no description', () => {
   row(DESCRIPTION, false)
   expect(descriptionTexts()).toHaveLength(0)
+})
+
+describe('who was there', () => {
+  const withLines = () => words().flat().filter((word) => word.startsWith('with '))
+
+  test.each([false, true])('a row of four people reads "with Ana, Ben +2" (in a family: %s)', (inFamily) => {
+    row(null, inFamily, { people: ['Ana', 'Ben', 'Cleo', 'Dan'] })
+    expect(withLines()).toEqual(['with Ana, Ben +2'])
+  })
+
+  test('a row of one person names them', () => {
+    row(null, false, { people: ['Ana'] })
+    expect(withLines()).toEqual(['with Ana'])
+  })
+
+  test('a row with nobody recorded shows the same texts as a row with people and People off', () => {
+    row(null, false)
+    const withNobody = words()
+    act(() => root.unmount())
+    usePreferencesStore.setState({ featureSwitches: { people: false } })
+    row(null, false, { people: ['Ana', 'Ben'] })
+    expect(words()).toEqual(withNobody)
+    expect(withLines()).toEqual([])
+  })
 })

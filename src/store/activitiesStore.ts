@@ -8,7 +8,7 @@ interface ActivitiesStore {
   loaded: boolean
   version: number
   loadActivities: () => Promise<void>
-  publishTrailDeleted: () => Promise<void>
+  republish: () => Promise<void>
   saveActivity: (sessionId: number, input: NewActivityInput) => Promise<number>
   removeActivity: (id: number) => Promise<void>
 }
@@ -29,9 +29,9 @@ export const useActivitiesStore = create<ActivitiesStore>((set, get) => {
     version: 0,
     loadActivities: () =>
       latestLoad(() => activitiesRepository.listOverviewRows(), (activities) => set({ activities, loaded: true })),
-    // A trail delete clears the links to it in the same transaction, so the trails store
-    // publishes that activity change here.
-    publishTrailDeleted: commit,
+    // Another store's write changed activities in its own transaction (a trail's delete clears
+    // the links to it): reloads the list and bumps the version, as this store's own writes do.
+    republish: commit,
     saveActivity: async (sessionId, input) => {
       const id = await activitiesRepository.saveActivity(sessionId, input)
       await commit()

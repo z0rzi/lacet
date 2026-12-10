@@ -368,3 +368,23 @@ prefix (`IDEA-18` is `T-18`).
   runs were after dark). Owed, the owner's: whether the Features page reads well and is easy to
   find, whether the switches look right and slide, and whether the save form feels right with the
   save icon at the top and Save at the bottom.
+
+- **companions, who was there picked from chips** (T-158, spec `companions`) was checked on the
+  device on 2026-12-09, release builds of `ee1785c`, then `409df65` after two fixes, on the owner's
+  data. Confirmed: the update kept every activity (same count, migration 0012 applied, the two
+  tables empty); `record save --with` stores `DEVCHECK` companions and `cleanup` deletes them; the
+  card's "Who was there" and the row's "with DEVCHECK Ana, DEVCHECK Ben", hidden by People off and
+  back with it on, without a restart; the People row dumps as "Open People" and the "People" switch
+  and opens the page with People off too; Hermes folds and normalises ("ÉLODIE" saved after
+  "Élodie" gives one companion) and sorts "DEVCHECK Élodie" before "DEVCHECK Zed"; the save form's
+  chips wrap, a tap selects, "+" shows its suggestions above the keyboard, Enter adds a new name
+  selected and selects a known one typed in another case, leaving the box drops its text, and a
+  discarded form stores no new name; the rename sheet's box sits above the keyboard and one tap on
+  Rename renames or asks to merge; merge and delete ask with the quoted names and the count, keep the
+  activities, and log ids and counts only. Unobserved: an activity saved through the form showing a
+  name added with "+", since the toolkit cannot give the form a `DEVCHECK` name (T-168); a typed
+  accented name in the form, since `type` is ASCII only (the fold itself was seen through the
+  hook); the toolkit's refusal to tap Rename on a real companion or a non-`DEVCHECK` draft, since the
+  phone has no real companion and the box only appends (its tests run on the phone's real dump).
+  The owner tested the build on 2026-12-10 and confirmed the chips' order and adding a name with "+"
+  with the phone's keyboard.

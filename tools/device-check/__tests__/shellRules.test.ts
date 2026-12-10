@@ -102,7 +102,7 @@ describe('tapTarget', () => {
   })
 })
 
-describe('tapTarget on a delete confirmation', () => {
+describe('tapTarget on a delete, merge or rename confirmation', () => {
   const xml = readFileSync(join(__dirname, '..', 'fixtures', 'ui-delete-trail-dialog.xml'), 'utf8')
   const naming = (name: string) => parseUiDump(xml.replace('DEVCHECK climb', name))
   const activityDialog = (name: string) =>
@@ -112,6 +112,18 @@ describe('tapTarget on a delete confirmation', () => {
         .replace('text="Delete trail"', 'text="Delete activity"')
         .replace('Delete &quot;DEVCHECK climb&quot; and its offline map? This cannot be undone.', `Are you sure you want to delete &quot;${name}&quot;? This action cannot be undone.`),
     )
+  const dialog = (title: string, message: string, confirm = 'DELETE') =>
+    parseUiDump(
+      xml
+        .replace('>Delete trail<', `>${title}<`)
+        .replace('text="Delete trail"', `text="${title}"`)
+        .replace('Delete &quot;DEVCHECK climb&quot; and its offline map? This cannot be undone.', message.replace(/"/g, '&quot;'))
+        .replace(/DELETE/g, confirm),
+    )
+  const companionDialog = (name: string) =>
+    dialog('Delete companion', `Delete "${name}"? "${name}" is removed from 4 activities. The activities are kept.`)
+  const mergeDialog = (from: string, into: string) =>
+    dialog('Merge companion', `Merge "${from}" into "${into}"? Every activity with "${from}" will list "${into}".`, 'MERGE')
   const still = (label: string, nodes: ReturnType<typeof parseUiDump>) => tapTarget(label, nodes, nodes)
 
   it('taps Delete on a dialog naming a DEVCHECK item', () => {
@@ -137,5 +149,65 @@ describe('tapTarget on a delete confirmation', () => {
 
   it("lets Cancel close the owner's dialog", () => {
     expect(still('CANCEL', naming('Col de la Croix'))?.kind).toBe('still')
+    expect(still('CANCEL', companionDialog('Ana'))?.kind).toBe('still')
+    expect(still('CANCEL', mergeDialog('Anna', 'Ana'))?.kind).toBe('still')
   })
+
+  it('taps Delete on a companion dialog naming a DEVCHECK companion, and refuses it on any other', () => {
+    expect(still('DELETE', companionDialog('DEVCHECK Ana'))?.kind).toBe('still')
+    expect(still('DELETE', companionDialog('Ana'))).toEqual({
+      kind: 'refused',
+      reason: 'refused: the dialog deletes "Ana", not a DEVCHECK item; only DEVCHECK items are deleted',
+    })
+  })
+
+  it('taps Merge on a merge dialog only when both companions are DEVCHECK, naming the other one', () => {
+    expect(still('MERGE', mergeDialog('DEVCHECK Anna', 'DEVCHECK Ana'))?.kind).toBe('still')
+    expect(still('MERGE', mergeDialog('DEVCHECK Anna', 'Ana'))).toEqual({
+      kind: 'refused',
+      reason: 'refused: the dialog merges "Ana", not a DEVCHECK item; only DEVCHECK items are merged',
+    })
+    expect(still('MERGE', mergeDialog('Anna', 'DEVCHECK Ana'))?.kind).toBe('refused')
+  })
+
+  describe('the rename sheet', () => {
+    // The sheet as the phone dumped it, renaming "DEVCHECK Zed" with its box focused and the
+    // keyboard open; the quoted name and the box's are set per test.
+    const sheet = readFileSync(join(__dirname, '..', 'fixtures', 'server-rename-companion-sheet.xml'), 'utf8')
+    const renaming = (from: string, to: string) =>
+      parseUiDump(
+        sheet
+          .replace(`text='"DEVCHECK Zed"'`, `text='"${from}"'`)
+          .replace('text="DEVCHECK Zed" content-desc="Companion name"', `text="${to}" content-desc="Companion name"`),
+      )
+
+    it('reads the dump as the sheet it is: its title, the name it quotes and its box', () => {
+      const nodes = renaming('DEVCHECK Ana', 'DEVCHECK Anna')
+      expect(nodes.map((node) => node.text)).toEqual(expect.arrayContaining(['Rename companion', '"DEVCHECK Ana"', 'DEVCHECK Anna']))
+    })
+
+    it('taps Rename from a DEVCHECK name to another', () => {
+      expect(still('Rename', renaming('DEVCHECK Ana', 'DEVCHECK Anna'))).toEqual({ kind: 'still', bounds: { left: 48, top: 1379, right: 1032, bottom: 1534 } })
+    })
+
+    it("refuses Rename on the owner's companion, naming it", () => {
+      expect(still('Rename', renaming('Ana', 'DEVCHECK Ana'))).toEqual({
+        kind: 'refused',
+        reason: 'refused: the dialog renames "Ana", not a DEVCHECK item; only DEVCHECK items are renamed',
+      })
+    })
+
+    it('refuses Rename to a name cleanup could not find', () => {
+      expect(still('Rename', renaming('DEVCHECK Ana', 'Ana'))).toEqual({
+        kind: 'refused',
+        reason: 'refused: the new name "Ana" is not a DEVCHECK name; only DEVCHECK items are renamed',
+      })
+    })
+
+    it('lets the box and the rows behind be tapped', () => {
+      expect(still('Companion name', renaming('Ana', 'Ana'))?.kind).toBe('still')
+      expect(still('Actions for DEVCHECK Ana', renaming('Ana', 'Ana'))?.kind).toBe('still')
+    })
+  })
+
 })

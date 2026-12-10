@@ -1,4 +1,5 @@
 import { deleteActivity } from '../activities/deleteActivity'
+import { deleteCompanion } from '../companions/companionChanges'
 import { showActivity } from '../activities/showActivity'
 import { installedBuild } from '../log'
 import { useOfflineStore } from '../map/offline/offlineStore'
@@ -8,6 +9,7 @@ import { loadRecording, saveRecording, startFromMap, stopForSave } from '../reco
 import { checkForCapture, discardRecording, pauseRecording, resumeRecording } from '../recording/recordingController'
 import { currentRecordingPhase, useRecordingStore } from '../recording/recordingStore'
 import { useActivitiesStore } from '../store/activitiesStore'
+import { useCompanionsStore } from '../store/companionsStore'
 import { launchDecided, useMapStore } from '../store/mapStore'
 import { useTrailsStore } from '../store/trailsStore'
 import { deleteTrail } from '../trails/deleteTrail'
@@ -35,14 +37,30 @@ export function appCores(controller: OfflineController): Cores {
       }
     },
     recordingPhase: currentRecordingPhase,
-    listed: (kind) => (kind === 'trail' ? useTrailsStore.getState().trails : useActivitiesStore.getState().activities),
+    listed: (kind) => {
+      switch (kind) {
+        case 'trail':
+          return useTrailsStore.getState().trails
+        case 'activity':
+          return useActivitiesStore.getState().activities
+        case 'companion':
+          return useCompanionsStore.getState().companions
+      }
+    },
     showTrail,
     showActivity,
     clearSelection: () => useMapStore.getState().clearSelection(),
     takeSnapshot,
     deleteItem: async (kind, id) => {
-      if (kind === 'trail') await deleteTrail(controller, id)
-      else await deleteActivity(id)
+      switch (kind) {
+        case 'trail':
+          await deleteTrail(controller, id)
+          return
+        case 'activity':
+          return deleteActivity(id)
+        case 'companion':
+          return deleteCompanion(id)
+      }
     },
     importTrail: async ({ file, name, difficulty, sport }) =>
       importTrail({ uri: fileUri(`${hookFolderPath()}/${file}`), name, difficulty, sport }),
@@ -57,7 +75,13 @@ export function appCores(controller: OfflineController): Cores {
     discardRecording,
     stopForSave,
     loadRecording,
-    saveRecording,
+    // The companions follow the activities on their own; the save waits for them, as a trail's
+    // import waits for the trails, so cleanup reads the companions this save named.
+    saveRecording: async (recording, fields) => {
+      const id = await saveRecording(recording, fields)
+      await useCompanionsStore.getState().loadCompanions()
+      return id
+    },
   }
 }
 
@@ -66,6 +90,7 @@ export function loadingNow(): Loading[] {
     launchResolved: launchDecided(useMapStore.getState()),
     trails: useTrailsStore.getState().loaded,
     activities: useActivitiesStore.getState().loaded,
+    companions: useCompanionsStore.getState().loaded,
     offlinePacks: useOfflineStore.getState().loaded,
     resumeSettled: useRecordingStore.getState().resumeSettled,
   })

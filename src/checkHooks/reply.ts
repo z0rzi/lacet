@@ -1,5 +1,5 @@
 // What the app is still loading at launch, each named as the toolkit prints it.
-export type Loading = 'launch' | 'trails' | 'activities' | 'offline packs' | 'recording'
+export type Loading = 'launch' | 'trails' | 'activities' | 'companions' | 'offline packs' | 'recording'
 
 // A hook's one answer: done with its data, refused with the reason, or not yet loaded.
 export type HookReply =

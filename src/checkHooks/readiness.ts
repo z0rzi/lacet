@@ -4,6 +4,7 @@ interface LaunchSteps {
   launchResolved: boolean
   trails: boolean
   activities: boolean
+  companions: boolean
   offlinePacks: boolean
   resumeSettled: boolean
 }
@@ -14,6 +15,7 @@ export function stillLoading(steps: LaunchSteps): Loading[] {
     [steps.launchResolved, 'launch'],
     [steps.trails, 'trails'],
     [steps.activities, 'activities'],
+    [steps.companions, 'companions'],
     [steps.offlinePacks, 'offline packs'],
     [steps.resumeSettled, 'recording'],
   ]

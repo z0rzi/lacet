@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { errorClass, logEvent } from '../log'
 import { useActivitiesStore } from './activitiesStore'
+import { useCompanionsStore } from './companionsStore'
 import { useTrailsStore } from './trailsStore'
 
 const logFailure = (message: string) => (error: unknown) =>
@@ -11,6 +12,7 @@ export async function loadStoresAtLaunch(): Promise<void> {
   await Promise.all([
     useTrailsStore.getState().loadTrails().catch(logFailure('loading the trails at launch failed')),
     useActivitiesStore.getState().loadActivities().catch(logFailure('loading the activities at launch failed')),
+    useCompanionsStore.getState().loadCompanions().catch(logFailure('loading the companions at launch failed')),
   ])
 }
 
