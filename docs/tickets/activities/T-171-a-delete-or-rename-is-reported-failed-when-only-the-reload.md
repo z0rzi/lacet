@@ -1,8 +1,8 @@
 ---
 category: bug
-size:
-triage: needs-triage
-priority:
+size: S
+triage: ready-to-implement
+priority: later
 origin: agent
 filed: 2026-12-09
 from: companions
@@ -21,3 +21,28 @@ Seen by reading the code during `companions` (Task 05), not on the phone.
 
 To reproduce in Jest: mock the repository's delete to resolve and its list read to reject, call
 `removeActivity` (or `removeCompanion`): the promise rejects though the row is gone.
+
+**Triage, 2026-12-10.** Confirmed in `activitiesStore.removeActivity`: `deleteActivity` then
+`await commit()`, whose `loadActivities` rejection reaches the caller. The same shape is in the
+trails store's remove and the companions store's rename, merge and delete. Seen only in code.
+
+## Brief
+
+**Summary:** a write that committed is reported done, even when the reload that publishes it fails.
+
+**Current behaviour:** when the repository's write succeeds and the list reload after it rejects, the
+store's operation rejects: the walker sees "Could not delete …" (or rename, merge) for a change that
+was applied, and the log says the write failed.
+
+**Desired behaviour:** the operation resolves once its write has committed. A failed reload after it
+logs its own `warn` line (naming the reload, not the write) and leaves the list as it was until the
+next reload. A failed write still rejects, as today.
+
+**Key interfaces:**
+- The activities, trails and companions stores' delete, rename and merge operations, and their
+  shared reload-and-publish step (`commit`, `republish`)
+
+**Acceptance criteria:**
+- [ ] Write resolves, reload rejects: the operation resolves and a `warn` line names the failed reload (unit-tested per store)
+- [ ] Write rejects: the operation rejects and nothing is reloaded, as today (unit-tested)
+- [ ] The next successful reload publishes the change (unit-tested)

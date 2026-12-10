@@ -1,8 +1,8 @@
 ---
 category: enhancement
-size:
-triage: needs-triage
-priority:
+size: S
+triage: rejected
+priority: later
 origin: agent
 filed: 2026-12-08
 from: feature-list
@@ -19,3 +19,7 @@ description linked to a trail had to be checked on the owner's own data, read on
 
 Reproduce: `record start`, `record pause`, open the save form, `tap` the name field, `type 'x'`:
 the name becomes the prefilled text followed by `x`.
+
+## Rejected
+
+Duplicate of T-146, whose `clear` command covers it; this Ticket's evidence was moved there.

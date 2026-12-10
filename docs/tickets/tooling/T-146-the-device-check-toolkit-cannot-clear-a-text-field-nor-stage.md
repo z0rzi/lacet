@@ -27,6 +27,11 @@ Seen in the activity-sport final check (2026-12-02), which left two claims to ho
 the only way a GPX enters the app is the `import-gpx` hook, which pushes into the hook folder,
 not into shared storage. No other Ticket asks for either.
 
+**Folded in, 2026-12-10: T-168** (feature-list's final check, 2026-12-08). Without `clear`, a check
+could not blank the save form's name to observe the "A name is needed." hint under a disabled Save,
+and a form save with a description linked to a trail had to be checked on the owner's own data,
+read only.
+
 ## Brief
 
 **Summary:** the device-check toolkit can empty the focused text field, and can stage a

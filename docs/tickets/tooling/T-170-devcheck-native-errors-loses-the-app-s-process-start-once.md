@@ -1,8 +1,8 @@
 ---
 category: bug
-size:
-triage: needs-triage
-priority:
+size: S
+triage: needs-investigation
+priority: later
 origin: agent
 filed: 2026-12-08
 from: feature-list
@@ -17,3 +17,8 @@ start, so it may check the wrong window or none.
 
 Reproduce: start the app, run `native-errors`, drive a few screens (pushes, menus), run
 `native-errors` again.
+
+**Triage, 2026-12-10.** `native-errors` reads `logcat -d -b main -b system -b crash --pid=<pid>` and
+takes the start from `coldStartTime`: the first cold-start entry of the app's own debug-log mirror
+in that read. Why that entry goes missing while the buffer still reaches before it is not shown: the
+next dig compares the raw read of two runs, around the launch line, with and without `--pid`.

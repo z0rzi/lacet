@@ -1,8 +1,8 @@
 ---
 category: bug
-size:
-triage: needs-triage
-priority:
+size: S
+triage: ready-to-implement
+priority: next
 origin: agent
 filed: 2026-12-07
 from: T-66
@@ -28,3 +28,32 @@ mid-download each time one pack of several completes; T-66 leaves it only at the
 To reproduce: select a `DEVCHECK` trail long enough for a download of 15 s or more, at a place
 not yet cached, tick two layers, Apply, and poll `devcheck labels` on the trail sheet across the
 end of the download.
+
+**Triage, 2026-12-10.** Confirmed in the code: a pack's completion calls `complete`, whose
+`batches.settle` closes the batch and runs `releaseFinished` at once, dropping the trail's finished
+progress entries; the registry `reload` started beside it is not awaited. Until it lands,
+`offlineStatusForTrail` sees the pack `incomplete` in the registry with no live tracking, counts it
+`stalled`, and reports `failed`. No other Ticket covers it.
+
+## Brief
+
+**Summary:** the end of an offline download never shows Failed for a moment.
+
+**Current behaviour:** when a trail's last pack completes, the badge reads `⚠ Failed` (and Trail
+actions offer `Retry download`) for under a second, until the registry reload lands and the badge
+reads `✓ Offline`. No failure is logged.
+
+**Desired behaviour:** from the last percentage to `✓ Offline`, the badge and the actions menu never
+pass through the failed state. A pack that really failed or was left `incomplete` by a kill still
+reads Failed, as today.
+
+**Key interfaces:**
+- `offlineStore` (`complete`, `releaseFinished`, `reload`): a finished pack's progress is released
+  only once the registry holds it complete, or the status treats it as complete until then
+- `offlineStatusForTrail`: unchanged rule for stalled packs
+
+**Acceptance criteria:**
+- [ ] A completion whose registry reload is still pending reports the trail downloading or offline, never failed (unit-tested)
+- [ ] A pack `incomplete` in the registry with no live tracking and no completion this session still reports failed (unit-tested)
+- [ ] A completion whose reload rejects does not leave the trail failed once a later reload lands (unit-tested)
+- [ ] Device: across the end of a two-layer download, the trail sheet's badge goes from `⬇ 99%` to `✓ Offline` with no `⚠ Failed` in between
