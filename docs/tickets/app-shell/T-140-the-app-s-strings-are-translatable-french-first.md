@@ -40,6 +40,8 @@ locale; a rough count finds some 60 English literals in the JSX of about 18 file
 formatters, the alerts and the two native texts, a few hundred strings in all. T-131 is done; the
 activity-sport spec left the sport names' translation here. No other Ticket asks for a language.
 
+**Triage, 2026-12-10.** T-132's notification text is now T-165. T-131 and T-132 added strings: the sport titles, the recording title, the Features page.
+
 ## Open decisions
 
 Settled, 2026-12-07 (owner): wanted before the first publication; French is the second language;

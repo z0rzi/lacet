@@ -32,6 +32,8 @@ Two ways out, for the owner: drop `zoom` and its skill lines, back to the 2026-1
 set the camera without touch, through a check hook that zooms the map by the provider port, which
 leaves the gesture itself the owner's.
 
+**Triage, 2026-12-10.** T-141 (MapLibre) rewrites the `CameraController` member this adds.
+
 ## Brief
 
 **Summary:** A check sets the map's zoom and centre through a check hook instead of a pinch, and the `zoom` command, which can never work on this phone, is gone.

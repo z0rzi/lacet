@@ -16,6 +16,8 @@ you can change it later in Settings"). T-132 builds what it would set: one switc
 the whole app, each feature declaring whether it starts on. Nothing more is needed in the
 architecture for this to be added.
 
+**Triage, 2026-12-10.** T-138 (a first-launch flow) is where this would be asked: its onboarding gate would host it. The Features page it sets is built (T-132).
+
 ## Waiting on
 
 - The owner's decision to do it, once the number of features makes the defaults a poor first screen.

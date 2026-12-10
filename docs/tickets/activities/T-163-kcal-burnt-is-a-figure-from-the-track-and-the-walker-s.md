@@ -15,6 +15,8 @@ Piece 8 of 10 of the features work, cut from T-132 at its grilling (owner, 2026-
 Terms are the glossary's: **Feature**, **Field**, **Section**, **Head**, **Figure**, **Companion**,
 **Card** (detail card), **Pill**, **Sport**. ADR 0005 holds: a sport is settings, never a branch.
 
+**Triage, 2026-12-10.** T-173: altitude outliers in recorded tracks inflate slopes, so a slope-based kcal reads them too.
+
 ## Brief
 
 **Summary:** kcal burnt is a figure, computed from the track and the walker's weight, with its own page for weight, sex and age.

@@ -20,6 +20,8 @@ spec set this aside as a follow-up. Recording the tags `native-errors` reads (`M
 `ReactNativeJS` errors, `AndroidRuntime`) beside the mirror would make both commands views of one
 capture; `-s` takes no wildcard, so `RNMBX*` needs another filter (the app's uid, or a tag list).
 
+**Triage, 2026-12-10.** T-170 (native-errors loses the process start) reads the same logcat by `--pid`; reading from the capture may make it moot.
+
 ## Brief
 
 **Summary:** The recorder keeps the native error lines beside the debug-log mirror, so `native-errors` reads a whole check, not logcat's last 45 s.

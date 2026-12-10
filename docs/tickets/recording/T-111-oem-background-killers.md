@@ -40,6 +40,8 @@ off, for an hour or more.
 
 Feature-sized: it goes brainstorm → spec → plan, now that T-95 has landed (2026-11-15).
 
+**Triage, 2026-12-10.** The record-activity spec is now in `docs/specs-archives/`. T-138 (first launch) names this Ticket for where the battery ask is shown; T-139 shares the device-info header, which still has no manufacturer.
+
 ## Open decisions
 
 - Settled: the app is meant to record on any Android phone; T-95 (a killed process keeps its track) has landed on the owner's OnePlus.

@@ -50,6 +50,8 @@ the bulk).
 About 650 MB of ambient tiles are on the owner's phone now: T-120's 380 MB and about 266 MB from
 this investigation's downloads.
 
+**Triage, 2026-12-10.** T-141 (MapLibre) changes the offline store: this is Mapbox-only until the swap.
+
 ## Open decisions
 
 - Whether removed tiles are cleared at once (a re-download then fetches again) or kept up to a cap as a re-download cache (a disk quota, and what it does to installed packs): *worth more brainstorming*

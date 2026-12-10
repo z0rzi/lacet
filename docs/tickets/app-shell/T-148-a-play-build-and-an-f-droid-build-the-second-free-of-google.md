@@ -31,6 +31,8 @@ Found the same day:
 - Plan B, said not decided: IzzyOnDroid, an F-Droid-compatible repository that takes prebuilt APKs
   and flags anti-features instead of refusing.
 
+**Triage, 2026-12-10.** `expo-location` carries a local patch (`patches/expo-location+57.0.11.patch`): an F-Droid location provider keeps its fix or shows it is not needed.
+
 ## Open decisions
 
 Settled, 2026-12-07 (owner): two builds, Play and F-Droid; the F-Droid one carries no Google library.

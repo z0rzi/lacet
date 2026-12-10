@@ -59,6 +59,8 @@ open source, with no server beyond tile hosting. Two facts bear on this Ticket:
   The feature works for the owner from day one, and for other walkers only once Strava approves.
   The owner's ruling: it ships behind a feature flag until then, and is no launch promise.
 
+**Triage, 2026-12-10.** Companions exist (T-158): a post could name who was there. T-11 is still open.
+
 ## Open decisions
 
 - Settled (owner, 2026-11-24): T-11's GPX writer comes first, and the upload is GPX.

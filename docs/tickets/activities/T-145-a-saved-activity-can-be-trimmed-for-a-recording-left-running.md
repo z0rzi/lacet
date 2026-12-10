@@ -37,6 +37,8 @@ Found in the code (2026-12-02):
 Separate from T-15 (rename and effort, which waits on T-132's field list): trim works on the track,
 not on a field (owner's ruling, 2026-12-02).
 
+**Triage, 2026-12-10.** T-144 learns from the faster half of recent outings: an untrimmed car leg makes an outing look fast, so it is always kept. Trimming now protects the moving time too. T-15 no longer waits on T-132, which landed.
+
 ## Open decisions
 
 - Whether the start can be cut too, or only the end: *fine for grilling*

@@ -57,6 +57,8 @@ the images in `assets/images/` are the template's (unchanged since the scaffold 
 Ticket asks for the identity. A new package id and T-136's new signing key each force a fresh
 install of the owner's app; both are best done at the same moment.
 
+**Triage, 2026-12-10.** T-154 found `lacet.app` taken and chose `lacetapp.com`, which weakens the `app.lacet` package id; `com.lacetapp` is an option too.
+
 ## Open decisions
 
 Settled, 2026-12-07 (owner):

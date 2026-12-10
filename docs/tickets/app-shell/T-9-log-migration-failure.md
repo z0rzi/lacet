@@ -22,6 +22,8 @@ successful launch has no record of it.
 
 Owner ruling 26/10 → `ready-for-agent`. Kept. The mechanism (where to write before the database exists, how to bring it back into the log) goes through brainstorm → spec → plan before any code.
 
+**Triage, 2026-12-10.** T-139 (a crash reporter) would tell the developer of the failure; the debug-log half stays here.
+
 ## Brief
 
 **Category:** enhancement

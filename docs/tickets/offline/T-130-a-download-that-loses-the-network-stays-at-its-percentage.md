@@ -41,10 +41,11 @@ folds in, with the same store path (`track`, `setProgress`, `offlineStatusForTra
 second checks the drop again), T-124 (it would reuse a net-port `subscribe`), and T-122's
 criterion that an open card changes its content correctly.
 
+**Triage, 2026-12-10.** T-66 landed on its own (9cb5d96), so its decision is gone. T-141 (MapLibre) changes what an offline pack and its events are; this work is Mapbox-specific until it lands.
+
 ## Open decisions
 
 - Settled (owner, 2026-11-26): it is wanted, as one M piece, to grilling.
 - What the card says while the network is gone: `⚠ Failed` with Retry, as §6 ruled, or a waiting state ("waiting for network") that clears itself when Mapbox resumes: *worth more brainstorming*
 - How the stall is detected: a live `subscribe` on the net port, progress that stops moving for a time, or both; and what a new offline port member means for every provider (ADR 0002): *fine for grilling*
 - What happens when Mapbox completes a pack the store already marked failed and stopped tracking: *fine for grilling*
-- Whether T-66 (the percentage going backwards, same `track` path) is built in the same work: *fine for grilling*

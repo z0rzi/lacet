@@ -23,6 +23,8 @@ could be filtered on today. The map's overview toggles (D104) already hide trail
 from the map; T-127 (rejected, "the Trails layer was off") is the precedent of an item hidden by a
 toggle and read as lost.
 
+**Triage, 2026-12-10.** T-132's condition is met. Of the fields, effort (optional, switchable) and companions exist; rating, weather and tags are T-157 and T-159.
+
 ## Open decisions
 
 - Settled (owner, 2026-11-28): its own Ticket, after T-132; a field is offered when some activity has a value for it.
@@ -31,3 +33,4 @@ toggle and read as lost.
 - Which fields filter trails (difficulty, the average rating, distance, gain) and which activities: *fine for grilling*
 - How several filters combine, and whether sorting comes with it: *fine for grilling*
 - Whether a filter survives a restart: *fine for grilling*
+- What a filter on a field does when that field's feature is switched off: *fine for grilling*

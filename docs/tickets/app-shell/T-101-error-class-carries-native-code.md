@@ -43,6 +43,8 @@ inferred codes. Non-Expo modules (React Native core, Mapbox) are outside this pr
 `errorClass` has no test of its own; 14 test files assert its values, and the `logErrorDetail`
 gate enforces logging through it (39 call sites). T-116 needs the code to name its cause.
 
+**Triage, 2026-12-10.** T-136 may turn R8 minify on for the release; this Brief assumes it stays off.
+
 ## Brief
 
 **Summary:** A failure logged with its error class also carries the error's code when it has one, so native rejections can be told apart in the debug log.

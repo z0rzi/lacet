@@ -119,6 +119,8 @@ not kept in the repo. The estimates match `estimatePackSize` exactly.
 - **The terrain DEM stays out of packs** (T-25), though Standard and Standard Satellite declare a
   `mapbox-dem` source in their style JSON. T-86 relies on the same estimate.
 
+**Triage, 2026-12-10.** T-141 (MapLibre, self-hosted tiles ruled 2026-12-07) makes this estimate Mapbox-only until the swap.
+
 ## Open decisions
 
 - Settled (owner, 2026-11-24): measure before choosing; done 2026-11-25.

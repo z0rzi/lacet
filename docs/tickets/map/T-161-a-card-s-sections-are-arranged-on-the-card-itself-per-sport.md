@@ -15,6 +15,8 @@ Piece 6 of 10 of the features work, cut from T-132 at its grilling (owner, 2026-
 Terms are the glossary's: **Feature**, **Field**, **Section**, **Head**, **Figure**, **Companion**,
 **Card** (detail card), **Pill**, **Sport**. ADR 0005 holds: a sport is settings, never a branch.
 
+**Triage, 2026-12-10.** No drag or reorder library is installed: the work picks one, checked against reanimated 4.5, beside the edit mode, the per-sport storage and the long-press.
+
 ## Brief
 
 **Summary:** the walker arranges a card's sections on the card itself: order, hidden, head, reset, and a long-press to a feature's settings.

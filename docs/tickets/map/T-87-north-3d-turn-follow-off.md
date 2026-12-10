@@ -41,6 +41,8 @@ No design ruling is contradicted: `northPressed` dropping follow was ruled for t
 above (recenter-trail spec), and the north-button spec already calls position follow north-up.
 The same 10.3.5 branch disables the puck's bearing on every position-follow apply: a lead for T-89.
 
+**Triage, 2026-12-10.** T-141 (MapLibre) loses the rnmapbox upgrade in the swap; only the port change would survive it.
+
 ## Brief
 
 **Summary:** North, the 3D toggle and the tilt drag keep the camera following; position follow is north-up.

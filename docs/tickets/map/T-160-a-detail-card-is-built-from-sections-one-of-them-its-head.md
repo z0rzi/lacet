@@ -15,6 +15,8 @@ Piece 5 of 10 of the features work, cut from T-132 at its grilling (owner, 2026-
 Terms are the glossary's: **Feature**, **Field**, **Section**, **Head**, **Figure**, **Companion**,
 **Card** (detail card), **Pill**, **Sport**. ADR 0005 holds: a sport is settings, never a branch.
 
+**Triage, 2026-12-10.** What feature-list (975aa69) built shapes this: `FeatureOutput` has only `kind: 'field'`, and Elevation, Ahead and Pace have no outputs, so their switches are hidden; turning Elevation off needs a section output kind first. The activity card's description and who-was-there already render through the field registry's display part (`activityShows`): sections take that part over, never run beside it. T-158 has landed, so who-was-there is a section now.
+
 ## Brief
 
 **Summary:** the trail, recording and activity cards render their content from a list of sections, one of them the head, laid out as today by default.

@@ -37,6 +37,8 @@ what the same ahead lines count toward on a loop; a design here should leave it 
 
 **Note, 2026-11-28** (scan for T-132). T-132 (features) would later move the ahead lines (trail end, next climb) into its list as features; what they read on a reversed trail is decided here and is kept.
 
+**Triage, 2026-12-10.** T-144 also rewrites `trailAhead` (Personal curve and Form in place of one factor).
+
 ## Open decisions
 
 - Settled (owner, 2026-12-02): no detection; the walker reverses the trail from its action menu; the reversal belongs to this activity and never touches the stored trail.

@@ -93,6 +93,8 @@ no server beyond tile hosting (T-150). Prices looked up that day:
   owner onto R2, out of reach of any API rule. Switzerland (swisstopo) and Spain (PNOA) have the like.
 - MapLibre's Android SDK once pulled in Google services, which T-148's F-Droid build cannot carry.
 
+**Triage, 2026-12-10.** The overlaps at `now` named above are stale: T-120, T-126 and T-130 are `later`, T-87 is `next`. T-87, T-106, T-118, T-120, T-126, T-130 and T-100 each name or wait on this swap.
+
 ## Open decisions
 
 Settled, 2026-12-07 (owner): the swap is wanted, at `now`; it is grilled before it is cut.

@@ -15,6 +15,8 @@ Piece 2 of 10 of the features work, cut from T-132 at its grilling (owner, 2026-
 Terms are the glossary's: **Feature**, **Field**, **Section**, **Head**, **Figure**, **Companion**,
 **Card** (detail card), **Pill**, **Sport**. ADR 0005 holds: a sport is settings, never a branch.
 
+**Triage, 2026-12-10.** Stale wording: the field registry already has a `text` input (description) and a `names` input (people), so a star input is not its first non-chip input; it holds effort, description and people. `ColumnTypes` holds only `text`, so an integer rating needs a new column type.
+
 ## Brief
 
 **Summary:** the save form asks a rating and the weather, two features of T-132's list, and a trail shows the average rating of its activities.

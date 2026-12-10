@@ -54,6 +54,8 @@ wrong native code, and how the report names a build made that way.
 
 Parked by the owner on 2026-11-24: the architecture narrowing (`dce597f`) took most of the gain.
 
+**Triage, 2026-12-10.** T-136's release key breaks the plan to re-sign with the debug keystore.
+
 ## Waiting on
 
 The owner's decision to do it: a parked idea. Worth reopening if device checks keep landing in fresh worktrees, where the prebuild and native build are the cost left.

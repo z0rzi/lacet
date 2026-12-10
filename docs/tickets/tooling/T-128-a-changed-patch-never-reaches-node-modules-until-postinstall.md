@@ -52,6 +52,8 @@ Claim confirmed against the code: `npm run verify` is `tsc --noEmit && jest && n
 the patches are applied. CI is not exposed: its `npm ci` runs `postinstall` on a fresh
 `node_modules`. Only a local checkout (and the worktrees that share its `node_modules`) goes stale.
 
+**Triage, 2026-12-10.** One more patch since filing: `react-native-screens` (975aa69).
+
 ## Brief
 
 **Summary:** a patch under `patches/` that `node_modules` does not hold stops `npm run verify` and

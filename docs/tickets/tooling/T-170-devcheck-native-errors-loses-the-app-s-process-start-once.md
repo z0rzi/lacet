@@ -22,3 +22,6 @@ Reproduce: start the app, run `native-errors`, drive a few screens (pushes, menu
 takes the start from `coldStartTime`: the first cold-start entry of the app's own debug-log mirror
 in that read. Why that entry goes missing while the buffer still reaches before it is not shown: the
 next dig compares the raw read of two runs, around the launch line, with and without `--pid`.
+
+**Triage, 2026-12-10.** T-115 moves native errors off logcat's buffer; its reading from the capture may change or remove this bug.
+

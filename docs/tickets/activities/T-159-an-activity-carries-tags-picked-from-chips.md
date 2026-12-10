@@ -17,6 +17,8 @@ Terms are the glossary's: **Feature**, **Field**, **Section**, **Head**, **Figur
 
 **Note, 2026-12-08** (scan for T-158, owner): the tags to tap are chips, like T-158's names. The glossary's **Pill** is the status strip at the top of the map, and these are not it.
 
+**Triage, 2026-12-10.** Much of the shape is built by T-158: `src/namedChoices/` (`NamesPage`, `NameChips`), `NAMED_LINKS_PAIRS`, `LINKS_FIELDS`. What is still companion-only (`companionsStore`, `companionChanges`, `companionsRepository`, the People page) is generalized for tags, not copied.
+
 ## Brief
 
 **Summary:** the save form asks tags as chips, on the components T-158 built for people.
