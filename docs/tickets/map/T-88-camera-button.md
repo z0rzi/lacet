@@ -6,7 +6,7 @@ priority: later
 origin: owner
 filed: 2026-11-09
 from: "field notes, hike of 2026-11-08"
-blocked_by: []
+blocked_by: [T-176]
 ---
 # T-88: floating button that opens the camera app
 
@@ -35,6 +35,8 @@ Neighbours (scan of 2026-11-28): T-27 (pictures on trails) needs the same photo 
 would be its first instance; photos were set out of scope twice in archived specs (trails-add-gpx,
 activities-list-and-view). T-87 edits `src/map/MapControls.tsx`, where the button would sit. In
 T-132, photos would be a section of the activity's details.
+
+**Note, 2026-12-10** (scan for T-176). T-176 takes the photo itself: storage, attaching it to the activity with its position, showing it, and gallery photos added later. This Ticket keeps the button and its QR scan, and waits on T-176 for the photo use.
 
 ## Waiting on
 
