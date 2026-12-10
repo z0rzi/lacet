@@ -177,11 +177,28 @@ _Avoid_: ascent, uphill (a slope band), hill
 The estimated time in motion over a stretch of trail, breaks excluded.
 _Avoid_: walking time, ETA, duration, time left
 
-**Personal factor**:
-How much slower or faster than the standard hiking formula someone goes in one sport: from their
-recent saved activities of that sport at the start of a recording, then from the recording in
-progress.
-_Avoid_: pace (minutes per km), speed, fitness
+**Slope band**:
+One of five ranges of grade a stretch of about 150 m falls in: steep down, gentle down, flat, gentle
+up, steep up.
+_Avoid_: grade class, slope category
+
+**Personal curve**:
+How much slower or faster than the standard hiking formula the walker goes in each slope band, in
+one sport, from their better recent outings of that sport.
+_Avoid_: personal factor, pace (minutes per km), speed profile, fitness
+
+**Form**:
+How the outing in progress compares with the walker's personal curve so far.
+_Avoid_: shape, condition, today's pace
+
+**Companion factor**:
+How much slower or faster than the standard hiking formula a companion goes. Until the companion has
+set the pace of an outing, it is only a floor: they were at least that fast.
+_Avoid_: companion pace, companion speed
+
+**Rough time**:
+A moving time shown as a guess, with a `~`, because what it rests on is not yet learned.
+_Avoid_: approximate time, estimate (every moving time is one)
 
 ### Work
 
