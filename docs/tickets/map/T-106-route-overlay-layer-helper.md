@@ -6,7 +6,7 @@ priority: later
 origin: agent
 filed: 2026-11-14
 from: "DUP-5 in [[2026-11-14-full-review]]"
-blocked_by: []
+blocked_by: [T-141]
 ---
 # T-106: `RouteOverlay` repeats its casing, line and arrows block for each source
 
@@ -16,6 +16,8 @@ blocked_by: []
 a casing `LineLayer`, a line `LineLayer` and the arrows layer. The blocks differ only in their ids
 (`${tier}-slope-casing` / `${tier}-line-casing`, …) and `lineColor`, and each is under the
 duplication gate's 8-line window.
+
+**Triage, 2026-12-10.** Waits on T-141 (owner): the swap rewrites the overlay's layer files, so the dedupe goes with it. The layer ids are not symmetric (casings `<tier>-slope-casing` / `<tier>-line-casing`, lines `<tier>-slope-line` / `<tier>-line`): a plain id-prefix helper cannot keep both line ids unchanged.
 
 ## Brief
 
