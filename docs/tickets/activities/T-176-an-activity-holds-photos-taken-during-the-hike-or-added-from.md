@@ -2,7 +2,7 @@
 category: idea
 size:
 triage: needs-triage
-priority: later
+priority: next
 origin: owner
 filed: 2026-12-10
 blocked_by: []
