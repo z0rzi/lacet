@@ -2,17 +2,18 @@
 status: open
 blocked_by: [01]
 ---
-# 02: every feature's declaration, storage and labels live in its own folder
+# 02: every feature is a declaration in its own folder, the registry generic
 
-**What to build:** one folder per feature, named by its code, for the eight features. Each holds the feature's declaration (name, icon, description, switch, starts on, its fields with how each is asked and shown, its labels and colours) and, when it stores something, its storage in a file of its own with no UI. Effort's codes, labels and colours move into effort's folder. Two lists assemble the folders: the storage list, which the registry's storage functions read and the data layer reaches, and the feature list, for the screens. The registry's functions keep their names and behaviour and hold no per-feature entry; the separate presentation list and the features' field outputs go, a feature's fields being declared in it. The types derived today stay as precise. Nothing the walker sees changes.
+**What to build:** one folder per feature, named by its code, for the eight features, each holding its declaration: identity, switch, starts on, its fields built from their storage and presentation together, its labels and colours. Effort's codes, labels and colours move into effort's folder. The shared types (the declaration shape, the feature icon, the switches) move to a leaf module that imports no list, and the shared names page and "who was there" display import the icon type from it. The feature list assembles the declarations; the field registry's functions keep their names and behaviour and read the fields as the feature list's fields, flattened in its order. The hand-written storage list, the presentation list and the field-outputs list go. Each declaration is typed with `satisfies`. Nothing the walker sees changes; the People page and its route are untouched here.
 
-- [ ] Each of the eight features has a folder named by its code, and no codes, labels, colours, storage, input or display of one feature are declared outside it
-- [ ] The feature list and the storage list are the only places that list the features
-- [ ] No file of a feature folder imports the feature list (the cycle gate is green)
-- [ ] The data layer reaches the features only through the storage list, and Task 01's gate is green
-- [ ] The registry tests pass, moved, with every assertion kept but the one tying a feature's outputs to the registry
-- [ ] The registry-to-schema test, the migration replay test, the repository, mapping and check-hook tests pass unchanged
-- [ ] The import rule on the data layer and the unused-exports entries follow the moved files
-- [ ] A column field paired with a links input, or the reverse, is refused by tsc, as today
+- [ ] Each of the eight features has a folder named by its code holding its declaration
+- [ ] No hand-written storage list, presentation list or field-outputs list remains; effort's codes and field definition exist only in effort's folder
+- [ ] A field declared without its storage, or a column field given a links input, is refused by tsc
+- [ ] The derived types (field values by column and links code, enum codes, switchable codes) are as precise as before: a misspelt column or code in a consumer is a tsc error
+- [ ] The save form asks effort, the description, then people, as before
+- [ ] The registry tests pass, moved; only the assertions that read the field outputs, the field's feature back-reference and the outputs tie are rewritten, to the same behaviour
+- [ ] The tests of the feature list, the fields and the preferences store load without mocking a component, a store or the database
+- [ ] The repository, mapping, migration replay, registry-to-schema, check-hook and device-check tool tests pass with only import and `jest.mock` paths updated
+- [ ] Task 01's gate and the cycle gate are green; the unused-exports entries follow the moved files
 - [ ] No `any`, `as any` or `@ts-ignore` added; the existing casts keep their one-line reason
 - [ ] `npm run verify` is green
