@@ -1,7 +1,8 @@
 import { ReactElement, ReactNode } from 'react'
-import { FlatList, StyleSheet, Text, View } from 'react-native'
+import { FlatList, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTheme } from '../theme/useTheme'
+import { MessageScreen } from './MessageScreen'
 
 export function ListScreen<T>({
   items,
@@ -22,9 +23,7 @@ export function ListScreen<T>({
   return (
     <View style={[styles.screen, { backgroundColor: c.background }]}>
       {items.length === 0 ? (
-        <View style={styles.empty}>
-          <Text style={{ color: c.onSurfaceVariant, fontSize: 16 }}>{emptyMessage}</Text>
-        </View>
+        <MessageScreen message={emptyMessage} />
       ) : (
         <FlatList
           data={items}
@@ -40,6 +39,5 @@ export function ListScreen<T>({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   list: { gap: 8, paddingVertical: 8 },
 })

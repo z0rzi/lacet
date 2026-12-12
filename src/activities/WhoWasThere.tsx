@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import type { FeatureIcon } from '../features/features'
+import type { FeatureIcon } from '../features/feature'
 import { useTheme } from '../theme/useTheme'
 
 // Who was there on an activity, as its card shows it: the names under their own label, so they are

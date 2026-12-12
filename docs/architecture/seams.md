@@ -50,6 +50,16 @@ and the task's runtime import graph (whole-declaration `import type` left out) r
 under `src/map/` or `src/components/`, no `.tsx` file, and no file that calls `setTimeout` or
 `setInterval`, since a headless host's JS timers stay paused. It has no exemption mechanism.
 
+`dataLayerReach.ts` walks the same runtime import graph, with the same definition of a UI module
+(`runtimeReach.ts` holds both): from every file under `src/data/`, each module reached is in the data
+layer or under a directory of its allow-list, each entry with its reason (the features' folders for
+their declarations, the field registry, the sport module), and none is a UI module, a store, a feature's components
+file or the components list. Its report names the data-layer file, the chain of imports and the
+module that broke it; the walk stops there. A new directory reached is a deliberate allow-list entry;
+a UI module, a store or a components file has no escape. [`features.md`](features.md) says how a
+feature's folder, its declaration and its components are laid out around this gate, and what adding
+a feature touches.
+
 Three more gates in `src/architecture/` read the repo's docs and config rather than its imports:
 `lintDebt.ts` (every source file under `src`, `app`, `modules` or `tools` holding an
 `eslint-disable` is named in `lint-debt.md`'s standing exceptions), `gateScopes.ts` (jest, `tsc`

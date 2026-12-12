@@ -1,5 +1,5 @@
 import { deleteActivity } from '../activities/deleteActivity'
-import { deleteCompanion } from '../companions/companionChanges'
+import { deleteCompanion } from '../features/people/companionChanges'
 import { showActivity } from '../activities/showActivity'
 import { installedBuild } from '../log'
 import { useOfflineStore } from '../map/offline/offlineStore'

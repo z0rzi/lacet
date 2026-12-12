@@ -1,17 +1,22 @@
 import { ScrollView, StyleSheet, Text } from 'react-native'
 import { SettingsRow, type SettingsRowTrailing } from '../components/SettingsRow'
-import { FEATURES, featureIsOn, hasPage, showsSwitch, type Feature, type PagedFeatureCode } from '../features/features'
+import { FEATURES, featureIsOn, showsSwitch, type Feature, type FeatureCode } from '../features'
+import type { FeaturePageCode } from '../features/components'
 import { useTheme } from '../theme/useTheme'
 import { usePreferencesStore } from './preferencesStore'
 
 // The app's features in the list's order, each with its switch when it has one that changes
 // something, and opening its page when it has one, whether it is on or off.
-export function FeatureList({ onOpenPage }: { onOpenPage: (code: PagedFeatureCode) => void }) {
+export function FeatureList({ hasFeaturePage, openPage }: {
+  hasFeaturePage: (code: FeatureCode) => code is FeaturePageCode
+  openPage: (code: FeaturePageCode) => void
+}) {
   const c = useTheme()
   const switches = usePreferencesStore((s) => s.featureSwitches)
   const setFeatureOn = usePreferencesStore((s) => s.setFeatureOn)
   const trailing = (feature: Feature): SettingsRowTrailing | undefined => {
-    const onOpen = hasPage(feature) ? () => onOpenPage(feature.code) : undefined
+    const { code } = feature
+    const onOpen = hasFeaturePage(code) ? () => openPage(code) : undefined
     if (!showsSwitch(feature)) return onOpen && { kind: 'chevron', onPress: onOpen }
     const toggle = { on: featureIsOn(feature.code, switches), onChange: (on: boolean) => setFeatureOn(feature.code, on) }
     return onOpen ? { kind: 'switch-and-page', ...toggle, onOpen } : { kind: 'switch', ...toggle }

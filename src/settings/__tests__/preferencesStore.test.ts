@@ -2,7 +2,7 @@ jest.mock('../../log', () => ({ ...jest.requireActual('../../log/errorClass'), l
 
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { logEvent } from '../../log'
-import { featureIsOn } from '../../features/features'
+import { featureIsOn } from '../../features'
 import { SPORT_CODES, type Sport } from '../../sport/sport'
 import { paceSpeedModeOf, usePreferencesStore, ELEVATION_SMOOTHING_PRESETS } from '../preferencesStore'
 

@@ -1,4 +1,4 @@
-import type { FeatureIcon } from '../features/features'
+import type { FeatureIcon } from '../features/feature'
 import { EntityListItem } from '../components/EntityListItem'
 import { EntitySummary } from '../components/EntitySummary'
 import { ListScreen } from '../components/ListScreen'

@@ -26,8 +26,6 @@ export const UNUSED_EXPORT_EXEMPT: UnusedExportExemption[] = [
     rationale: 'The architecture gates: their only consumers are the architecture tests in __tests__/, by design.',
   },
   { path: 'src/activities/activityActions.ts', name: 'ActivityActionHandlers', rationale: PRE_EXISTING },
-  { path: 'src/activities/effort.ts', name: 'effortColor', rationale: PRE_EXISTING },
-  { path: 'src/activities/effort.ts', name: 'effortLabel', rationale: PRE_EXISTING },
   { path: 'src/components/loadedEntity.ts', name: 'LoadResult', rationale: PRE_EXISTING },
   { path: 'src/components/menuPlacement.ts', name: 'MenuPlacement', rationale: PRE_EXISTING },
   { path: 'src/components/menuPlacement.ts', name: 'MenuPlacementInput', rationale: PRE_EXISTING },
@@ -72,10 +70,12 @@ export const UNUSED_EXPORT_EXEMPT: UnusedExportExemption[] = [
   { path: 'src/elevation/trailProgress.ts', name: 'stepAlongTrail', rationale: PRE_EXISTING },
   { path: 'src/elevation/trailProgress.ts', name: 'TrailProgress', rationale: PRE_EXISTING },
   { path: 'src/external/index.ts', name: 'Destination', rationale: PRE_EXISTING },
+  { path: 'src/features/effort/effort.ts', name: 'effortColor', rationale: PRE_EXISTING },
+  { path: 'src/features/effort/effort.ts', name: 'effortLabel', rationale: PRE_EXISTING },
   {
-    path: 'src/fields/fields.ts',
+    path: 'src/fields/storedFields.ts',
     name: 'FIELDS',
-    rationale: 'the whole registry, whatever the switches, which the feature list test reads; the app reads it through fieldsOn',
+    rationale: 'every field, whatever the switches, which the registry tests read; the app reads the fields through fieldsOn and the column and links helpers',
   },
   {
     path: 'src/fields/storedFields.ts',

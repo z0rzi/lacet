@@ -60,7 +60,7 @@ entry with a rationale. Lint rules are heuristics and may instead be answered by
 | `src/location/`, `src/net/` | Ports wrapping the location and connectivity SDKs |
 | `src/log/` | The in-app debug log — the first place to look for a bug reported from the field |
 | `src/architecture/` | The gates above, and `seams.ts`, which declares the boundaries |
-| `docs/architecture/` | Why the seams, the lint policy, and the debug log are the way they are |
+| `docs/architecture/` | Why the seams, the lint policy, and the debug log are the way they are; how a feature is built and added |
 | `docs/work/` | Unfinished work, one Work folder each: its spec, plan and Tasks; features go brainstorm → spec → plan, not straight to code |
 | `docs/specs-archives/` | The specs of finished work |
 | `docs/reviews/` | Whole-codebase reviews, dated snapshots; the 2026-09-10 one stays authoritative for its findings |

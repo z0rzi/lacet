@@ -1,6 +1,6 @@
-import type { RenameOutcome } from '../data/namedLinks/types'
-import { errorClass, logEvent } from '../log'
-import { useCompanionsStore } from '../store/companionsStore'
+import type { RenameOutcome } from '../../data/namedLinks/types'
+import { errorClass, logEvent } from '../../log'
+import { useCompanionsStore } from '../../store/companionsStore'
 
 // The People page's changes to a companion, as the store makes them. A failed one is logged, by its
 // companions' ids and never a name, and reaches its caller, which tells the walker.

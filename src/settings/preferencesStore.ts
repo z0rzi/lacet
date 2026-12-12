@@ -5,7 +5,7 @@ import { errorClass, logEvent } from '../log'
 import { writesAfterHydration } from '../store/writesAfterHydration'
 import { isPaceSpeedMode, nextPaceSpeedMode, type PaceSpeedMode } from './paceSpeedMode'
 import { DEFAULT_SPORT, readSport, SPORT_CODES, sportInfo, type Sport } from '../sport/sport'
-import { featureInfo, featureIsOn, SWITCHABLE_FEATURE_CODES, type FeatureSwitches, type SwitchableFeatureCode } from '../features/features'
+import { featureInfo, featureIsOn, SWITCHABLE_FEATURE_CODES, type FeatureSwitches, type SwitchableFeatureCode } from '../features'
 
 // Display only: widens the slope-colour bands on the elevation graph and the map route. It never
 // reaches stored metrics (see elevation/slope.ts displaySlopeBands, architecture/importRules).

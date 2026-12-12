@@ -1,4 +1,5 @@
-import { byColumn, byLinks, COLUMN_FIELDS, EFFORTS, LINKS_FIELDS, readFieldValues, writeFieldValues } from '../storedFields'
+import { EFFORTS } from '../../features/effort/effort'
+import { byColumn, byLinks, COLUMN_FIELDS, LINKS_FIELDS, readFieldValues, writeFieldValues } from '../storedFields'
 
 const NO_NAMES = { people: [] }
 

@@ -1,74 +1,19 @@
-import { effortField } from '../activities/effort'
-import { featureInfo, featureIsOn, type FeatureCode, type FeatureIcon, type FeatureSwitches } from '../features/features'
-import { readSomeEnumValue, someEnumField, type EnumValue, type SomeEnumField } from './enumValue'
+import { FEATURES, featureIsOn, type FeatureSwitches } from '../features'
+import type { FeatureIcon } from '../features/feature'
+import { readSomeEnumValue, type EnumValue } from './enumValue'
+import type { ColumnInput } from './field'
 import { distinctNames } from '../data/namedLinks/nameKey'
 import {
-  byLinks, readFieldValues, STORED_FIELDS, type FieldColumns, type FieldValues, type LinksValues, type StoredField,
-  type StoredFields,
+  byLinks, fieldsOf, readFieldValues, type Field, type FieldColumns, type FieldValues, type LinksValues, type StoredFields,
 } from './storedFields'
 
-// How each field of the registry (./storedFields.ts) is asked and shown, each while its feature is
-// on. Input and display are each one kind among those its storage can hold: a column holds one
-// value, a links field a list of names. A new kind of field is one more member.
-export type ColumnInput = { kind: 'enum'; field: SomeEnumField } | { kind: 'text'; multiline: boolean }
+// How the fields are asked and shown, each while its feature is on, as each declares it (./field.ts).
 
-type ColumnDisplay = { kind: 'badge'; field: SomeEnumField } | { kind: 'description' }
+const featuresOn = (switches: FeatureSwitches) => FEATURES.filter((feature) => featureIsOn(feature.code, switches))
 
-export type LinksInput = { kind: 'names' }
-
-type LinksDisplay = { kind: 'names' }
-
-interface Presentation<Input, Display> {
-  feature: FeatureCode
-  label: string
-  input: Input
-  display: Display
-}
-
-type ColumnPresentation = Presentation<ColumnInput, ColumnDisplay>
-
-type LinksPresentation = Presentation<LinksInput, LinksDisplay>
-
-type PresentationOf<F extends StoredField> = F extends { storage: 'column' } ? ColumnPresentation : LinksPresentation
-
-const effort = someEnumField(effortField)
-
-const PRESENTATION = {
-  effort: {
-    feature: 'effort',
-    label: 'Effort',
-    input: { kind: 'enum', field: effort },
-    display: { kind: 'badge', field: effort },
-  },
-  description: {
-    feature: 'description',
-    label: 'Description',
-    input: { kind: 'text', multiline: true },
-    display: { kind: 'description' },
-  },
-  people: {
-    feature: 'people',
-    label: 'Who was there',
-    input: { kind: 'names' },
-    display: { kind: 'names' },
-  },
-} as const satisfies { [F in StoredField as F['code']]: PresentationOf<F> }
-
-type Presented<F extends StoredField> = F extends StoredField ? F & PresentationOf<F> : never
-
-type Field = Presented<StoredField>
-
-// The two branches are one spread: each narrows the code to its storage's, so tsc pairs the field
-// with a presentation its storage holds.
-const presented = (stored: StoredField): Field =>
-  stored.storage === 'column' ? { ...stored, ...PRESENTATION[stored.code] } : { ...stored, ...PRESENTATION[stored.code] }
-
-// The values an activity keeps beside its name and sport, in the order the save form asks them.
-export const FIELDS: readonly Field[] = STORED_FIELDS.map(presented)
-
-// The fields whose feature is on, in the registry's order: what a save form asks and an activity shows.
+// The fields whose feature is on, in the feature list's order: what a save form asks and an activity shows.
 export function fieldsOn(switches: FeatureSwitches): Field[] {
-  return FIELDS.filter((field) => featureIsOn(field.feature, switches))
+  return featuresOn(switches).flatMap(fieldsOf)
 }
 
 // A links field's names, under the field's label and its feature's icon.
@@ -97,29 +42,31 @@ function withLine(names: readonly string[]): string {
 // whose stored code its field does not know, gives nothing.
 export function activityShows(values: StoredFields & LinksValues, switches: FeatureSwitches): ActivityShows {
   const shows: ActivityShows = { badges: [], description: null, names: null, withLine: null }
-  for (const field of fieldsOn(switches)) {
-    if (field.storage === 'links') {
-      const names = values[field.code]
-      if (names.length === 0) continue
+  for (const feature of featuresOn(switches)) {
+    for (const field of feature.fields) {
+      if (field.storage === 'links') {
+        const names = values[field.code]
+        if (names.length === 0) continue
+        switch (field.display.kind) {
+          case 'names':
+            shows.names = { label: field.label, icon: feature.icon, names }
+            shows.withLine = withLine(names)
+            break
+        }
+        continue
+      }
+      const value = values[field.column] ?? null
+      if (value === null) continue
       switch (field.display.kind) {
-        case 'names':
-          shows.names = { label: field.label, icon: featureInfo(field.feature).icon, names }
-          shows.withLine = withLine(names)
+        case 'badge': {
+          const badge = readSomeEnumValue(field.display.field, value)
+          if (badge) shows.badges.push(badge)
+          break
+        }
+        case 'description':
+          shows.description = value
           break
       }
-      continue
-    }
-    const value = values[field.column] ?? null
-    if (value === null) continue
-    switch (field.display.kind) {
-      case 'badge': {
-        const badge = readSomeEnumValue(field.display.field, value)
-        if (badge) shows.badges.push(badge)
-        break
-      }
-      case 'description':
-        shows.description = value
-        break
     }
   }
   return shows

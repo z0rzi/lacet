@@ -1,4 +1,4 @@
-import { resolvedImportGraph, runtimeImportSpecifiers } from './importResolution'
+import { isUiModule, reachFrom, runtimeImportGraph } from './runtimeReach'
 import { SourceFile } from './sourceScan'
 
 const ENTRY = 'index.ts'
@@ -12,10 +12,7 @@ const TIMER_CALL = /\b(?:setTimeout|setInterval)\s*\(/
 // and no timer, which would hang the delivery.
 const NOT_HEADLESS = [
   { matches: ({ path }: SourceFile) => path.startsWith('src/map/'), label: 'a map module' },
-  {
-    matches: ({ path }: SourceFile) => path.startsWith('src/components/') || path.endsWith('.tsx'),
-    label: 'a UI module',
-  },
+  { matches: ({ path }: SourceFile) => isUiModule(path), label: 'a UI module' },
   { matches: ({ content }: SourceFile) => TIMER_CALL.test(content), label: 'a module that sets a timer' },
 ]
 
@@ -28,7 +25,7 @@ export interface HeadlessEntry {
 const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i])
 
 export function findHeadlessEntryViolations({ main, entry, files }: HeadlessEntry): string[] {
-  const graph = resolvedImportGraph([{ path: ENTRY, content: entry }, ...files], runtimeImportSpecifiers)
+  const graph = runtimeImportGraph([{ path: ENTRY, content: entry }, ...files])
   const importsOf = (from: string) => (graph.get(from) ?? []).map(({ spec, target }) => target ?? spec)
   const violations: string[] = []
   if (main !== ENTRY) violations.push(`package.json main is ${main ?? 'unset'} -> make it ${ENTRY}`)
@@ -51,13 +48,7 @@ export function findHeadlessEntryViolations({ main, entry, files }: HeadlessEntr
     }
   }
 
-  const reached = new Set<string>()
-  const walk = (path: string) => {
-    if (!graph.has(path) || reached.has(path)) return
-    reached.add(path)
-    for (const target of importsOf(path)) walk(target)
-  }
-  walk(TASK)
+  const reached = reachFrom(graph, [TASK])
   for (const file of files.filter((f) => reached.has(f.path))) {
     for (const rule of NOT_HEADLESS.filter((r) => r.matches(file))) {
       violations.push(`${TASK} reaches ${file.path}, ${rule.label} -> keep the task's graph headless`)

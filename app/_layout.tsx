@@ -11,6 +11,7 @@ import { MapLaunchGate } from '../src/map/MapLaunchGate'
 import { launchDecided, useMapStore } from '../src/store/mapStore'
 import { mapboxProvider } from '../src/map/providers/mapbox'
 import { ErrorBoundary } from '../src/components/ErrorBoundary'
+import { featurePage } from '../src/features/components'
 import { AppHeader } from '../src/components/AppHeader'
 import { useOfflineStore } from '../src/map/offline/offlineStore'
 import { useDownloadSettledToast } from '../src/map/offline/useDownloadSettledToast'
@@ -34,6 +35,10 @@ const CheckHookDispatcher =
 // Held until the map can mount on its launch camera, so a restored camera never shows the globe first.
 // Not awaited: if holding fails, the splash hides on its own and the cost is that globe frame.
 void SplashScreen.preventAutoHideAsync()
+
+// The code a feature page's route is addressed by.
+const featureCodeOf = (params: object | undefined): string =>
+  params && 'feature' in params && typeof params.feature === 'string' ? params.feature : ''
 
 function ShareIntentHandler() {
   useIncomingShare()
@@ -117,7 +122,10 @@ export default function RootLayout() {
                       <Stack.Screen name="activities" options={{ title: 'Activities' }} />
                       <Stack.Screen name="settings/index" options={{ title: 'Settings' }} />
                       <Stack.Screen name="settings/features" options={{ title: 'Features' }} />
-                      <Stack.Screen name="settings/people" options={{ title: 'People' }} />
+                      <Stack.Screen
+                        name="settings/[feature]"
+                        options={({ route }) => ({ title: featurePage(featureCodeOf(route.params))?.title ?? '' })}
+                      />
                       <Stack.Screen name="settings/offline" options={{ title: 'Offline maps' }} />
                       <Stack.Screen name="settings/log" options={{ title: 'Debug log' }} />
                       <Stack.Screen name="trail/new" options={{ title: 'New trail' }} />

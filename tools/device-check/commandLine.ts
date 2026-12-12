@@ -113,7 +113,7 @@ const noArguments = (name: string) => (args: string[]) => {
   return {}
 }
 
-// The app's efforts (src/activities/effort.ts) as the command line spells them; held as the
+// The app's efforts (src/features/effort/effort.ts) as the command line spells them; held as the
 // difficulties are.
 export const EFFORTS = ['Easy', 'Moderate', 'Hard', 'Max']
 

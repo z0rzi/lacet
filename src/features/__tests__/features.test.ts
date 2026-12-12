@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons'
-import { FEATURES, featureIsOn, showsSwitch } from '../features'
+import { FEATURES, featureIsOn, showsSwitch } from '..'
 
 const feature = (code: string) => FEATURES.find((f) => f.code === code)!
 
@@ -33,9 +33,8 @@ test('time and distance have no switch, every feature starts on', () => {
   expect(FEATURES.every((f) => f.startsOn)).toBe(true)
 })
 
-test('people records the people field and is the one feature with a page', () => {
-  expect(feature('people').outputs).toEqual([{ kind: 'field', field: 'people' }])
-  expect(FEATURES.filter((f) => f.hasPage).map((f) => f.code)).toEqual(['people'])
+test('people declares the people field', () => {
+  expect(feature('people').fields.map((f) => f.code)).toEqual(['people'])
 })
 
 describe('whether a feature is on', () => {
@@ -63,13 +62,13 @@ describe('whether a row shows a switch', () => {
     expect(showsSwitch(feature('distance'))).toBe(false)
   })
 
-  test('not yet for a feature with a switch but no output', () => {
+  test('not yet for a feature with a switch but no field', () => {
     expect(showsSwitch(feature('pace'))).toBe(false)
     expect(showsSwitch(feature('elevation'))).toBe(false)
     expect(showsSwitch(feature('ahead'))).toBe(false)
   })
 
-  test('for a feature with a switch and an output', () => {
+  test('for a feature with a switch and a field', () => {
     expect(showsSwitch(feature('effort'))).toBe(true)
     expect(showsSwitch(feature('description'))).toBe(true)
     expect(showsSwitch(feature('people'))).toBe(true)

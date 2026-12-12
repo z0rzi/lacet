@@ -6,19 +6,23 @@ jest.mock('../../theme/useTheme', () => ({ useTheme: () => jest.requireActual('.
 import { Ionicons } from '@expo/vector-icons'
 import { Switch, Text } from 'react-native'
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer'
+import type { FeatureCode } from '../../features'
+import type { FeaturePageCode } from '../../features/components'
 import { darkColors, lightColors } from '../../theme/colors'
 import { usePreferencesStore } from '../preferencesStore'
 import { FeatureList } from '../FeatureList'
 
 let root: ReactTestRenderer
 const openPage = jest.fn()
+// People has a page, the other features none.
+const hasFeaturePage = (code: FeatureCode): code is FeaturePageCode => code === 'people'
 
 beforeEach(() => {
   mockScheme = 'light'
   openPage.mockClear()
   usePreferencesStore.setState({ featureSwitches: {} })
   act(() => {
-    root = create(<FeatureList onOpenPage={openPage} />)
+    root = create(<FeatureList hasFeaturePage={hasFeaturePage} openPage={openPage} />)
   })
 })
 
@@ -89,7 +93,7 @@ test.each([
   ['dark', darkColors],
 ] as const)('in the %s scheme, a switch wears the theme\'s thumb and track colours, on and off, and shows the stored switch', (name, colors) => {
   mockScheme = name
-  act(() => root.update(<FeatureList onOpenPage={openPage} />))
+  act(() => root.update(<FeatureList hasFeaturePage={hasFeaturePage} openPage={openPage} />))
   const tracks = { true: colors.switchTrackOn, false: colors.switchTrackOff }
   expect(switchLook(effortSwitch())).toEqual({ value: true, thumbColor: colors.switchThumbOn, trackColor: tracks })
   act(() => {

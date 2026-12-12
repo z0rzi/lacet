@@ -6,7 +6,7 @@ priority: next
 origin: owner
 filed: 2026-12-08
 from: T-132
-blocked_by: [T-177]
+blocked_by: []
 ---
 # T-157: an activity records a rating and the weather
 

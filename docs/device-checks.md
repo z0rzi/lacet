@@ -388,3 +388,17 @@ prefix (`IDEA-18` is `T-18`).
   phone has no real companion and the box only appends (its tests run on the phone's real dump).
   The owner tested the build on 2026-12-10 and confirmed the chips' order and adding a name with "+"
   with the phone's keyboard.
+
+- **feature-folders, each feature in its own folder** (T-177, spec `feature-folders`) was checked on
+  the device on 2026-12-11: the "before" on the installed release build of `24841fe`, then the
+  release build of `0141c1d`, on the owner's data. Confirmed: the update kept every activity and
+  companion (same counts, no migration added) and the stored feature switches (Description off
+  before and after); a `DEVCHECK` activity saved before the update shows the same "Hard" badge,
+  byte-identical in a crop, and the same "Who was there" on its card and row; an owner's activity
+  with a description shows it as before with Description on; with Description off the save form
+  asks Effort, then Who was there, and no description; Settings → Features lists the eight
+  features, and "Open People" opens the page through the generic route, titled "People" in every
+  frame that shows it, with People off too; on the People page a rename, a merge (asked as "Merge
+  companion", no count, as the code has it) and a delete (asked with the count, the activities
+  kept) apply and log ids and counts only. Unobserved: the "This page does not exist" screen for an
+  unknown code, which no screen links to (its resolver is unit-tested). Nothing owed.

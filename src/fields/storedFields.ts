@@ -1,45 +1,22 @@
-// The fields as the activity stores them, each by one of two storages: a column of the activity,
-// with that column's type and the kind of value it holds, or a named-links pair, the names table
-// and its join table to activities, holding a list of names. The data layer reads and writes the
-// fields through this part of the registry alone; how a field is asked and shown builds on it in
-// ./fields.ts. A column is named by the row's property and a pair by its code, so the registry stays
-// outside the database engine.
+import { FEATURES, type Feature } from '../features'
+import type { ColumnFieldDeclaration, ColumnTypes } from './field'
 
-export const EFFORTS = ['easy', 'moderate', 'hard', 'max'] as const
+// The fields as the activity stores them: the features' fields, read through their storage (./field.ts).
+// The data layer reads and writes the fields through this part of the registry; how a field is asked
+// and shown builds on it in ./fields.ts. Neither loads a component, so the data layer may load either
+// (its gate: src/architecture/dataLayerReach.ts).
 
-export type Effort = (typeof EFFORTS)[number]
+export type Field = Feature['fields'][number]
 
-interface ColumnTypes {
-  text: string
-}
+// A feature's fields as one element type: flatMap cannot infer one from each feature's own fields tuple.
+export const fieldsOf = (feature: Feature): readonly Field[] => feature.fields
 
-type StoredValue = { kind: 'enum'; codes: readonly string[] } | { kind: 'text' }
+// Every field, whatever the switches, in the feature list's order.
+export const FIELDS: readonly Field[] = FEATURES.flatMap(fieldsOf)
 
-interface ColumnFieldInfo {
-  code: string
-  storage: 'column'
-  column: string
-  columnType: keyof ColumnTypes
-  value: StoredValue
-}
+type ColumnField = Extract<Field, { storage: 'column' }>
 
-interface LinksFieldInfo {
-  code: string
-  storage: 'links'
-  pair: string
-}
-
-export const STORED_FIELDS = [
-  { code: 'effort', storage: 'column', column: 'effort', columnType: 'text', value: { kind: 'enum', codes: EFFORTS } },
-  { code: 'description', storage: 'column', column: 'comments', columnType: 'text', value: { kind: 'text' } },
-  { code: 'people', storage: 'links', pair: 'companions' },
-] as const satisfies readonly (ColumnFieldInfo | LinksFieldInfo)[]
-
-export type StoredField = (typeof STORED_FIELDS)[number]
-
-type ColumnField = Extract<StoredField, { storage: 'column' }>
-
-type LinksField = Extract<StoredField, { storage: 'links' }>
+type LinksField = Extract<Field, { storage: 'links' }>
 
 type FieldColumn = ColumnField['column']
 
@@ -47,15 +24,15 @@ type LinksFieldCode = LinksField['code']
 
 export type NamedLinksPairCode = LinksField['pair']
 
-const isColumnField = (field: StoredField): field is ColumnField => field.storage === 'column'
+const isColumnField = (field: Field): field is ColumnField => field.storage === 'column'
 
-const isLinksField = (field: StoredField): field is LinksField => field.storage === 'links'
+const isLinksField = (field: Field): field is LinksField => field.storage === 'links'
 
-export const COLUMN_FIELDS: readonly ColumnField[] = STORED_FIELDS.filter(isColumnField)
+export const COLUMN_FIELDS: readonly ColumnField[] = FIELDS.filter(isColumnField)
 
-export const LINKS_FIELDS: readonly LinksField[] = STORED_FIELDS.filter(isLinksField)
+export const LINKS_FIELDS: readonly LinksField[] = FIELDS.filter(isLinksField)
 
-type ValueOf<V extends StoredValue> = V extends { kind: 'enum'; codes: readonly (infer C)[] } ? C : string
+type ValueOf<V extends ColumnFieldDeclaration['value']> = V extends { kind: 'enum'; codes: readonly (infer C)[] } ? C : string
 
 type ColumnValues = { [F in ColumnField as F['column']]: ValueOf<F['value']> | null }
 
@@ -87,7 +64,7 @@ export function byLinks<V>(valueOf: (field: LinksField) => V): Record<LinksField
   return keyed(LINKS_FIELDS, (field) => field.code, valueOf)
 }
 
-function readValue(field: ColumnFieldInfo, stored: string | null | undefined): string | null {
+function readValue(field: ColumnFieldDeclaration, stored: string | null | undefined): string | null {
   if (stored === null || stored === undefined) return null
   switch (field.value.kind) {
     case 'enum':

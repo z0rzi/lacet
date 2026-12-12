@@ -1,6 +1,7 @@
-import { FEATURES, type FeatureSwitches } from '../../features/features'
+import { FEATURES, type FeatureSwitches } from '../../features'
 import type { EnumValue } from '../enumValue'
-import { activityShows, fieldsOn, FIELDS, savedFieldValues } from '../fields'
+import { activityShows, fieldsOn, savedFieldValues } from '../fields'
+import { FIELDS } from '../storedFields'
 
 // A badge as the field's name and the value's label, which is what the walker reads.
 const read = (badges: EnumValue[]) => badges.map((badge) => badge.open((field, value) => `${field.name} ${field.label(value)}`))
@@ -40,19 +41,12 @@ test('codes are unique', () => {
   expect(new Set(FIELDS.map((f) => f.code)).size).toBe(FIELDS.length)
 })
 
-test('effort, the description and people each belong to their feature', () => {
-  expect(FIELDS.map((f) => [f.code, f.feature])).toEqual([
+test('effort, the description and people are each declared by their feature', () => {
+  expect(FEATURES.flatMap((feature) => feature.fields.map((f) => [feature.code, f.code]))).toEqual([
     ['effort', 'effort'],
     ['description', 'description'],
     ['people', 'people'],
   ])
-})
-
-test("each field is an output of its feature, and each feature's field output is a field of the registry", () => {
-  const declared = FEATURES.flatMap((feature) =>
-    feature.outputs.flatMap((output) => (output.kind === 'field' ? [[feature.code, output.field]] : [])),
-  )
-  expect(declared).toEqual(FIELDS.map((f) => [f.feature, f.code]))
 })
 
 describe('the fields on, which a save form asks', () => {
