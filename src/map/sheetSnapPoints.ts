@@ -22,8 +22,14 @@ export function sheetSnapPoints({ rest, detailsHeight, windowHeight }: SheetMeas
   return { rest: rest.height, open: Math.max(fitted, rest.height + 1) }
 }
 
-// The open height in force: an open card never moves on its own, so a new measurement only applies
-// while the card is collapsed and is taken up on the next opening.
-export function appliedOpenHeight(applied: number, measured: number, collapsed: boolean): number {
-  return collapsed ? measured : applied
+// The snap points in force. The card takes up a new measurement as it comes, open or collapsed, save
+// while it is dragged: gorhom answers new snap points with an animation the drag then overrides, and the
+// card would be left where it is let go, its index naming a snap point it is not at.
+export function appliedSnapPoints(
+  applied: (string | number)[],
+  measured: (string | number)[],
+  dragged: boolean,
+): (string | number)[] {
+  'worklet'
+  return dragged ? applied : measured
 }

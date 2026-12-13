@@ -118,6 +118,7 @@ export function MapScreen() {
     logEvent('info', 'map', 'map mode', { mode })
   }, [mode])
 
+  const logSettled = useCallback((index: number) => logEvent('info', 'map', 'sheet settled', { mode, index }), [mode])
   useSheetGeometryLog({ mode, sheetTop, rootHeight, sheetHeight })
   useHeadingLog()
 
@@ -161,7 +162,7 @@ export function MapScreen() {
           display={display}
           puck={puck}
           animatedPosition={sheetTop}
-          onIndexChange={(index) => logEvent('info', 'map', 'sheet settled', { mode, index })}
+          onSettled={logSettled}
         >
           {sheetContent}
         </MapInfoSheet>

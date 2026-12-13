@@ -15,3 +15,20 @@ export function sheetIsOpen(index: number): boolean {
   'worklet'
   return index > SHEET_COLLAPSED + COLLAPSED_TOLERANCE
 }
+
+// The snap point a sheet stands on, by its index; null while it moves, under a finger or an animation,
+// and when its top edge is at none of them. `position` and `detents` are in gorhom's measure: the top
+// edge from its container's top, no detents before the layout.
+export function standingIndex({
+  position,
+  detents,
+  moving,
+}: {
+  position: number
+  detents: readonly number[] | undefined
+  moving: boolean
+}): number | null {
+  'worklet'
+  const index = moving || detents === undefined ? -1 : detents.indexOf(position)
+  return index === -1 ? null : index
+}

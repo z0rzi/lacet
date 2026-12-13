@@ -53,7 +53,8 @@ no coordinate (below), so the mirror shows nothing the Share export does not.
   map has loaded, and the preferences store's hydration failing (`preferences hydration failed,
   defaults used` (`warn`), `{ errorClass }`; the app runs on the defaults).
 - **`map`** — the recording sheet mounting, every map-mode transition, the sheet settling on a snap
-  point (`sheet settled`, with the mode and the index), the sheet/root/graph geometry sampled on
+  point (`sheet settled`, with the mode and the index; after every move, an open card taking up a new
+  height included), the sheet/root/graph geometry sampled on
   `AppState` becoming `'active'` (`useSheetGeometryLog`), each hand-off of a destination to an
   external map app (`openMapApp`), a failed launch-time load of the offline packs (the offline
   maps list retries it on focus) or of the trails, activities or companions store

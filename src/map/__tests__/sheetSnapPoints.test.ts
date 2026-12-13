@@ -1,4 +1,4 @@
-import { appliedOpenHeight, sheetSnapPoints } from '../sheetSnapPoints'
+import { appliedSnapPoints, sheetSnapPoints } from '../sheetSnapPoints'
 import { sheetRest } from '../sheetRest'
 
 // Pip row 44 dp alone, 20 dp over the 62 dp graph and its 12 dp gap; nav row 72 dp; a 48 dp button
@@ -34,11 +34,16 @@ describe('sheetSnapPoints', () => {
   })
 })
 
-describe('appliedOpenHeight', () => {
-  test('a collapsed card takes the new measurement', () => {
-    expect(appliedOpenHeight(300, 420, true)).toBe(420)
+describe('appliedSnapPoints', () => {
+  const applied = [94, 300]
+  const grown = [94, 420]
+  const shrunk = [94, 250]
+
+  test('a card no finger holds takes the new measurement, open or collapsed, grown or shrunk', () => {
+    expect(appliedSnapPoints(applied, grown, false)).toEqual(grown)
+    expect(appliedSnapPoints(applied, shrunk, false)).toEqual(shrunk)
   })
-  test('an open card keeps the height it opened at', () => {
-    expect(appliedOpenHeight(300, 420, false)).toBe(300)
+  test('a dragged card keeps the snap points it was picked up with', () => {
+    expect(appliedSnapPoints(applied, grown, true)).toEqual(applied)
   })
 })

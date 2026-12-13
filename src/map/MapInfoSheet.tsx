@@ -1,4 +1,4 @@
-import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { StyleSheet, View, useWindowDimensions } from 'react-native'
 import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet'
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated'
@@ -9,7 +9,8 @@ import { CardFrame } from './CardFrame'
 import { CardPipRow } from './CardPipRow'
 import { GRAPH_BOTTOM_GAP, pipRow } from './sheetHeader'
 import { SheetNavRow } from './SheetNavRow'
-import { appliedOpenHeight, sheetSnapPoints } from './sheetSnapPoints'
+import { SheetMotion } from './SheetMotion'
+import { sheetSnapPoints } from './sheetSnapPoints'
 import { SHEET_COLLAPSED as COLLAPSED, SHEET_OPEN as OPEN } from './sheetIndex'
 import type { SheetRest } from './sheetRest'
 import { useSheetOpen } from './useSheetOpen'
@@ -24,15 +25,15 @@ const DRAG_OFFSET: [number, number] = [-10, 10]
 // it is the graph card: collapsed, the pip row, with the elevation graph under it when the state has a
 // profile, shown at every height. Open it adds the state's details (scrolling past the cap) over the
 // pinned nav row, which leads to the pushed screens. A change of state sends it to the new state's
-// resting position; within a state it never moves on its own. The children are the details, and may
-// be none.
+// resting position; within a state it moves on its own only to take up its details' new height. The
+// children are the details, and may be none.
 export function MapInfoSheet({
   mode,
   rest,
   display,
   puck,
   animatedPosition,
-  onIndexChange,
+  onSettled,
   children,
 }: {
   mode: MapMode
@@ -42,7 +43,8 @@ export function MapInfoSheet({
   // The graph's you-are-here position as a profile distance; null draws none.
   puck: number | null
   animatedPosition?: SharedValue<number>
-  onIndexChange?: (index: number) => void
+  // Told the snap point the card stands on after every move.
+  onSettled: (index: number) => void
   children: ReactNode
 }) {
   const router = useRouter()
@@ -61,10 +63,7 @@ export function MapInfoSheet({
     detailsHeight: children ? measuredDetails : 0,
     windowHeight,
   })
-  const [openHeight, setOpenHeight] = useState(measured.open)
-  const nextOpenHeight = appliedOpenHeight(openHeight, measured.open, !open)
-  if (nextOpenHeight !== openHeight) setOpenHeight(nextOpenHeight)
-  const snapPoints = useMemo(() => [measured.rest, nextOpenHeight], [measured.rest, nextOpenHeight])
+  const snapPoints = useSharedValue<(string | number)[]>([measured.rest, measured.open])
 
   const collapse = useCallback(() => sheetRef.current?.snapToIndex(COLLAPSED), [])
   const toggle = useCallback(() => sheetRef.current?.snapToIndex(open ? COLLAPSED : OPEN), [open])
@@ -105,7 +104,7 @@ export function MapInfoSheet({
       index={COLLAPSED}
       snapPoints={snapPoints}
       // The snap points above are the whole contract; dynamic sizing (on by default in v5) would add
-      // a content-derived one and let a content height change move the sheet on its own.
+      // one of its own, uncapped and taken up under a finger too.
       enableDynamicSizing={false}
       enablePanDownToClose={false}
       // The snap points are the card's own heights above its bottom margin.
@@ -120,10 +119,10 @@ export function MapInfoSheet({
       failOffsetX={DRAG_OFFSET}
       animatedPosition={animatedPosition}
       animatedIndex={animatedIndex}
-      onChange={onIndexChange}
       handleComponent={null}
       backgroundComponent={null}
     >
+      <SheetMotion rest={measured.rest} open={measured.open} snapPoints={snapPoints} onSettled={onSettled} />
       <CardFrame animatedIndex={animatedIndex} footer={footer}>
         {navCard ? null : (
           <>
@@ -138,7 +137,7 @@ export function MapInfoSheet({
                 out again. */}
             <View style={[styles.detailsClip, { top: rest.height, bottom: rest.navRowHeight }]}>
               <Animated.View
-                style={[{ height: nextOpenHeight - rest.height }, revealStyle]}
+                style={[{ height: measured.open - rest.height }, revealStyle]}
                 importantForAccessibility={hiddenWhileCollapsed}
               >
                 <BottomSheetScrollView contentContainerStyle={{ paddingBottom: rest.navRowHeight }}>

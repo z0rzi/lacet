@@ -365,18 +365,18 @@ the card, and Android back collapses it (B1, `09-idle-open-by-drag-desynced.png`
 `10-settings-tap-ignored.png`, `24-trail-open-by-drag.png` against `25-trail-open-partial-drag.png`).
 
 **Pulled up**: the same card grows upward and its surface turns opaque with the pull; it keeps its
-side and bottom margins and never snaps to full width (D68, D72). One fixed height while open. The details' height is measured as they lay out, and
-the open position is set from that measurement only while the card is collapsed. A height change
-while open (a download line appearing, the Along ✕) never moves the card on its own; it is taken up
-on the next opening. The card's top is capped at 80% of the screen, the graph and the margins
+side and bottom margins and never snaps to full width (D68, D72). One open height, the details'. The details' height is measured as they lay out, and
+the open position is set from that measurement as it comes: an open card takes up a height change
+(the ahead lines growing, a download line appearing, the Along ✕) at once, or on release when it
+is being dragged. Nothing else moves it on its own. The card's top is capped at 80% of the screen, the graph and the margins
 counted (D60, D68); details beyond that scroll (D22, revised D43).
 
 **Resting position per state** (D59). When the state changes from one of nothing shown, trail,
 activity and recording (paused is recording) to another, the card goes to the new state's resting
 position: the graph card collapsed, or the nav card when nothing is shown and idle. So saving an
 activity lands on the activity with the card collapsed, not at the recording's open height
-(`18-after-save.png`, `21-activity-open.png`). Within a state, an open card never moves on its own
-(D43). A different trail or activity in the same state is shown only from a pushed screen, reached
+(`18-after-save.png`, `21-activity-open.png`). Within a state, an open card moves on its own only
+to take up its content's new height (D43). A different trail or activity in the same state is shown only from a pushed screen, reached
 through the nav row, which collapsed the card.
 
 Content when pulled up, top to bottom:
@@ -821,7 +821,7 @@ whole-walk average; the window's stationary rule does not filter them.
 | System inset taller than the card's margin (three-button navigation) | The card sits on top of the inset, never over the system buttons; the bottom margin is the inset | — |
 | Swipe up started on the card's lowest few dp | May go Home (the system's gesture zone lies in the bottom margin) | Start the swipe on the pip or the graph, well above it. |
 | Card details taller than 80% | Details scroll; the nav row stays pinned and visible; the card keeps its margins | — |
-| Details change while the card is open | The card does not move; the new height applies on the next opening | — |
+| Details change while the card is open | The card moves to its new open height, at once, or on release when it is being dragged | — |
 | A drag over-pulls the card past its open position | The card counts as open: the nav row takes taps, the pip says "Show less", back collapses it | — |
 | What is shown changes while the card is open | The card goes to the new state's resting position | Pull it up again. |
 | Card open past half height | Map controls and record button hidden; the graph stays at the top of the card, below the pill (80% cap, margins counted) | Lower the card. |
@@ -845,7 +845,7 @@ On the device (`device-check`), each check failing in the broken case:
 3. A trail with a long description, card fully open: the details scroll, the nav row stays visible,
    controls and record button are hidden, the graph stays at the top of the card and its vertical
    drag still moves the card, the card keeps its 16 dp margins, nothing sits under the pill.
-4. A download running with the card open: the card does not move on its own.
+4. A download running with the card open: the card moves only to fit its content, and stays open.
 5. Collapsed card: nothing of the details peeks between the pip row and the card's bottom edge, and
    the map shows in the margin under the card (screenshot).
 6. Push Trails, tap a row: one Map only (no second `map mode` log line, camera unchanged), the
@@ -950,7 +950,7 @@ On the device (`device-check`), each check failing in the broken case:
 | D40 | *Revised after the challenge (designer):* a download's end shows one toast per trail ("ready" / "failed"), fired from a root listener; no toast at its start. | Toasts on Android neither queue nor merge; per-pack toasts would arrive late and in bursts. The badge already shows the start. |
 | D41 | *After the challenge:* the pace window skips segment gaps, interpolates at 1 km, ignores steps slower than 0.5 km/h; under 1 km it covers everything walked, `—` under 200 m. | Moving time is wall time minus pauses, so an unpaused lunch dragged the pace for a km; "—" for the first km was a poor main figure. |
 | D42 | *After the challenge:* no graph puck outside a recording. | No position reaches the app outside a recording, and one position cannot place you on an out-and-back. The map's own puck is unchanged. |
-| D43 *(designer, after the challenge)* | *Revised 2026-11-07 (owner, device look):* the open height is measured and applied only while collapsed; details scroll past 80%; the nav row is pinned as the sheet's footer; the map controls and the record button hide past half height (the floating graph stays, D60); an open sheet never moves on its own within a state, and goes to the new state's resting position when the state changes (D59). First decided with "never moves on its own" in every case. | A content-driven height moved the sheet on its own (the reason dynamic sizing is off today), and a tall sheet pushed the controls under the pill. Across a state change, staying open kept the recording's height over the saved activity (`18-after-save.png`, `21-activity-open.png`). |
+| D43 *(designer, after the challenge)* | *Revised 2026-11-18 (owner, T-122):* an open card takes up its content's new height, when the content grows or shrinks while it is open; during a drag, on release. It moves on its own for no other reason within a state. Before that the height was applied only while collapsed, and the recording's climb line, come after the card was opened, sat half under the nav row for the rest of the walk. *Revised 2026-11-07 (owner, device look):* details scroll past 80%; the nav row is pinned as the sheet's footer; the map controls and the record button hide past half height (the floating graph stays, D60); an open sheet goes to the new state's resting position when the state changes (D59). First decided with "never moves on its own" in every case. | A content-driven height moved the sheet on its own (the reason dynamic sizing is off today): what taking up the new height must not bring back is a card that moves with no change of its content, closes by itself, or is drawn where its state does not say. And a tall sheet pushed the controls under the pill. Across a state change, staying open kept the recording's height over the saved activity (`18-after-save.png`, `21-activity-open.png`). |
 | D44 *(designer, after the challenge)* | Camera fit and follow padding come from the measured pill and sheet. | The fixed top padding put a framed trail under the pill. |
 | D45 *(designer, after the challenge)* | One return-to-map helper on `router.dismissTo('/')`. | `router.navigate('/')` from a stack screen pushes a second Map. |
 | D46 *(designer, after the challenge)* | The trail-change rule of D9 applies to every path that shows a trail. | The first draft had import and the offline-maps tap change the recording's trail silently. |
@@ -966,7 +966,7 @@ On the device (`device-check`), each check failing in the broken case:
 | D56 *(owner, 2026-11-07)* | No "Hold to pause" caption; the short-tap toast and the accessibility label stay; the gap between the overlays and the graph or sheet is 12 dp; the 56 dp buttons stay (48 dp since D61). Revises D16. | The 24 dp gap existed only for the caption. |
 | D57 *(owner, 2026-11-07)* | No status-bar scrim, in either theme; the pill is unchanged. Revises D35. | The owner prefers the status icons straight on the map. |
 | D58 *(owner, 2026-11-07)* | *Revised 2026-11-07 (owner, second look):* the fixed bar is the nav card: the same card with its margins, corners and shadow, holding the nav row only; no pip, not draggable (D69). First decided as a fixed full-width bottom bar. Nothing shown, idle: it shows the nav row and neither collapses nor opens; the record button and controls sit above it. Revises D30 and D48. | An empty collapsed sheet was hard to grab; once everything else floats, a full-width bar would be the one thing glued to the edge. |
-| D59 *(owner, 2026-11-07)* | When what is shown changes (nothing, trail, activity, recording), the sheet goes to that state's resting position: collapsed, or the fixed bar when nothing is shown and idle. D43's "an open sheet never moves on its own" holds within a state only. | After saving an activity the sheet stayed open at the recording's height, the activity's details cut off (`18-after-save.png`, `21-activity-open.png`). |
+| D59 *(owner, 2026-11-07)* | When what is shown changes (nothing, trail, activity, recording), the sheet goes to that state's resting position: collapsed, or the fixed bar when nothing is shown and idle. Within a state, an open sheet moves on its own only as D43 says. | After saving an activity the sheet stayed open at the recording's height, the activity's details cut off (`18-after-save.png`, `21-activity-open.png`). |
 | D60 *(owner, 2026-11-07)* | Floating graph always visible; it lives in the sheet's draggable content (gorhom can attach drag only inside the sheet) and the 80% cap counts it, so it never reaches the pill. Revises D52. | Owner: "keep the graph always visible"; a hidden graph left an invisible strip that captured map drags. |
 | D61 *(owner, 2026-11-07, after use)* | Sizes after use: figures 21 sp, record buttons 48 dp, nav icons as master's tab bar; names wrap in the sheet. Revises D16, D35 and D56. | After a walk with the build, the figures and the record button felt too big, and long trail names were cut while the sheet has room. |
 | D62 *(owner, 2026-11-07, after a second look)* | The sheet becomes a card: a floating panel with a margin from the screen edges (gorhom `detached` + `bottomInset`; same component, same gestures, same open/collapsed logic). One card that grows: collapsed it holds the pip and the graph; pulled up, the same card grows upward and shows the details under the graph and the nav row at its bottom. No second window. Revises the shape in D18, D24, D51, D58. | In Floating mode the collapsed sheet was an empty handle-row strip under the graph: "it feels weird to just have an empty sheet at the bottom of the screen". Everything floats over the map as cards. |

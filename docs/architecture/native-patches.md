@@ -150,9 +150,10 @@ Not reported upstream yet.
 
 ## `@gorhom/bottom-sheet+5.2.14.patch`
 
-`BottomSheetContent` forwards `pointerEvents` to its draggable view.
+Two fixes: `BottomSheetContent` forwards `pointerEvents` to its draggable view, and the release of a
+drag always leaves the sheet on a snap point, its index naming it.
 
-`BottomSheet` renders its content with `pointerEvents="box-none"`, but `BottomSheetContent` drops the
+**`pointerEvents`.** `BottomSheet` renders its content with `pointerEvents="box-none"`, but `BottomSheetContent` drops the
 prop, so the view carrying the content pan gesture takes touches over its whole box. That box is as
 tall as the open snap point, and in `detached` mode nothing clips it: under the collapsed map card it
 hangs through the bottom margin and off the screen. Gesture Handler's Android hit test enters
@@ -163,8 +164,22 @@ only when the touch lands on the card's own views. Designed in
 
 **If dropped:** a vertical drag starting in the margin under the collapsed card moves the card.
 
-The marker is the component's `displayName`, `BottomSheetContent [onfoot-patch]`, a string in the
-bundle (`strings` on `assets/index.android.bundle` in the APK). Not reported upstream yet.
+**The release of a drag.** The library keeps the index of the snap point the sheet is on, and
+changes it only when an animation ends. A drag past the open snap point is clamped onto it, so its
+release has nothing to animate: `handleOnEnd` returned early, and the index stayed at collapsed under
+an open sheet. New snap points send the sheet to the snap point of that index, so an open card whose
+details grew would close by itself (D43, T-122). `handleOnEnd` now goes through `animateToPosition`,
+which, with nothing to animate, does what the end of an animation does: sets the index, counts the
+sheet as mounted and calls `onChange`. `handleOnEnd` also stops any animation first. One that new
+snap points start in the frame a drag begins is overridden by the drag but still reads as running, and a
+release towards the same snap point would be ignored, the sheet left where it was let go.
+
+**If dropped:** pull the trail card open past its top in one slow drag, then start a download from its
+⋮: the card collapses as the download line appears. Read from the source, not seen.
+
+The markers are the components' `displayName`s, `BottomSheetContent [onfoot-patch]` and `BottomSheet
+[onfoot-patch]`, strings in the bundle (`strings` on `assets/index.android.bundle` in the APK). Not
+reported upstream yet.
 
 ## `react-native-keyboard-controller+1.21.9.patch`
 
@@ -242,12 +257,12 @@ on a device:
 adb logcat -d | grep onfoot-patch
 ```
 
-A JS-only patch (`@gorhom/bottom-sheet`) is compiled into the JS bundle, not the dex, and its marker
-(a `displayName`) is never logged, so neither check above sees it. Look for it in the bundle instead,
-where Hermes keeps it in its string table:
+A JS-only patch (`@gorhom/bottom-sheet`) is compiled into the JS bundle, not the dex, and its markers
+(`displayName`s) are never logged, so neither check above sees them. Look for them in the bundle
+instead, where Hermes keeps them in its string table:
 
 ```bash
-unzip -p $APK assets/index.android.bundle | strings -a | grep -c '\[onfoot-patch\]'
+unzip -p $APK assets/index.android.bundle | strings -a | grep -oE 'BottomSheet(Content)? \[onfoot-patch\]' | sort | uniq -c
 ```
 
 Add a marker to any new patch, and keep it out of the hot path — it is a diagnostic, not a feature.

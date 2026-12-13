@@ -1,3 +1,49 @@
+diff --git a/node_modules/@gorhom/bottom-sheet/src/components/bottomSheet/BottomSheet.tsx b/node_modules/@gorhom/bottom-sheet/src/components/bottomSheet/BottomSheet.tsx
+index fc52033..53ed160 100644
+--- a/node_modules/@gorhom/bottom-sheet/src/components/bottomSheet/BottomSheet.tsx
++++ b/node_modules/@gorhom/bottom-sheet/src/components/bottomSheet/BottomSheet.tsx
+@@ -608,6 +608,20 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
+         }
+ 
+         if (position === animatedPosition.get()) {
++          // a drag released exactly on a detent has nothing to animate: the
++          // index still follows it there.
++          const restingIndex =
++            animatedDetentsState.get().detents?.indexOf(position) ?? -1;
++          if (
++            animatedAnimationState.get().status !== ANIMATION_STATUS.RUNNING &&
++            restingIndex !== -1 &&
++            restingIndex !== animatedCurrentIndex.get()
++          ) {
++            animatedCurrentIndex.set(restingIndex);
++            animatedContainerHeightDidChange.set(false);
++            didAnimateOnMount.set(true);
++            runOnJS(handleOnChange)(restingIndex, position);
++          }
+           return;
+         }
+ 
+@@ -698,8 +712,12 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
+       },
+       [
+         handleOnAnimate,
++        handleOnChange,
+         stopAnimation,
+         animateToPositionCompleted,
++        animatedCurrentIndex,
++        animatedContainerHeightDidChange,
++        didAnimateOnMount,
+         keyboardBehavior,
+         _providedAnimationConfigs,
+         _providedOverrideReduceMotion,
+@@ -1876,6 +1894,6 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
+ );
+ 
+ const BottomSheet = memo(BottomSheetComponent);
+-BottomSheet.displayName = 'BottomSheet';
++BottomSheet.displayName = 'BottomSheet [onfoot-patch]';
+ 
+ export default BottomSheet;
 diff --git a/node_modules/@gorhom/bottom-sheet/src/components/bottomSheet/BottomSheetContent.tsx b/node_modules/@gorhom/bottom-sheet/src/components/bottomSheet/BottomSheetContent.tsx
 index 4a69a68..4afc1ff 100644
 --- a/node_modules/@gorhom/bottom-sheet/src/components/bottomSheet/BottomSheetContent.tsx
@@ -24,3 +70,38 @@ index 4a69a68..4afc1ff 100644
  export const BottomSheetContent = memo(BottomSheetContentComponent);
 -BottomSheetContent.displayName = 'BottomSheetContent';
 +BottomSheetContent.displayName = 'BottomSheetContent [onfoot-patch]';
+diff --git a/node_modules/@gorhom/bottom-sheet/src/hooks/useGestureEventsHandlersDefault.tsx b/node_modules/@gorhom/bottom-sheet/src/hooks/useGestureEventsHandlersDefault.tsx
+index acf3890..b07b753 100644
+--- a/node_modules/@gorhom/bottom-sheet/src/hooks/useGestureEventsHandlersDefault.tsx
++++ b/node_modules/@gorhom/bottom-sheet/src/hooks/useGestureEventsHandlersDefault.tsx
+@@ -394,18 +394,15 @@ export const useGestureEventsHandlersDefault: GestureEventsHandlersHookType =
+           snapPoints
+         );
+ 
+-        /**
+-         * if destination point is the same as the current position,
+-         * then no need to perform animation.
+-         */
+-        if (destinationPoint === animatedPosition.value) {
+-          return;
+-        }
++        // an animation started under the drag was overridden by it: left as
++        // running, it would pass for the one the release asks for.
++        stopAnimation();
+ 
+         /**
+          * prevents snapping from top to middle / bottom with repeated interrupted scrolls
+          */
+         if (wasGestureHandledByScrollView && isSheetAtHighestSnapPoint) {
++          animateToPosition(highestSnapPoint, ANIMATION_SOURCE.GESTURE);
+           return;
+         }
+ 
+@@ -416,6 +413,7 @@ export const useGestureEventsHandlersDefault: GestureEventsHandlersHookType =
+         );
+       },
+       [
++        stopAnimation,
+         enablePanDownToClose,
+         isInTemporaryPosition,
+         animatedScrollableState,
