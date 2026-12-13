@@ -88,6 +88,11 @@ walker's own (T-144's Personal curve and Form), whoever is there.
 - A moving time that rests on a companion whose factor is still a floor is a Rough time (`~`).
 - A renamed, merged or deleted companion changes the factors without a relaunch.
 
+**Where it lives:** the companion factors and the slowest-of rule are computation, in the elevation
+module beside T-144's curve, reading the companions as data from the data layer. Nothing goes in
+the People feature's folder, and the estimate never asks whether People is on: with no company
+picked, the estimate is the walker's own.
+
 **Key interfaces:**
 - The start sheet and the sport sheet's edit form: gain the companion chips the save form uses.
 - `RecordingSession`: carries the company.
