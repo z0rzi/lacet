@@ -10,3 +10,8 @@ export interface EnumField<T extends string> {
   color: (value: T, colors: AppColors) => string
   icon?: (value: T) => keyof typeof MaterialCommunityIcons.glyphMap
 }
+
+// The accessibility label of the control that picks one value.
+export function valueLabel<T extends string>(field: EnumField<T>, value: T): string {
+  return `${field.name} ${field.label(value)}`
+}

@@ -1,6 +1,5 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { USAGE } from '../commandLine'
+import { skillSection } from './support/skillText'
 
 // A command signature, `walk to <mark|end> --pace ... [--route FILE]`, read as the command it names
 // (its leading words) and the options it lists.
@@ -21,8 +20,7 @@ const usageCommands = () =>
 
 // The first cell of each row of the skill's command table, which may hold several signatures.
 function skillCommands(): Map<string, string> {
-  const skill = readFileSync(join(__dirname, '..', '..', '..', '.claude', 'skills', 'device-check', 'SKILL.md'), 'utf8')
-  const table = skill.slice(skill.indexOf('## The toolkit')).split('\n\n').find((block) => block.startsWith('| Command |'))
+  const table = skillSection('The toolkit').split('\n\n').find((block) => block.startsWith('| Command |'))
   if (!table) throw new Error('no command table under "## The toolkit"')
   const rows = table.split('\n').slice(2)
   const cells = rows.map((row) => row.replace(/\\\|/g, '\u0000').split('|')[1].replace(/\u0000/g, '|'))

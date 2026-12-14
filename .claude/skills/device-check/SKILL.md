@@ -348,15 +348,20 @@ A claim about the record button, the paused controls or the save form drives the
 (**Start recording**, then the start sheet's **Start now**: the sheet starts the recording by
 itself 4 s after it opens, unless a sport such as **Sport Hike** is tapped first, which a check of
 the sheet itself does at once; **Pause recording (press and hold)** `--hold 1500`, **Stop and save
-recording**, the form's **Activity name**, `clear` then `type 'DEVCHECK <what it tests>'` over its
-default name, then **Save** or **Save activity**). **Save** is the icon
-on the header's line; **Save activity** is the button ending the form, under its fields. That
-recording is not an agent
-session, so every `record` command but `start` refuses it: end it through the screen too. A claim
-about the picker, the trail form or the delete dialog drives them with `tap` the same way: map
-card → **Trails** or **Activities** → the row's **Trail actions** or **Activity actions**. For the
-picker and the trail form, `stage-gpx` the route's GPX first: Trails → **Add a GPX file** opens the
-picker, which lists it under Downloads (**Show roots** when it opens elsewhere) by the name
+recording**, then the save form). That recording is not an agent session, so every `record` command
+but `start` refuses it: end it through the screen too.
+
+On the save form, the name field has no label of its own: tap it by the text it holds, the default
+name `labels` shows (`<Sport> along DEVCHECK <trail>`, or `<Sport> on <date>` with no trail), then
+`clear` and `type 'DEVCHECK <what it tests>'`. Save with **Save**, the icon on the header's line, or
+with **Save activity**, the button ending the form. The form's fields push that button below the
+screen: `scroll down` until **Discard activity**, under it, shows. Before that, a tap on **Save
+activity** lands on the screen's title, which reads the same, and does nothing.
+
+A claim about the picker, the trail form or the delete dialog drives them with `tap` the same way:
+map card → **Trails** or **Activities** → the row's **Trail actions** or **Activity actions**. For
+the picker and the trail form, `stage-gpx` the route's GPX first: Trails → **Add a GPX file** opens
+the picker, which lists it under Downloads (**Show roots** when it opens elsewhere) by the name
 `stage-gpx` printed, and the trail it imports is named by the GPX's `DEVCHECK ` title.
 
 Step 4's `cleanup` deletes everything you made. For an item it could not delete,
