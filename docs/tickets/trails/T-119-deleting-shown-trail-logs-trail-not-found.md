@@ -34,6 +34,10 @@ The same defect class was fixed for an activity's linked trail (PROP-40, seen fi
 The fix may land in `useLoadedEntity`, where T-107 has its
 cause too; if so, the two go together.
 
+Seen for an activity too, in elevation-door's final check of 2026-12-13: `devcheck cleanup` deleted the
+activity shown on the map and left `warn error activity not found {"id":112}`. Both go through
+`useLoadedEntity`, so the fix should be read against `deleteActivity` as well.
+
 ## Brief
 
 **Summary:** Deleting a trail while it is shown writes no `trail not found` and fires no "no longer available" toast.

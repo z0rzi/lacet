@@ -24,6 +24,21 @@ describe('directory import rules', () => {
     expect(findImportRuleViolations(files)).toHaveLength(1)
   })
 
+  test.each([
+    ['react', "import { useMemo } from 'react'"],
+    ['react', "import { jsx } from 'react/jsx-runtime'"],
+    ['react-native', "import { useWindowDimensions } from 'react-native'"],
+    ['theme/useTheme', "import { useTheme } from '../theme/useTheme'"],
+    ['zustand', "import { create } from 'zustand'"],
+    ['zustand', "import { createStore } from 'zustand/vanilla'"],
+    ['settings/preferencesStore', "import { usePreferencesStore } from '../settings/preferencesStore'"],
+    ['/store', "import { useMapStore } from '../store/mapStore'"],
+  ])('flags the elevation module importing %s: %s', (mustNotImport, content) => {
+    expect(findImportRuleViolations([{ path: 'src/elevation/profile.ts', content }])).toEqual([
+      expect.objectContaining({ file: 'src/elevation/profile.ts', mustNotImport }),
+    ])
+  })
+
   test('allows the same import outside the governed directory', () => {
     const files = [
       { path: 'src/map/useRouteDisplay.ts', content: "import { usePreferencesStore } from '../settings/preferencesStore'" },

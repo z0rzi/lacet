@@ -42,6 +42,9 @@ describe('parseSteps', () => {
       { command: 'scroll', direction: 'down' },
       { command: 'scroll', direction: 'up' },
     ])
+    expect(commands(['drag scrub 200,1800 800,1790 --hold 500'])).toEqual([
+      { command: 'drag', name: 'scrub', from: { x: 200, y: 1800 }, to: { x: 800, y: 1790 }, holdMs: 500 },
+    ])
     expect(commands([`tap Close --until-gone 'Map layers'`])[0]).toMatchObject({ options: { until: { label: 'Map layers', gone: true } } })
   })
 

@@ -1,6 +1,4 @@
-import { ElevationProfile, GradeBand, sampleAt } from './profile'
-import { SlopeBand } from './slope'
-import { samplesForBands } from './bandGeometry'
+import { sampleAt, samplesForBands, type ElevationProfile, type GradeBand, type SlopeBand } from '../../elevation'
 
 // The vertical mapping: elevation `low` onto pixel row `bottom`, `high` onto `top`.
 export interface YScale { low: number; high: number; top: number; bottom: number }

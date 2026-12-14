@@ -1,4 +1,4 @@
-import { parseCommand, startsTheRecorder } from '../commandLine'
+import { parseCommand, startsTheRecorder, UsageError } from '../commandLine'
 
 describe('startsTheRecorder', () => {
   it.each([['build-has', 'OnFootLog'], ['labels'], ['log'], ['walk', 'to', 'end', '--pace', 'walk']])(
@@ -179,5 +179,35 @@ describe('the read and select hooks', () => {
     [['clear-selection', 'trail'], 'expected clear-selection with no arguments'],
   ])('refuses %j', (argv, message) => {
     expect(() => parseCommand(argv)).toThrow(message)
+  })
+})
+
+describe('drag', () => {
+  it("reads the shot's name, the two points and the hold", () => {
+    expect(parseCommand(['drag', 'scrub', '200,1800', '800,1790', '--hold', '500'])).toEqual({
+      command: 'drag',
+      name: 'scrub',
+      from: { x: 200, y: 1800 },
+      to: { x: 800, y: 1790 },
+      holdMs: 500,
+    })
+  })
+
+  it.each([
+    [['drag', 'scrub', '200,1800', '--hold', '500'], 'expected drag <name> <X,Y> <X,Y> --hold MS'],
+    [['drag', '200,1800', '800,1790', '--hold', '500'], 'expected drag <name> <X,Y> <X,Y> --hold MS'],
+    [['drag', 'scrub', '200', '800,1790', '--hold', '500'], 'a point must be X,Y in screen pixels'],
+    [['drag', 'scrub', '200,1800', '800,', '--hold', '500'], 'a point must be X,Y in screen pixels'],
+    [['drag', 'scrub', '200,1800', 'right,1790', '--hold', '500'], 'a point must be X,Y in screen pixels'],
+    [['drag', 'scrub', '200,1800', '800,1790'], 'drag needs --hold MS'],
+    [['drag', 'scrub', '200,1800', '800,1790', '--hold', 'long'], '--hold must be a number'],
+    [['drag', 'scrub', '200,1800', '800,1790', '--hold', '-1'], '--hold'],
+    [['drag', 'scrub', '200,1800', '800,1790', '--hold=-1'], '--hold must be a whole number of milliseconds from 0 to 10000'],
+    [['drag', 'scrub', '200,1800', '800,1790', '--hold', '10001'], '--hold must be a whole number of milliseconds from 0 to 10000'],
+    [['drag', 'scrub', '200,1800', '800,1790', '--hold', '0.5'], '--hold must be a whole number of milliseconds from 0 to 10000'],
+  ])('refuses %j', (argv, message) => {
+    const parse = () => parseCommand(argv)
+    expect(parse).toThrow(UsageError)
+    expect(parse).toThrow(message)
   })
 })

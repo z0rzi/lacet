@@ -31,7 +31,8 @@ Run when **any** of these is true — do not wait for "a while":
 
 Read directory by directory, every production file in full, in this order:
 `src/architecture`, `src/data`, `src/store`, `src/map`, `src/recording`, `src/elevation`,
-`src/trails`, `src/activities`, `src/components`, `src/theme`, `src/settings`, `app/`.
+`src/features`, `src/fields`, `src/trails`, `src/activities`, `src/components`, `src/theme`,
+`src/settings`, `app/`.
 For each, look for exactly these, and nothing speculative:
 
 - **Parametric duplication** the `duplication` gate cannot see: two files that differ only by

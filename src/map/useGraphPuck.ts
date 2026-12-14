@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useIsFocused } from 'expo-router'
-import { advanceReplay, indexTrail, puckDistance, type TrailIndex, type TrailReplay } from '../elevation/trailProgress'
+import { advanceReplay, indexTrail, puckDistance, type RouteDisplay, type TrailIndex, type TrailReplay } from '../elevation'
 import { useAppActive } from '../recording/appActivity'
-import type { RouteDisplay } from '../elevation/routeDisplay'
 import type { MapMode } from './mapMode'
 import type { LiveTrackPoint } from '../data/activities/types'
 

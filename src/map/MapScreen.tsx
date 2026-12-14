@@ -24,6 +24,7 @@ import { useSelectedActivity } from './useSelectedActivity'
 import { TrailInfoSheet } from '../trails/TrailInfoSheet'
 import { ActivityInfoSheet } from '../activities/ActivityInfoSheet'
 import { RecordingInfoSheet } from '../recording/RecordingInfoSheet'
+import { elevationGraph } from '../features/components'
 import { useMapStore, type Selection } from '../store/mapStore'
 import { mapMode, trailToShow } from './mapMode'
 import { useRecordingStore } from '../recording/recordingStore'
@@ -87,7 +88,7 @@ export function MapScreen() {
   const [pillMeasure, setPillMeasure] = useState<PillMeasure | null>(null)
   const rest = sheetRest({
     mode,
-    graphShown: display !== null,
+    graphHeight: display && elevationGraph.height,
     navRowHeight: SHEET_NAV_ROW_HEIGHT,
     systemInset: insets.bottom,
   })

@@ -1,6 +1,6 @@
 import { projectY, projectPoint, areaPaths, buildBandTops, linePaths, type YScale } from '../svg'
-import { buildElevationProfile, type ElevationProfile } from '../profile'
-import type { SlopeBand } from '../slope'
+import { buildElevationProfile, type ElevationProfile } from '../../../elevation/profile'
+import type { SlopeBand } from '../../../elevation/slope'
 
 const oneSeg = buildElevationProfile([[
   { lat: 0, lng: 0, ele: 0 },

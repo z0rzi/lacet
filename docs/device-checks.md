@@ -402,7 +402,6 @@ prefix (`IDEA-18` is `T-18`).
   companion", no count, as the code has it) and a delete (asked with the count, the activities
   kept) apply and log ids and counts only. Unobserved: the "This page does not exist" screen for an
   unknown code, which no screen links to (its resolver is unit-tested). Nothing owed.
-
 - **rating-and-weather, a rating and the weather on an activity** (T-157, spec `rating-and-weather`) was
   checked on the device on 2026-12-13: the "before" on the installed release build of `f1ee297` (T-122),
   then the release build of `e40c831`, on the owner's data. Confirmed: the update kept every activity,
@@ -422,3 +421,17 @@ prefix (`IDEA-18` is `T-18`).
   hides "Rain" and on brings it back. Owed, the owner's: the stars' size, spacing and tap feel, the
   weather icons and colours and the `rating` colour in the light theme (both runs were in the dark
   theme).
+- **elevation-door, the elevation computation behind one entry** (T-182, spec `elevation-door`) was
+  checked on the device on 2026-12-13: the "before" on the installed release build of `e40c831`, then
+  the release build of `65f97a4`, on `DEVCHECK` data. Confirmed: the climb trail's card collapsed and
+  open, a saved activity's card, a held drag on the graph (tooltip "173 m · 568 m · +10%", the cursor
+  line, the marker on the route), the same screen once the finger lifts, and a trail with no profile
+  resting on its pip row with a plain route, each pixel-identical below the status bar on the two
+  builds; Settings → Features lists Elevation with no page to open, and People opens its page;
+  recording along the climb, the graph with its puck and the ahead lines with their times ("Next climb
+  in 1 min (140 m) · 40 m to climb", then "Climbing · 1 min to the top (20 m up)"); an effort given
+  through the check hook shown on the saved card; a companion renamed on the People page, then deleted
+  by `cleanup` and gone from it; no `error` line in the log. Unobserved: a trail with no elevation
+  point at all, since the staged one kept its first (T-184). The feel (the marker
+  following the finger on the graph with no lag, a vertical drag started on the graph still moving the
+  card) was the owner's, reported done on 2026-12-14.

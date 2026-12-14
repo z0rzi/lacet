@@ -1,5 +1,5 @@
 import { graphLook } from '../graphLook'
-import { darkColors, lightColors } from '../../theme/colors'
+import { darkColors, lightColors } from '../../../theme/colors'
 
 const themes = [lightColors, darkColors]
 

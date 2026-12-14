@@ -1,7 +1,7 @@
 import { useMapProvider } from './provider'
 import { useTheme } from '../theme/useTheme'
 import { MapTokens } from '../theme/tokens'
-import { useScrubStore } from '../elevation/scrubStore'
+import { useScrubStore } from '../store/scrubStore'
 
 export function ScrubMarkerLayer() {
   const point = useScrubStore((s) => s.point)

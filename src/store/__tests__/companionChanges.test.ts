@@ -1,9 +1,9 @@
 const mockStore = { renameCompanion: jest.fn(), mergeCompanions: jest.fn(), removeCompanion: jest.fn() }
 
-jest.mock('../../../store/companionsStore', () => ({ useCompanionsStore: { getState: () => mockStore } }))
-jest.mock('../../../log', () => ({ ...jest.requireActual('../../../log/errorClass'), logEvent: jest.fn() }))
+jest.mock('../companionsStore', () => ({ useCompanionsStore: { getState: () => mockStore } }))
+jest.mock('../../log', () => ({ ...jest.requireActual('../../log/errorClass'), logEvent: jest.fn() }))
 
-import { logEvent } from '../../../log'
+import { logEvent } from '../../log'
 import { deleteCompanion, mergeCompanions, renameCompanion } from '../companionChanges'
 
 beforeEach(() => jest.clearAllMocks())

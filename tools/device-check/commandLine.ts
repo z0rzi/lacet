@@ -3,6 +3,8 @@ import { build } from './build'
 import { buildHas, buildHolds } from './buildHas'
 import { errorMessage } from './errorMessage'
 import { devcheckName } from './devcheckData'
+import { drag } from './drag'
+import { checkHold } from './dragPlan'
 import { frames } from './frames'
 import { listReport, recordReport, stateReport } from './hookReply'
 import { hookData } from './hookData'
@@ -14,6 +16,7 @@ import { reportNativeErrors } from './nativeErrors'
 import { writeRoute } from './routeFile'
 import type { RouteStart } from './routeSpec'
 import type { ScrollDirection } from './scrollPlan'
+import type { Point } from './screenPoint'
 import { clearSnapshots, snapshot } from './snapshot'
 import { clearStaged, stageGpx } from './stage'
 import { typingScript } from './typing'
@@ -53,10 +56,15 @@ function usage(check: () => void): void {
   }
 }
 
-function point(value: string | undefined, message: string): [number, number] | undefined {
-  const parts = value?.split(',').map(Number)
-  if (parts && (parts.length !== 2 || parts.some((n) => !Number.isFinite(n)))) throw new UsageError(message)
-  return parts && [parts[0], parts[1]]
+function pair(value: string, message: string): [number, number] {
+  const parts = value.split(',').map((part) => (part.trim() === '' ? NaN : Number(part)))
+  if (parts.length !== 2 || parts.some((n) => !Number.isFinite(n))) throw new UsageError(message)
+  return [parts[0], parts[1]]
+}
+
+function screenPoint(value: string, name: string): Point {
+  const [x, y] = pair(value, `${name} must be X,Y in screen pixels`)
+  return { x, y }
 }
 
 // One toolkit command, declared once: everything the usage text, the parser, the runner, a `do`
@@ -195,7 +203,7 @@ const COMMANDS = {
       const { values, positionals } = options(args, { from: { type: 'string' }, bearing: { type: 'string' }, ele: { type: 'string' } })
       const [name, ...stretches] = positionals
       if (!name) throw new UsageError('expected route <name> <stretch>...')
-      const from = point(values.from, '--from must be LAT,LNG')
+      const from = values.from === undefined ? undefined : pair(values.from, '--from must be LAT,LNG')
       const start: Partial<RouteStart> = {
         ...(from ? { lat: from[0], lng: from[1] } : {}),
         ...(values.bearing !== undefined ? { bearing: num(values.bearing, 'bearing') } : {}),
@@ -398,6 +406,25 @@ const COMMANDS = {
     step: true,
     startsTheRecorder: true,
   }),
+  drag: entry({
+    usage: 'drag <name> <X,Y> <X,Y> --hold MS',
+    help: [
+      'one finger down at the first point, along a straight line to the second, held there',
+      'MS (10000 at most), then a shot under it, as shot <name> takes; then it lifts',
+    ],
+    parse: (args: string[]) => {
+      const { values, positionals } = options(args, { hold: { type: 'string' } })
+      const [name, ...ends] = exactly(positionals, 3, 'drag <name> <X,Y> <X,Y> --hold MS')
+      const [from, to] = ends.map((end) => screenPoint(end, 'a point'))
+      const holdMs = num(values.hold, 'hold')
+      if (holdMs === undefined) throw new UsageError('drag needs --hold MS')
+      usage(() => checkHold(holdMs))
+      return { name, from, to, holdMs }
+    },
+    run: (c) => drag(c.name, c.from, c.to, c.holdMs),
+    step: true,
+    startsTheRecorder: true,
+  }),
   back: entry({
     usage: 'back',
     help: [
@@ -450,12 +477,12 @@ const COMMANDS = {
   zoom: entry({
     usage: 'zoom in|out [--at X,Y] [--steps N]',
     help: ['two-finger pinch about a point (default: the screen centre), 10 steps'],
-    parse: (args: string[]): { direction: 'in' | 'out'; at: { x: number; y: number } | undefined; steps: number } => {
+    parse: (args: string[]): { direction: 'in' | 'out'; at: Point | undefined; steps: number } => {
       const { values, positionals } = options(args, { at: { type: 'string' }, steps: { type: 'string', default: '10' } })
       const [direction] = exactly(positionals, 1, 'zoom in|out')
       if (direction !== 'in' && direction !== 'out') throw new UsageError('expected zoom in|out')
-      const at = point(values.at, '--at must be X,Y in screen pixels')
-      return { direction, at: at && { x: at[0], y: at[1] }, steps: num(values.steps, 'steps') ?? 10 }
+      const at = values.at === undefined ? undefined : screenPoint(values.at, '--at')
+      return { direction, at, steps: num(values.steps, 'steps') ?? 10 }
     },
     run: (c) => zoom(c.direction, c.at, c.steps),
     step: true,

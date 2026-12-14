@@ -1,7 +1,6 @@
 import type { DisplaySize } from './phoneState'
+import { requireOnScreen, type Point } from './screenPoint'
 import { toDeviceUnits, type Touchscreen } from './touchscreen'
-
-export interface Point { x: number; y: number }
 
 // Each frame of a pinch: the two fingers, one above the point and one below it.
 export type PinchPlan = [Point, Point][]
@@ -12,9 +11,7 @@ export const MAX_PINCH_STEPS = 50
 // short of a margin at either edge.
 export function planPinch(direction: 'in' | 'out', at: Point, steps: number, display: DisplaySize): PinchPlan {
   if (!Number.isInteger(steps) || steps < 1 || steps > MAX_PINCH_STEPS) throw new Error(`--steps must be a whole number from 1 to ${MAX_PINCH_STEPS}`)
-  if (at.x < 0 || at.y < 0 || at.x >= display.width || at.y >= display.height) {
-    throw new Error(`${at.x},${at.y} is off the screen (${display.width}x${display.height})`)
-  }
+  requireOnScreen(at, display)
   const near = Math.round(display.height / 24)
   const margin = Math.round(display.height / 50)
   const far = Math.min(Math.round(display.height / 6), at.y - margin, display.height - 1 - at.y - margin)

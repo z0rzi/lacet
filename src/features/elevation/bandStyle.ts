@@ -1,4 +1,4 @@
-import { GradeBand } from './profile'
+import type { GradeBand } from '../../elevation'
 
 // Non-colour channel (accessibility): steeper UPHILL → thicker, higher-contrast line.
 export function bandLineWidth(band: GradeBand): number {

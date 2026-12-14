@@ -10,6 +10,9 @@ import { rating } from './rating/rating'
 import { time } from './time/time'
 import { weather } from './weather/weather'
 
+// Offered here because effort's folder is closed to other code.
+export { EFFORTS, type Effort } from './effort/effort'
+
 // The app's features, each declared in its own folder, in the order the Features page lists them.
 // The code is what is stored.
 export const FEATURES = [time, distance, pace, elevation, ahead, effort, rating, weather, description, people] as const

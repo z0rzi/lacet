@@ -14,9 +14,11 @@ import { sheetSnapPoints } from './sheetSnapPoints'
 import { SHEET_COLLAPSED as COLLAPSED, SHEET_OPEN as OPEN } from './sheetIndex'
 import type { SheetRest } from './sheetRest'
 import { useSheetOpen } from './useSheetOpen'
-import { ElevationGraph } from '../elevation/ElevationGraph'
-import type { RouteDisplay } from '../elevation/routeDisplay'
+import { elevationGraph } from '../features/components'
+import type { RouteDisplay } from '../elevation'
 import type { MapMode } from './mapMode'
+
+const ElevationGraph = elevationGraph.component
 
 const DRAG_OFFSET: [number, number] = [-10, 10]
 
@@ -39,6 +41,7 @@ export function MapInfoSheet({
   mode: MapMode
   // The state's resting position.
   rest: SheetRest
+  // What the graph draws, where `rest` holds one.
   display: RouteDisplay | null
   // The graph's you-are-here position as a profile distance; null draws none.
   puck: number | null
@@ -57,7 +60,7 @@ export function MapInfoSheet({
   const [measuredDetails, setMeasuredDetails] = useState(0)
 
   const navCard = rest.kind === 'nav'
-  const pip = pipRow(display !== null)
+  const pip = pipRow(rest.graphHeight)
   const measured = sheetSnapPoints({
     rest,
     detailsHeight: children ? measuredDetails : 0,
@@ -127,7 +130,7 @@ export function MapInfoSheet({
         {navCard ? null : (
           <>
             <CardPipRow height={pip.height} slop={pip.slop} open={open} onToggle={toggle} />
-            {display ? (
+            {rest.graphHeight !== null && display ? (
               <View style={styles.graph}>
                 <ElevationGraph display={display} puck={puck} coveredTop={pip.slop} />
               </View>

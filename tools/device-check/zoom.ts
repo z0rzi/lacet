@@ -1,6 +1,7 @@
 import { serial, shell } from './adb'
-import { pinchScript, planPinch, type Point } from './pinchPlan'
+import { pinchScript, planPinch } from './pinchPlan'
 import { displaySize, refuseWhileMoving, requireForeground } from './screen'
+import type { Point } from './screenPoint'
 import { findTouchscreen } from './touchscreen'
 
 const PINCH_TIMEOUT_MS = 30_000

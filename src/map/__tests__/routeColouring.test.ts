@@ -1,8 +1,6 @@
 import { routeColouring } from '../routeColouring'
-import { routeDisplay } from '../routeDisplay'
-import { slopeBandColour } from '../slopeColour'
+import { routeDisplay, slopeBandColour, type ElePoint } from '../../elevation'
 import { lightColors } from '../../theme/colors'
-import type { ElePoint } from '../profile'
 
 const seg = (eles: number[]): ElePoint[] => eles.map((ele, i) => ({ lat: 0, lng: i * 0.001, ele }))
 

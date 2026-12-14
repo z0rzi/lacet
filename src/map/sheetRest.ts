@@ -18,17 +18,19 @@ export interface SheetRest {
   covered: number
   // The nav row: the nav card itself, and the open graph card's footer, pinned under the details.
   navRowHeight: number
+  // The height of the graph the card holds, or null for none.
+  graphHeight: number | null
 }
 
 export function sheetRest({
   mode,
-  graphShown,
+  graphHeight,
   navRowHeight,
   systemInset,
 }: {
   mode: MapMode
-  // Whether the state has a profile to draw; the nav card never shows one.
-  graphShown: boolean
+  // The height of the graph the state shows, or null for none; the nav card never shows one.
+  graphHeight: number | null
   // The nav card is that row.
   navRowHeight: number
   // The system's bottom inset (gesture or button bar).
@@ -36,12 +38,14 @@ export function sheetRest({
 }): SheetRest {
   const bottomInset = Math.max(MapTokens.overlayPadding, systemInset)
   const nav = mode === 'free'
-  const height = nav ? navRowHeight : sheetHeaderHeight(graphShown)
+  const heldGraph = nav ? null : graphHeight
+  const height = nav ? navRowHeight : sheetHeaderHeight(heldGraph)
   return {
     kind: nav ? 'nav' : 'graph',
     height,
     bottomInset,
     covered: height + bottomInset,
     navRowHeight,
+    graphHeight: heldGraph,
   }
 }

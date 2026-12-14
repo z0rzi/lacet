@@ -1,8 +1,7 @@
-import type { RouteSource } from '../elevation/routeDisplay'
+import type { ElePoint, RouteSource } from '../elevation'
 import type { MapMode } from './mapMode'
 import type { Trail } from '../data/trails/types'
 import type { Activity, TrackPoint } from '../data/activities/types'
-import type { ElePoint } from '../elevation/profile'
 
 export function profileSourceFor(
   mode: MapMode,

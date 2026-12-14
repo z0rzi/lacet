@@ -1,6 +1,5 @@
-import type { GradeBand } from './profile'
-import type { AppColors } from '../theme/colors'
-import { slopeBandColour } from './slopeColour'
+import { slopeBandColour, type GradeBand } from '../../elevation'
+import type { AppColors } from '../../theme/colors'
 
 // One stop of a band's vertical fade: how far down the band's area (0 at its top edge, 1 at the
 // plot's floor) and how opaque its colour is there.

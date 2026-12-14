@@ -1,5 +1,4 @@
 import { deleteActivity } from '../activities/deleteActivity'
-import { deleteCompanion } from '../features/people/companionChanges'
 import { showActivity } from '../activities/showActivity'
 import { installedBuild } from '../log'
 import { useOfflineStore } from '../map/offline/offlineStore'
@@ -9,6 +8,7 @@ import { loadRecording, saveRecording, startFromMap, stopForSave } from '../reco
 import { checkForCapture, discardRecording, pauseRecording, resumeRecording } from '../recording/recordingController'
 import { currentRecordingPhase, useRecordingStore } from '../recording/recordingStore'
 import { useActivitiesStore } from '../store/activitiesStore'
+import { deleteCompanion } from '../store/companionChanges'
 import { useCompanionsStore } from '../store/companionsStore'
 import { launchDecided, useMapStore } from '../store/mapStore'
 import { useTrailsStore } from '../store/trailsStore'

@@ -21,7 +21,7 @@ heuristics and have no discretionary escape. See the "A check enforces a respons
 ## What was fixed (real findings)
 
 - **`exhaustive-deps`** — dishonest dep arrays made honest by memoizing the callbacks the effect/memo
-  actually used (`app/activity/save.tsx`, `src/elevation/ElevationGraph.tsx`).
+  actually used (`app/activity/save.tsx`, `src/features/elevation/ElevationGraph.tsx`).
 - **`set-state-in-effect`** — selected/linked trail/activity now **derived during render** (keyed to
   the id it loaded) instead of cleared with a `setState` in an effect
   (`useSelectedTrail`, `useSelectedActivity`, `ActivityInfoSheet`); later `OfflineLayerChooser`'s

@@ -1,9 +1,9 @@
 import { useMemo } from 'react'
 import { listedNames, type NameChanges } from '../../namedChoices/nameChanges'
 import { NamesPage } from '../../namedChoices/NamesPage'
+import { deleteCompanion, mergeCompanions, renameCompanion } from '../../store/companionChanges'
 import { useCompanionsStore } from '../../store/companionsStore'
 import type { FeaturePageProps } from '../feature'
-import { deleteCompanion, mergeCompanions, renameCompanion } from './companionChanges'
 
 const CHANGES: NameChanges = { rename: renameCompanion, merge: mergeCompanions, remove: deleteCompanion }
 

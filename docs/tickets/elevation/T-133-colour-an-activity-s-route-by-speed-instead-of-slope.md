@@ -18,7 +18,7 @@ Speed needs times, so it applies to an activity and never to a trail.
 
 Found by the scan of 2026-11-28:
 
-- The place is already marked: `src/elevation/routeColouring.ts:7-8`, "future speed-colouring for
+- The place is already marked: `src/map/routeColouring.ts:7-8`, "future speed-colouring for
   activities branches HERE", and the elevation-final spec lists "Speed-colouring itself (only the
   seam that will receive it)" as out of scope.
 - That spec ruled the branch inside `useRouteColouring` (`route.kind === 'activity'` → speed, else

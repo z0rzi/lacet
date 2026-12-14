@@ -2,7 +2,7 @@ import { storedElevationSeries } from '../data/geo/elevationFilter'
 import { elevatedRuns } from '../data/geo/metrics'
 import type { ActivitySummary, TrackPoint } from '../data/activities/types'
 import { sportInfo, type Sport } from '../sport/sport'
-import { factorOfFlatKmh, toblerSeconds } from '../elevation/tobler'
+import { factorOfFlatKmh, toblerSeconds } from '../elevation'
 import { isMovingStep } from './movingStep'
 
 const HISTORY_ACTIVITIES = 5

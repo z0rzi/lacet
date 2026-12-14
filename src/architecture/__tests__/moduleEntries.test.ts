@@ -33,6 +33,22 @@ describe('module entries', () => {
     expect(findModuleEntryViolations(files, LOG).map((v) => v.file)).toEqual(['src/map/a.ts', 'app/_layout.tsx'])
   })
 
+  test('holds the elevation module to its entry', () => {
+    const files = [
+      { path: 'src/elevation/index.ts', content: "export { toblerSeconds } from './tobler'" },
+      { path: 'src/elevation/tobler.ts', content: 'export function toblerSeconds() {}' },
+      { path: 'src/recording/personalFactor.ts', content: "import { toblerSeconds } from '../elevation/tobler'" },
+      { path: 'src/trails/format.ts', content: "import { toblerSeconds } from '../elevation'" },
+    ]
+    expect(findModuleEntryViolations(files)).toEqual([
+      expect.objectContaining({
+        file: 'src/recording/personalFactor.ts',
+        module: 'src/elevation',
+        target: 'src/elevation/tobler.ts',
+      }),
+    ])
+  })
+
   test('allows the entry itself, and files inside the module importing each other', () => {
     const files = [
       ...logFiles,

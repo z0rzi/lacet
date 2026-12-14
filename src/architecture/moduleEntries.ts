@@ -15,6 +15,11 @@ export const MODULE_ENTRIES: ModuleEntry[] = [
     rationale:
       'The debug log is consumed app-wide; src/log/index.ts is its public surface, so its files can be split or renamed without touching consumers (PROP-7).',
   },
+  {
+    module: 'src/elevation',
+    rationale:
+      'Several features and the recording task share the elevation computation; src/elevation/index.ts is what it offers them, so its files can be split or renamed without touching consumers, and no feature owns it.',
+  },
 ]
 
 export interface ModuleEntryViolation {

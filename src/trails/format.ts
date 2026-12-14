@@ -1,6 +1,6 @@
 import type { TrailMetrics } from '../data/trails/types'
 import { formatDistance, formatDuration, formatElevation } from '../format/units'
-import type { ClimbAhead, TrailAhead } from '../elevation/trailAhead'
+import type { ClimbAhead, TrailAhead } from '../elevation'
 import type { MetricTile } from '../components/MetricsGrid'
 
 // How many activities a trail's family holds (D105).

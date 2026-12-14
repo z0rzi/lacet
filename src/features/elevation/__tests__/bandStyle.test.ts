@@ -1,5 +1,5 @@
 import { bandLineWidth, bandLineContrast } from '../bandStyle'
-import type { GradeBand } from '../profile'
+import type { GradeBand } from '../../../elevation'
 
 describe('bandLineWidth', () => {
   it('locks the width per band', () => {

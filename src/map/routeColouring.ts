@@ -1,8 +1,6 @@
-import type { ColouredLine } from '../map/provider/types'
+import type { ColouredLine } from './provider/types'
 import type { AppColors } from '../theme/colors'
-import { buildSlopeRuns } from './mapSlope'
-import { slopeBandColour } from './slopeColour'
-import type { RouteDisplay } from './routeDisplay'
+import { buildSlopeRuns, slopeBandColour, type RouteDisplay } from '../elevation'
 
 // Slope-colours a route today. This layer OWNS the metric choice — future speed-colouring for
 // activities branches HERE, keeping the map seam metric-agnostic. The bands arrive already

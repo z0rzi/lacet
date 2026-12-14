@@ -1,7 +1,7 @@
 import type { ShowActivityOutcome } from '../activities/showActivity'
 import type { ActivityFormFields } from '../data/activities/types'
 import type { Difficulty } from '../data/trails/types'
-import { EFFORTS, type Effort } from '../features/effort/effort'
+import { EFFORTS, type Effort } from '../features'
 import { readFieldValues } from '../fields/storedFields'
 import type { FollowMode } from '../map/followCamera'
 import type { MapMode } from '../map/mapMode'

@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { routeDisplay, type RouteDisplay } from '../elevation/routeDisplay'
+import { routeDisplay, type RouteDisplay } from '../elevation'
 import { usePreferencesStore } from '../settings/preferencesStore'
 import { logEvent } from '../log'
 import { profileSourceFor } from './profileSource'

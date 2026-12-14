@@ -1,5 +1,5 @@
 import { GradeBand } from './profile'
-import { AppColors } from '../theme/colors'
+import type { AppColors } from '../theme/colors'
 
 export function slopeBandColour(band: GradeBand, c: AppColors): string {
   return band === 'steep' ? c.slopeSteep

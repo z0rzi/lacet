@@ -24,22 +24,27 @@ forbidden token. It runs with every `npm test` / `npm run verify`, locally, in t
 hook, and in CI. `SEAMS` is the only source of truth: other docs point here rather than listing
 seams, and the table below mirrors the array — if they ever disagree, the array is right.
 
-Five sibling gates use the same scan: `importRules.ts` (one-way directory bans on what a
-directory may *import*), `exportRules.ts` (directory-scoped bans on what a directory may
+Six sibling gates use the same scan: `importRules.ts` (one-way directory bans on what a
+directory may *import*, its subpaths included — for one, nothing under `src/elevation/` may import
+React, React Native, the theme's hook, the store library, the preferences store or a shared store), `exportRules.ts` (directory-scoped bans on what a directory may
 *export* — today, nothing under `src/data/` may export a `format` symbol followed by a capital
 letter), `moduleEntries.ts` (modules whose `index` is the only file outside code may import —
-today `src/log`), `duplication.ts` (verbatim copies of 8+ significant lines, across or within
-files) and `unusedExports.ts` (every export has an importer outside its own file and the tests;
-its header states how barrels, `export *`, defaults, types and expo-router routes are counted).
-All five fail `npm run verify` with a report naming the files. For `importRules.ts`,
+today `src/log` and `src/elevation`), `featureFolders.ts` (only a feature's own files, the feature list and the
+components list import from its folder, `src/features/<code>/`, type imports included;
+[`features.md`](features.md) says where everyone else goes), `duplication.ts` (verbatim copies of
+8+ significant lines, across or within files) and `unusedExports.ts` (every export has an importer
+outside its own file and the tests; its header states how barrels, `export *`, defaults, types and
+expo-router routes are counted).
+All six fail `npm run verify` with a report naming the files. For `importRules.ts`,
 `duplication.ts` and `unusedExports.ts` the only escape is a registered entry with a rationale,
-never an inline disable; `exportRules.ts` and `moduleEntries.ts` have no exemption mechanism at
-all.
+never an inline disable; `exportRules.ts`, `moduleEntries.ts` and `featureFolders.ts` have no
+exemption mechanism at all.
 
 The cycle (`importGraph.ts`) and duplication gates also scan the agent tooling under `tools/`
 (`APP_AND_TOOLING_ROOTS` in `sourceScan.ts`): it is agent-written code of the same risk as `src/`. The
-seam, import-rule, export-rule, module-entry and unused-export gates model the app and leave it out;
-the unused-export gate would also misread `tools/device-check/cli.ts`, an entry point nothing imports.
+seam, import-rule, export-rule, module-entry, feature-folder and unused-export gates model the app
+and leave it out; the unused-export gate would also misread `tools/device-check/cli.ts`, an entry
+point nothing imports.
 
 `headlessEntry.ts` holds the bundle entry, which Android also runs for a background location
 delivery with no route rendered (`docs/specs-archives/2026-11-14-recording-survives-process-death-design.md`

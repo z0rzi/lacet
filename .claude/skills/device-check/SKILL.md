@@ -118,8 +118,8 @@ Report those as `owner to verify` and never claim them.
   Mark the checks left `blocked`, say early in your reply that the phone dropped off so the owner
   can replug it, and report that the phone may still stand on the mock until `walk stop` runs.
 - **The owner's other apps stay out.** Every command that looks or touches (`labels`, `shot`,
-  `frames`, `tap`, `zoom`, `scroll`, `wait-for`, `back`, `type`, `clear`, `enter`) refuses when another app
-  is in front (a system picker or share sheet your check opened is fine), and `frames` deletes a
+  `frames`, `tap`, `zoom`, `scroll`, `drag`, `wait-for`, `back`, `type`, `clear`, `enter`) refuses when
+  another app is in front (a system picker or share sheet your check opened is fine), and `frames` deletes a
   burst that ends on another app. Screenshots, gestures, keys and text go through those commands, so
   each one is checked; raw `input` is only for the app switcher and waking the screen (Looking and
   driving).
@@ -185,6 +185,7 @@ Report those as `owner to verify` and never claim them.
 | `crop <shot> <label>` | cuts a shot to one control |
 | `tap <label> [--hold MS] [--until <label> \| --until-gone <label>] [--timeout S]` | taps (or long-presses) by accessibility label or text once it stands still, then waits for the label to appear or go (default 10 s) or, with none named, for the screen to settle; prints what it caused and the labels on screen |
 | `scroll up\|down` | drags the largest list on screen by a third of its height, inside it (`down` brings the rows below), then waits for it to settle; prints what it caused and the labels on screen |
+| `drag <name> <X,Y> <X,Y> --hold MS` | one finger down at the first point, along a straight line to the second, held there MS (10000 at most), then a `shot` under it, whose files and labels line it prints; then it lifts, also when the shot fails; refuses, sending no gesture, a point off the screen |
 | `back` | presses the back key, then waits for the screen to settle as a tap does; prints what it caused and the labels on screen |
 | `type '<text>'` | types into the focused text field (tap it first), spaces as they are; reads the screen first and refuses, sending no key, when nothing has focus (`nothing has focus`) or the focus is on a control that is not a text field, named by its label or class; printable ASCII only, another character is refused by name |
 | `clear` | empties the focused text field, whatever it holds and wherever its cursor stands, so that `type` then replaces its text (the save form's default name); reads the screen first and refuses, sending no key, as `type` does; returns once the keys are sent, without a read after |
@@ -195,11 +196,11 @@ Report those as `owner to verify` and never claim them.
 | `build-has <string>` / `build-has --commit <rev>` | whether the installed JS bundle holds the string, for a build older than identities / whether the installed build holds the commit, from the identity `state` gives, or on a build without hooks the capture's last launch |
 | `log [--area AREA]...` | the debug log's entries recorded since the check's first command, every process, oldest first, a header line opening each process and the gaps in place, then the capture's path; `--area` keeps one area (repeat it) |
 | `native-errors` | Mapbox source/layer, `ReactNativeJS` and FATAL lines since the app's process started, positions redacted; exits 1 on any |
-| `do '<step>'...` | runs steps in order in one command, each a quoted command line (`state`, `list`, `select`, `clear-selection`, `snapshot`, `tap`, `wait-for`, `labels`, `shot`, `frames`, `crop`, `zoom`, `scroll`, `back`, `type`, `clear`, `enter`, `log`), each under a `[n/N]` header; every step is checked before the first runs, and the first failure ends the list with that step's exit code and the count not run |
+| `do '<step>'...` | runs steps in order in one command, each a quoted command line (`state`, `list`, `select`, `clear-selection`, `snapshot`, `tap`, `wait-for`, `labels`, `shot`, `frames`, `crop`, `zoom`, `scroll`, `drag`, `back`, `type`, `clear`, `enter`, `log`), each under a `[n/N]` header; every step is checked before the first runs, and the first failure ends the list with that step's exit code and the count not run |
 
 Evidence lands in `.scratch/device-checks/<YYYY-MM-DD>/`, numbered in order.
 
-Every read of the screen (`labels`, `shot`, `tap`, `wait-for`, `scroll`, `back`, `enter`) goes
+Every read of the screen (`labels`, `shot`, `tap`, `wait-for`, `scroll`, `drag`, `back`, `enter`) goes
 through the **reader**, the Appium UiAutomator2 server on the phone, which reads any screen in well under a
 second, while On Foot records and while a walk moves too; a hook never uses it. A read starts it
 when it does not answer (`reader … started in N s` on stderr; a restart mid-check is worth a line
@@ -268,6 +269,12 @@ label, named.
   waits for it to settle, so the rows it prints overlap the ones before and none is skipped; at
   the end of a list the rows stay those of the scroll before. A long read is one `do` list of
   `scroll down` steps. The labels line gives every row's text, a detail repeated by many rows too.
+- **Hold a finger down with `drag`**, for what shows only under it, such as the elevation graph's
+  tooltip: `drag scrub 250,1900 800,1900 --hold 500`. It takes points because such a target may have
+  no label: read them off a full-size `shot` (a `.half.png`'s pixels are half the screen's). The
+  shot is taken once the hold is over, so a longer `--hold` gives a slow drawing time to finish, and
+  the finger stays down the second or so the shot takes. What the lift causes is the next command's
+  to read. How the drag feels stays the owner's.
 - **Raw input, for what the toolkit lacks**: the app switcher (Rules), and `input keyevent 224`
   then `wm dismiss-keyguard` when the screen is off. If a PIN is asked, stop and report it.
 - **The debug log is the first evidence for app behaviour: read it with `devcheck log`, or Read

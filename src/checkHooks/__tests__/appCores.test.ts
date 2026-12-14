@@ -10,7 +10,7 @@ jest.mock('../../recording/mapRecording', () => ({ ...jest.requireActual('../../
 jest.mock('../../../modules/check-hooks', () => ({ hookFolder: jest.fn() }))
 jest.mock('../../trails/deleteTrail', () => ({ deleteTrail: jest.fn(async () => ({ wasRecordedAlong: false })) }))
 jest.mock('../../activities/deleteActivity', () => ({ deleteActivity: jest.fn(async () => {}) }))
-jest.mock('../../features/people/companionChanges', () => ({ deleteCompanion: jest.fn(async () => {}) }))
+jest.mock('../../store/companionChanges', () => ({ deleteCompanion: jest.fn(async () => {}) }))
 jest.mock('../../trails/importTrail', () => ({ importTrail: jest.fn(async () => ({ ok: true, id: 31 })) }))
 // The snapshot's files are native: the hook folder, the database engine, the app's storage.
 jest.mock('../snapshot', () => ({ takeSnapshot: jest.fn() }))
@@ -21,7 +21,7 @@ jest.mock('expo-constants', () => ({
 
 import { hookFolder } from '../../../modules/check-hooks'
 import { deleteActivity } from '../../activities/deleteActivity'
-import { deleteCompanion } from '../../features/people/companionChanges'
+import { deleteCompanion } from '../../store/companionChanges'
 import type { OfflineController } from '../../map/provider/types'
 import { deleteTrail } from '../../trails/deleteTrail'
 import { importTrail } from '../../trails/importTrail'

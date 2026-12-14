@@ -1,4 +1,4 @@
-import { formatElevation } from '../format/units'
+import { formatElevation } from '../../format/units'
 
 export interface AxisTick { ele: number; label: string }
 
