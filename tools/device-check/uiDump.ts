@@ -23,7 +23,7 @@ const decode = (s: string) =>
     return ENTITIES[code] ?? whole
   })
 
-function parseBounds(raw: string | undefined): Bounds {
+export function parseBounds(raw: string | undefined): Bounds {
   const m = raw?.match(/^\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]$/)
   if (!m) return { left: 0, top: 0, right: 0, bottom: 0 }
   return { left: Number(m[1]), top: Number(m[2]), right: Number(m[3]), bottom: Number(m[4]) }

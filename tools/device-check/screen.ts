@@ -1,7 +1,7 @@
 import { shell } from './adb'
-import { APP_PACKAGE, classifyForeground, classifyServices, parseDisplaySize, type DisplaySize, type FixIntake, type Foreground } from './phoneState'
+import { APP_PACKAGE, classifyForeground, classifyServices, parseDisplaySize, parseKeyboardArea, type DisplaySize, type FixIntake, type Foreground } from './phoneState'
 import { readTree } from './reader'
-import { parseUiDump, type UiNode } from './uiDump'
+import { parseUiDump, type Bounds, type UiNode } from './uiDump'
 import { runningMove } from './phoneStore'
 
 async function foreground(): Promise<Foreground> {
@@ -44,6 +44,10 @@ export async function launchOnFoot(): Promise<void> {
 
 export async function displaySize(): Promise<DisplaySize> {
   return parseDisplaySize(await shell('wm size'))
+}
+
+export async function keyboardArea(): Promise<Bounds | null> {
+  return parseKeyboardArea(await shell("dumpsys window | grep 'InsetsSource type=' || true"))
 }
 
 export function refuseWhileMoving(serial: string, what: string): void {

@@ -184,7 +184,7 @@ Report those as `owner to verify` and never claim them.
 | `frames <name> --count N --every MS` | N screenshots (2 to 10) MS apart, as one half-width strip, with each frame's time |
 | `crop <shot> <label>` | cuts a shot to one control |
 | `tap <label> [--hold MS] [--until <label> \| --until-gone <label>] [--timeout S]` | taps (or long-presses) by accessibility label or text once it stands still, then waits for the label to appear or go (default 10 s) or, with none named, for the screen to settle; prints what it caused and the labels on screen |
-| `scroll up\|down` | drags the largest list on screen by a third of its height, inside it (`down` brings the rows below), then waits for it to settle; prints what it caused and the labels on screen |
+| `scroll up\|down` | drags the largest list on screen by a third of its height, inside it and above an open keyboard (`down` brings the rows below), then waits for it to settle; prints what it caused and the labels on screen |
 | `drag <name> <X,Y> <X,Y> --hold MS` | one finger down at the first point, along a straight line to the second, held there MS (10000 at most), then a `shot` under it, whose files and labels line it prints; then it lifts, also when the shot fails; refuses, sending no gesture, a point off the screen |
 | `back` | presses the back key, then waits for the screen to settle as a tap does; prints what it caused and the labels on screen |
 | `type '<text>'` | types into the focused text field (tap it first), spaces as they are; reads the screen first and refuses, sending no key, when nothing has focus (`nothing has focus`) or the focus is on a control that is not a text field, named by its label or class; printable ASCII only, another character is refused by name |
@@ -267,8 +267,10 @@ label, named.
 - **Scroll with `scroll down` and `scroll up`**, for a claim about a list's screen or a long read
   in the app (the debug log). Each drags the largest list on screen by a third of its height and
   waits for it to settle, so the rows it prints overlap the ones before and none is skipped; at
-  the end of a list the rows stay those of the scroll before. A long read is one `do` list of
-  `scroll down` steps. The labels line gives every row's text, a detail repeated by many rows too.
+  the end of a list the rows stay those of the scroll before. With the keyboard open the drag stays
+  above it, and is refused, sending no gesture, when the list has no room there: `back` closes the
+  keyboard. A long read is one `do` list of `scroll down` steps. The labels line gives every row's
+  text, a detail repeated by many rows too.
 - **Hold a finger down with `drag`**, for what shows only under it, such as the elevation graph's
   tooltip: `drag scrub 250,1900 800,1900 --hold 500`. It takes points because such a target may have
   no label: read them off a full-size `shot` (a `.half.png`'s pixels are half the screen's). The
@@ -352,12 +354,12 @@ but `start` refuses it: end it through the screen too.
 
 On the save form, the name field has no label of its own: tap it by the text it holds, the default
 name `labels` shows (`<Sport> along DEVCHECK <trail>`, or `<Sport> on <date>` with no trail), then
-`clear` and `type 'DEVCHECK <what it tests>'`. Save with **Save**, the icon on the header's line, or
-with **Save activity**, the button ending the form. After typing, use **Save**: the keyboard is open,
-and a `scroll` would drag across it and swipe-type into the name (T-172). With the keyboard closed,
-the form's fields push **Save activity** below the screen: `scroll down` until **Discard activity**,
-under it, shows. Before that, a tap on **Save activity** lands on the screen's title, which reads the
-same, and does nothing.
+`clear` and `type 'DEVCHECK <what it tests>'`. `back` then closes the keyboard and leaves the form
+open: do it before tapping anything lower, since a `tap` on a control the keyboard covers hits the
+keyboard (T-183). Save with **Save**, the icon on the header's line, or with **Save activity**, the
+button ending the form. The form's fields push that button below the screen: `scroll down` until
+**Discard activity**, under it, shows. Before that, a tap on **Save activity** lands on the screen's
+title, which reads the same, and does nothing.
 
 A claim about the picker, the trail form or the delete dialog drives them with `tap` the same way:
 map card → **Trails** or **Activities** → the row's **Trail actions** or **Activity actions**. For

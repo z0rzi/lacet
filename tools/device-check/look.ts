@@ -3,7 +3,7 @@ import { basename, join } from 'node:path'
 import { adbBuffer, serial, shell, sleep, TIMEOUT } from './adb'
 import { evidenceDir, nextShotBase, slug } from './evidence'
 import { ffmpeg } from './ffmpeg'
-import { allowedForeground, readScreen, requireForeground, UNREADABLE_FRONT, type ScreenRead } from './screen'
+import { allowedForeground, keyboardArea, readScreen, requireForeground, UNREADABLE_FRONT, type ScreenRead } from './screen'
 import { ReaderAnsweredError } from './reader'
 import { scrollSwipe, type ScrollDirection } from './scrollPlan'
 import { notReached, outcomeAtCap, outcomeReport, reached, tapOutcome, type Expected, type TapOutcome } from './tapOutcome'
@@ -149,9 +149,10 @@ function outcomeText(done: string, expected: Expected | null, capS: number, afte
 export const settleAfter = (before: UiNode[]) => awaitOutcome(null, before, SETTLE_CAP_S)
 export const settledText = (done: string, after: Polled<TapOutcome>) => outcomeText(done, null, SETTLE_CAP_S, after)
 
-// Drags the largest list of the screen read as `nodes`; false when nothing there scrolls.
+// Drags the largest list of the screen read as `nodes`, clear of the keyboard; false when nothing
+// there scrolls.
 async function swipe(nodes: UiNode[], direction: ScrollDirection): Promise<boolean> {
-  const plan = scrollSwipe(nodes, direction)
+  const plan = scrollSwipe(nodes, direction, await keyboardArea())
   if (plan === null) return false
   await shell(`input swipe ${plan.x} ${plan.from} ${plan.x} ${plan.to} ${plan.ms}`)
   return true

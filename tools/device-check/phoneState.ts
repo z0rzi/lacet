@@ -1,3 +1,5 @@
+import { hasArea, parseBounds, type Bounds } from './uiDump'
+
 export const APP_PACKAGE = 'com.zorzi.onfootrn'
 
 // The app's folder on shared storage (its `hookFolder()`), which adb reads and writes: a snapshot's
@@ -41,4 +43,15 @@ export function parseDisplaySize(wmSize: string): DisplaySize {
   const m = /Override size: (\d+)x(\d+)/.exec(wmSize) ?? /Physical size: (\d+)x(\d+)/.exec(wmSize)
   if (!m) throw new Error(`cannot read the display size from \`wm size\`: ${wmSize.trim() || 'no output'}`)
   return { width: Number(m[1]), height: Number(m[2]) }
+}
+
+// From `dumpsys window`: the part of the screen the on-screen keyboard takes, null while it is
+// closed. A read of the screen does not tell: a list keeps its whole bounds under the keyboard.
+export function parseKeyboardArea(dumpsysWindow: string): Bounds | null {
+  const m = /InsetsSource type=ITYPE_IME frame=(\S+) .*?\bvisible=(true|false)/.exec(dumpsysWindow)
+  if (!m) throw new Error('cannot tell whether the keyboard is open: `dumpsys window` lists no ITYPE_IME')
+  if (m[2] === 'false') return null
+  const area = parseBounds(m[1])
+  if (!hasArea(area)) throw new Error(`cannot read the open keyboard's area from \`dumpsys window\`: ${m[0]}`)
+  return area
 }

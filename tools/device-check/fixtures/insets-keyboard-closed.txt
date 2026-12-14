@@ -1,0 +1,22 @@
+        InsetsSource type=ITYPE_STATUS_BAR frame=[0,0][1080,113] visible=true insetsRoundedCornerFrame=false
+        InsetsSource type=ITYPE_NAVIGATION_BAR frame=[0,2352][1080,2400] visible=true insetsRoundedCornerFrame=false
+        InsetsSource type=ITYPE_LEFT_GESTURES frame=[0,0][90,2400] visible=true insetsRoundedCornerFrame=false
+        InsetsSource type=ITYPE_RIGHT_GESTURES frame=[990,0][1080,2400] visible=true insetsRoundedCornerFrame=false
+        InsetsSource type=ITYPE_TOP_MANDATORY_GESTURES frame=[0,0][1080,143] visible=true insetsRoundedCornerFrame=false
+        InsetsSource type=ITYPE_BOTTOM_MANDATORY_GESTURES frame=[0,2304][1080,2400] visible=true insetsRoundedCornerFrame=false
+        InsetsSource type=ITYPE_LEFT_DISPLAY_CUTOUT frame=[0,0][-100000,2400] visible=true insetsRoundedCornerFrame=false
+        InsetsSource type=ITYPE_TOP_DISPLAY_CUTOUT frame=[0,0][1080,107] visible=true insetsRoundedCornerFrame=false
+        InsetsSource type=ITYPE_RIGHT_DISPLAY_CUTOUT frame=[100000,0][1080,2400] visible=true insetsRoundedCornerFrame=false
+        InsetsSource type=ITYPE_BOTTOM_DISPLAY_CUTOUT frame=[0,100000][1080,2400] visible=true insetsRoundedCornerFrame=false
+        InsetsSource type=ITYPE_TOP_TAPPABLE_ELEMENT frame=[0,0][1080,113] visible=true insetsRoundedCornerFrame=false
+        InsetsSource type=ITYPE_BOTTOM_TAPPABLE_ELEMENT frame=[0,0][0,0] visible=true insetsRoundedCornerFrame=false
+        InsetsSource type=ITYPE_IME frame=[0,0][0,0] visibleFrame=[0,2352][1080,2400] visible=false insetsRoundedCornerFrame=false
+        mSource=InsetsSource type=ITYPE_IME frame=[0,0][0,0] visibleFrame=[0,2352][1080,2400] visible=false insetsRoundedCornerFrame=false
+        mSource=InsetsSource type=ITYPE_BOTTOM_TAPPABLE_ELEMENT frame=[0,0][0,0] visible=true insetsRoundedCornerFrame=false
+        mSource=InsetsSource type=ITYPE_TOP_TAPPABLE_ELEMENT frame=[0,0][1080,113] visible=true insetsRoundedCornerFrame=false
+        mSource=InsetsSource type=ITYPE_BOTTOM_MANDATORY_GESTURES frame=[0,2304][1080,2400] visible=true insetsRoundedCornerFrame=false
+        mSource=InsetsSource type=ITYPE_TOP_MANDATORY_GESTURES frame=[0,0][1080,143] visible=true insetsRoundedCornerFrame=false
+        mSource=InsetsSource type=ITYPE_RIGHT_GESTURES frame=[990,0][1080,2400] visible=true insetsRoundedCornerFrame=false
+        mSource=InsetsSource type=ITYPE_LEFT_GESTURES frame=[0,0][90,2400] visible=true insetsRoundedCornerFrame=false
+        mSource=InsetsSource type=ITYPE_NAVIGATION_BAR frame=[0,2352][1080,2400] visible=true insetsRoundedCornerFrame=false
+        mSource=InsetsSource type=ITYPE_STATUS_BAR frame=[0,0][1080,113] visible=true insetsRoundedCornerFrame=false

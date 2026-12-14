@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { classifyForeground, classifyServices, parseDisplaySize } from '../phoneState'
+import { classifyForeground, classifyServices, parseDisplaySize, parseKeyboardArea } from '../phoneState'
 
 const fixture = (name: string) => readFileSync(join(__dirname, '..', 'fixtures', name), 'utf8')
 
@@ -50,5 +50,23 @@ describe('parseDisplaySize', () => {
 
   it('throws on anything else', () => {
     expect(() => parseDisplaySize('')).toThrow('wm size')
+  })
+})
+
+describe('parseKeyboardArea', () => {
+  it('reads the part of the screen an open keyboard takes', () => {
+    expect(parseKeyboardArea(fixture('insets-keyboard-open.txt'))).toEqual({ left: 0, top: 1618, right: 1080, bottom: 2400 })
+  })
+
+  it('is null while the keyboard is closed', () => {
+    expect(parseKeyboardArea(fixture('insets-keyboard-closed.txt'))).toBeNull()
+  })
+
+  it('throws when the output lists no keyboard', () => {
+    expect(() => parseKeyboardArea('')).toThrow('cannot tell whether the keyboard is open')
+  })
+
+  it('throws, quoting it, on an open keyboard with no readable area', () => {
+    expect(() => parseKeyboardArea('InsetsSource type=ITYPE_IME frame=[0,0][0,0] visible=true')).toThrow('frame=[0,0][0,0]')
   })
 })
