@@ -1,8 +1,8 @@
 ---
 category: enhancement
-size:
+size: M
 triage: needs-grilling
-priority:
+priority: next
 origin: owner
 filed: 2026-12-14
 blocked_by: []
