@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { enterScript, refuseWithoutField, typingScript } from '../typing'
+import { clearScript, enterScript, focusedField, typingScript } from '../typing'
 import { parseUiDump } from '../uiDump'
 
 const fixture = (name: string) => readFileSync(join(__dirname, '..', 'fixtures', name), 'utf8')
@@ -47,24 +47,24 @@ describe('typingScript', () => {
   })
 })
 
-describe('refuseWithoutField', () => {
+describe('focusedField', () => {
   it('refuses when nothing has focus', () => {
-    expect(() => refuseWithoutField(parseUiDump(fixture('server-map-idle.xml')))).toThrow('nothing has focus: tap a field first')
+    expect(() => focusedField(parseUiDump(fixture('server-map-idle.xml')))).toThrow('nothing has focus: tap a field first')
   })
 
   it('refuses a focused control that is not a field, naming it by its label', () => {
     const startFocused = focusedOn('server-map-idle.xml', 'content-desc="Start recording"')
-    expect(() => refuseWithoutField(startFocused)).toThrow('focus is on "Start recording", not a text field: tap a field first')
+    expect(() => focusedField(startFocused)).toThrow('focus is on "Start recording", not a text field: tap a field first')
   })
 
   it('names a focused control with no label by its class', () => {
     const rootFocused = focusedOn('server-map-idle.xml', 'class="android.widget.FrameLayout"')
-    expect(() => refuseWithoutField(rootFocused)).toThrow('focus is on android.widget.FrameLayout, not a text field: tap a field first')
+    expect(() => focusedField(rootFocused)).toThrow('focus is on android.widget.FrameLayout, not a text field: tap a field first')
   })
 
-  it('lets a focused text field be typed into', () => {
+  it('gives the focused text field, to be typed into', () => {
     const descriptionFocused = focusedOn('ui-save-activity.xml', 'text="Optional"')
-    expect(() => refuseWithoutField(descriptionFocused)).not.toThrow()
+    expect(focusedField(descriptionFocused)).toMatchObject({ text: 'Optional', className: 'android.widget.EditText', focused: true })
   })
 })
 
@@ -80,5 +80,36 @@ describe('enterScript', () => {
   it('refuses a focused control that is not a field, naming it', () => {
     const startFocused = focusedOn('server-map-idle.xml', 'content-desc="Start recording"')
     expect(() => enterScript(startFocused)).toThrow('focus is on "Start recording", not a text field: tap a field first')
+  })
+})
+
+describe('clearScript', () => {
+  const keys = (key: string, count: number) => Array<string>(count).fill(key).join(' ')
+
+  it('deletes as many characters after the cursor, then before it, as the focused field holds', () => {
+    const forward = keys('KEYCODE_FORWARD_DEL', 12)
+    const backward = keys('KEYCODE_DEL', 12)
+    expect(clearScript(parseUiDump(fixture('server-rename-companion-sheet.xml')))).toBe(`input keyevent ${forward} ${backward}`)
+  })
+
+  it('deletes the default name the save form opens on', () => {
+    const nameFocused = focusedOn('ui-save-activity.xml', 'text="Activity name"')
+    expect(clearScript(nameFocused)).toBe(`input keyevent ${keys('KEYCODE_FORWARD_DEL', 13)} ${keys('KEYCODE_DEL', 13)}`)
+  })
+
+  it('sends one key each way into a field that reads empty', () => {
+    const sheet = fixture('server-rename-companion-sheet.xml').replace('text="DEVCHECK Zed" content-desc="Companion name"', 'text="" content-desc="Companion name"')
+    expect(clearScript(parseUiDump(sheet))).toBe('input keyevent KEYCODE_FORWARD_DEL KEYCODE_DEL')
+  })
+
+  it('refuses, sending no key, with the message type gives when nothing has focus', () => {
+    const idle = parseUiDump(fixture('server-map-idle.xml'))
+    expect(() => clearScript(idle)).toThrow('nothing has focus: tap a field first')
+    expect(() => focusedField(idle)).toThrow('nothing has focus: tap a field first')
+  })
+
+  it('refuses a focused control that is not a field, naming it as type does', () => {
+    const startFocused = focusedOn('server-map-idle.xml', 'content-desc="Start recording"')
+    expect(() => clearScript(startFocused)).toThrow('focus is on "Start recording", not a text field: tap a field first')
   })
 })

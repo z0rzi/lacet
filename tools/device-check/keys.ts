@@ -2,7 +2,7 @@ import { serial, shell } from './adb'
 import { settledText, settleAfter } from './look'
 import { readScreen, requireForeground } from './screen'
 import type { UiNode } from './uiDump'
-import { enterScript, refuseWithoutField, typingScript } from './typing'
+import { clearScript, enterScript, focusedField, typingScript } from './typing'
 
 // Sends the `adb shell` line `scriptFor` gives for the screen in front, read once before it, and
 // returns that read.
@@ -35,8 +35,14 @@ export async function hideKeyboard(): Promise<void> {
 export async function typeText(text: string): Promise<string> {
   const script = typingScript(text)
   await sendFor((screen) => {
-    refuseWithoutField(screen)
+    focusedField(screen)
     return script
   })
   return `typed "${text}"`
+}
+
+// Empties the field that has the focus; refused, with no key sent, as typing is.
+export async function clear(): Promise<string> {
+  await sendFor(clearScript)
+  return 'cleared the focused field'
 }

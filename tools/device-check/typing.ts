@@ -26,11 +26,12 @@ export function typingScript(text: string): string {
     .join(' && ')
 }
 
-// Keys sent with no text field focused reach whichever control has the focus.
-export function refuseWithoutField(nodes: UiNode[]): void {
+// Keys sent with no text field focused reach whichever control has the focus: the field that has
+// it, or a refusal naming what has it instead.
+export function focusedField(nodes: UiNode[]): UiNode {
   const focused = nodes.find((node) => node.focused)
   if (focused === undefined) throw new Error('nothing has focus: tap a field first')
-  if (isEditable(focused)) return
+  if (isEditable(focused)) return focused
   const [label] = labelsOf(focused)
   const named = label === undefined ? focused.className : `"${label}"`
   throw new Error(`focus is on ${named}, not a text field: tap a field first`)
@@ -38,6 +39,16 @@ export function refuseWithoutField(nodes: UiNode[]): void {
 
 // The `adb shell` line pressing Enter in the field read as focused in `nodes`; refused as typing is.
 export function enterScript(nodes: UiNode[]): string {
-  refuseWithoutField(nodes)
+  focusedField(nodes)
   return 'input keyevent KEYCODE_ENTER'
+}
+
+const repeated = (key: string, count: number) => Array<string>(count).fill(key)
+
+// The `adb shell` line emptying the field read as focused in `nodes`, wherever its cursor or
+// selection stands: as many forward deletes as it holds characters, then as many deletes. An empty
+// field reads its hint as its text, and a delete with nothing left to delete does nothing.
+export function clearScript(nodes: UiNode[]): string {
+  const count = Math.max(1, focusedField(nodes).text.length)
+  return `input keyevent ${[...repeated('KEYCODE_FORWARD_DEL', count), ...repeated('KEYCODE_DEL', count)].join(' ')}`
 }

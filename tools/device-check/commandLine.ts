@@ -7,7 +7,7 @@ import { frames } from './frames'
 import { listReport, recordReport, stateReport } from './hookReply'
 import { hookData } from './hookData'
 import { checkBurst } from './framesPlan'
-import { back, enter, typeText } from './keys'
+import { back, clear, enter, typeText } from './keys'
 import { readLog } from './logCommand'
 import { crop, labels, scroll, shot, tap, waitFor, type TapOptions } from './look'
 import { reportNativeErrors } from './nativeErrors'
@@ -15,6 +15,7 @@ import { writeRoute } from './routeFile'
 import type { RouteStart } from './routeSpec'
 import type { ScrollDirection } from './scrollPlan'
 import { clearSnapshots, snapshot } from './snapshot'
+import { clearStaged, stageGpx } from './stage'
 import { typingScript } from './typing'
 import { walkJump, walkStatus, walkStop, walkTo, type MoveOptions } from './walk'
 import { cleanup, deleteItem, importGpx } from './writeHooks'
@@ -222,6 +223,18 @@ const COMMANDS = {
     step: { refused: A_WRITE },
     startsTheRecorder: true,
   }),
+  'stage-gpx': entry({
+    usage: 'stage-gpx <file>',
+    help: [
+      'push a GPX into the shared Download folder, named after its title, where the',
+      "system file picker lists it, for an import through the app's own screens; refused",
+      'unless its own title starts with DEVCHECK',
+    ],
+    parse: (args: string[]) => ({ file: exactly(args, 1, 'stage-gpx <file>')[0] }),
+    run: (c) => stageGpx(c.file),
+    step: { refused: 'it writes a file to shared storage: run it on its own' },
+    startsTheRecorder: true,
+  }),
   'record-start': entry({
     usage: `record start [--sport ${SPORTS.join('|')}]`,
     help: [
@@ -283,13 +296,16 @@ const COMMANDS = {
       'go back to the map, then delete every DEVCHECK activity, then trail, then',
       'companion, in one check hook; prints what it deleted and what not; unless a walk',
       'moves, stops the reader and the recorder and copies the capture into the evidence',
-      'folder; deletes the snapshots from the evidence folder and empties the hook folder',
+      'folder; deletes the snapshots from the evidence folder, empties the hook folder and',
+      'deletes the staged GPX files, naming those it could not',
     ],
     parse: noArguments('cleanup'),
     run: async () => {
       const cleaned = await cleanup()
       console.log(await clearSnapshots())
-      if (!cleaned) process.exitCode = 1
+      const unstaged = await clearStaged()
+      console.log(unstaged.report)
+      if (!cleaned || !unstaged.complete) process.exitCode = 1
       return undefined
     },
     step: { refused: A_WRITE },
@@ -405,6 +421,17 @@ const COMMANDS = {
       return { text }
     },
     run: (c) => typeText(c.text),
+    step: true,
+    startsTheRecorder: true,
+  }),
+  clear: entry({
+    usage: 'clear',
+    help: [
+      'empty the focused text field, to replace its text with `type`; refused, with no',
+      'key sent, unless a text field has the focus',
+    ],
+    parse: noArguments('clear'),
+    run: () => clear(),
     step: true,
     startsTheRecorder: true,
   }),

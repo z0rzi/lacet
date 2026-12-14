@@ -62,6 +62,28 @@ describe('import-gpx', () => {
   })
 })
 
+describe('stage-gpx', () => {
+  it('reads the file to stage', () => {
+    expect(parseCommand(['stage-gpx', 'DEVCHECK-climb.gpx'])).toEqual({ command: 'stage-gpx', file: 'DEVCHECK-climb.gpx' })
+  })
+
+  it('refuses no file, or two', () => {
+    expect(() => parseCommand(['stage-gpx'])).toThrow('expected stage-gpx <file>')
+    expect(() => parseCommand(['stage-gpx', 'a.gpx', 'b.gpx'])).toThrow('expected stage-gpx <file>')
+  })
+
+  it('starts the recorder: it reaches the phone', () => {
+    expect(startsTheRecorder(parseCommand(['stage-gpx', 'DEVCHECK-climb.gpx']))).toBe(true)
+  })
+})
+
+describe('clear', () => {
+  it('takes no arguments', () => {
+    expect(parseCommand(['clear'])).toEqual({ command: 'clear' })
+    expect(() => parseCommand(['clear', 'x'])).toThrow('expected clear with no arguments')
+  })
+})
+
 describe('delete', () => {
   it('reads the kind and the id', () => {
     expect(parseCommand(['delete', 'activity', '12'])).toEqual({ command: 'delete', kind: 'activity', id: 12 })

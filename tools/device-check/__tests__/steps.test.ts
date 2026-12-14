@@ -1,6 +1,6 @@
 import { REFUSED, STEPS, USAGE, UsageError } from '../commandLine'
 import { parseSteps, runSteps } from '../steps'
-import { refuseWithoutField } from '../typing'
+import { focusedField } from '../typing'
 
 const commands = (texts: string[]) => parseSteps(texts).map((s) => s.command)
 
@@ -23,6 +23,10 @@ describe('parseSteps', () => {
 
   it('reads a name typed then Enter, which takes no argument', () => {
     expect(commands(["type 'DEVCHECK Zoe'", 'enter'])).toEqual([{ command: 'type', text: 'DEVCHECK Zoe' }, { command: 'enter' }])
+  })
+
+  it('reads a field cleared then typed into, as a default name is replaced', () => {
+    expect(commands(['clear', "type 'DEVCHECK x'"])).toEqual([{ command: 'clear' }, { command: 'type', text: 'DEVCHECK x' }])
   })
 
   it("reads a step's options as the command line does", () => {
@@ -61,6 +65,7 @@ describe('parseSteps', () => {
   it.each([
     ['walk to 300 --pace fast', /step 1 .*walk.*background/],
     ['import-gpx DEVCHECK-x.gpx', /step 1 .*import-gpx.*on its own/],
+    ['stage-gpx DEVCHECK-x.gpx', /step 1 .*stage-gpx.*on its own/],
     ["record save 'x'", /step 1 .*record.*on its own/],
     ['record pause', /step 1 .*record.*on its own/],
     ['delete trail 5', /step 1 .*delete.*on its own/],
@@ -128,7 +133,7 @@ describe('runSteps', () => {
     const typing = parseSteps(['labels', "type 'a b'", "tap 'Save activity'"])
     const refusal = (() => {
       try {
-        refuseWithoutField([])
+        focusedField([])
       } catch (error) {
         return error as Error
       }

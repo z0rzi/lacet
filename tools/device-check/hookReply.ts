@@ -1,5 +1,6 @@
 import { quote } from './adb'
 import { describeIdentity, identityOf } from './buildIdentity'
+import { deletionReport } from './deletionReport'
 import { APP_PACKAGE } from './phoneState'
 
 // The app's check-hook receiver (modules/check-hooks), registered only by a build with the flag.
@@ -97,9 +98,8 @@ const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : []
 export function cleanupReport(data: unknown): { report: string; complete: boolean } {
   const read = (data ?? {}) as Record<string, unknown>
   const deleted = listOf(read.deleted).map(itemLine)
-  const failed = listOf(read.failed).map((item) => `  ${itemLine(item)}: ${word((item as Record<string, unknown>).reason)}`)
-  const lines = [`deleted ${deleted.length}${deleted.length > 0 ? `: ${deleted.join(', ')}` : ''}`, ...(failed.length > 0 ? ['could not delete:', ...failed] : [])]
-  return { report: lines.join('\n'), complete: failed.length === 0 }
+  const failed = listOf(read.failed).map((item) => `${itemLine(item)}: ${word((item as Record<string, unknown>).reason)}`)
+  return deletionReport(deleted, failed, { deleted: 'deleted', failed: 'could not delete:' })
 }
 
 const RECORD_DONE: Record<string, string> = {
