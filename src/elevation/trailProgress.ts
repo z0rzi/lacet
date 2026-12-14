@@ -31,6 +31,8 @@ interface Edge {
   by: number
   sa: number
   sb: number
+  eleA: number
+  eleB: number
 }
 
 // The trail's first point, which local metre coordinates are measured from.
@@ -51,12 +53,14 @@ interface LatLng { lat: number; lng: number }
 
 export interface TrailProgress {
   s: number | null
+  // The trail's altitude at `s`, on the pass matched.
+  ele: number | null
   matched: boolean
   // The previous recorded point, for the walker's direction of motion.
   last: LatLng | null
 }
 
-export const NO_PROGRESS: TrailProgress = { s: null, matched: false, last: null }
+export const NO_PROGRESS: TrailProgress = { s: null, ele: null, matched: false, last: null }
 
 const cellKey = (cx: number, cy: number) => `${cx}:${cy}`
 
@@ -81,7 +85,7 @@ export function indexTrail(profile: ElevationProfile): TrailIndex {
     const [ax, ay] = toLocal(a, origin)
     const [bx, by] = toLocal(b, origin)
     if (ax === bx && ay === by) continue
-    const id = edges.push({ ax, ay, bx, by, sa: a.distance, sb: b.distance }) - 1
+    const id = edges.push({ ax, ay, bx, by, sa: a.distance, sb: b.distance, eleA: a.ele, eleB: b.ele }) - 1
     for (let cx = Math.floor(Math.min(ax, bx) / CELL_METERS); cx <= Math.floor(Math.max(ax, bx) / CELL_METERS); cx++) {
       for (let cy = Math.floor(Math.min(ay, by) / CELL_METERS); cy <= Math.floor(Math.max(ay, by) / CELL_METERS); cy++) {
         const key = cellKey(cx, cy)
@@ -94,9 +98,9 @@ export function indexTrail(profile: ElevationProfile): TrailIndex {
   return { ...origin, edges, cells }
 }
 
-// The part of one edge within the radius: its extent in `s`, its nearest point to the fix, and the
-// edge's direction of travel.
-interface Piece { from: number; to: number; s: number; distance: number; dx: number; dy: number }
+// The part of one edge within the radius: its extent in `s`, its nearest point to the fix with the
+// altitude there, and the edge's direction of travel.
+interface Piece { from: number; to: number; s: number; ele: number; distance: number; dx: number; dy: number }
 
 // One continuous stretch of trail within the radius.
 interface Pass { to: number; pieces: Piece[] }
@@ -118,6 +122,7 @@ function pieceOnEdge(e: Edge, px: number, py: number): Piece | null {
     from: sAt(t0),
     to: sAt(t1),
     s: sAt(t),
+    ele: e.eleA + (e.eleB - e.eleA) * t,
     distance: Math.hypot(e.ax + dx * t - px, e.ay + dy * t - py),
     dx,
     dy,
@@ -169,16 +174,12 @@ export function stepAlongTrail(state: TrailProgress, point: LatLng, trail: Trail
     if (Math.hypot(here[0] - lx, here[1] - ly) >= MIN_MOTION_METERS) motion = [here[0] - lx, here[1] - ly]
   }
   const candidates = passesNear(here, trail).map((pass) => pointOfPass(pass, motion))
-  if (candidates.length === 0) return { s: state.s, matched: false, last: point }
+  if (candidates.length === 0) return { ...state, matched: false, last: point }
   const previous = state.s
   const cost = (p: Piece) => (previous === null ? p.distance : Math.abs(p.s - previous))
   let best = candidates[0]
   for (const candidate of candidates) if (cost(candidate) < cost(best)) best = candidate
-  return { s: best.s, matched: true, last: point }
-}
-
-export function replayAlongTrail(points: readonly LatLng[], trail: TrailIndex, from: TrailProgress = NO_PROGRESS): TrailProgress {
-  return points.reduce((state, point) => stepAlongTrail(state, point, trail), from)
+  return { s: best.s, ele: best.ele, matched: true, last: point }
 }
 
 // A replay carried across point batches. Recording points only ever append, keeping their objects,
@@ -187,8 +188,9 @@ export function replayAlongTrail(points: readonly LatLng[], trail: TrailIndex, f
 export interface TrailReplay {
   trail: TrailIndex
   first: LatLng | undefined
-  count: number
   progress: TrailProgress
+  // The trail's altitude at each point, null for one off the trail.
+  eles: (number | null)[]
 }
 
 export function advanceReplay(
@@ -200,11 +202,14 @@ export function advanceReplay(
     previous !== null &&
     previous.trail === trail &&
     previous.first === points[0] &&
-    points.length >= previous.count
-  const progress = continues
-    ? replayAlongTrail(points.slice(previous.count), trail, previous.progress)
-    : replayAlongTrail(points, trail)
-  return { trail, first: points[0], count: points.length, progress }
+    points.length >= previous.eles.length
+  let progress = continues ? previous.progress : NO_PROGRESS
+  const eles = continues ? [...previous.eles] : []
+  for (let i = eles.length; i < points.length; i++) {
+    progress = stepAlongTrail(progress, points[i], trail)
+    eles.push(progress.matched ? progress.ele : null)
+  }
+  return { trail, first: points[0], progress, eles }
 }
 
 export function puckDistance(progress: TrailProgress): number | null {

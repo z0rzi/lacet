@@ -20,7 +20,7 @@ Project extras): its `Device:` lines, put in run order, with its waits and feel 
   - why only the device can show it: rendering, OS or lifecycle behaviour, a native module, or
     what survives a kill. A claim the Jest suite answers has no such reason: drop it, or read its
     result once in a state the check reaches anyway, on the data the other claims already make
-    (walking 2.4 km of history for the personal factor, whose arithmetic its tests hold, cost one
+    (walking 2.4 km of history for the Personal curve, whose arithmetic its tests hold, cost one
     check 50 minutes);
   - the expected observation in the words the phone shows: a log entry as area, message and detail
     keys, from its `logEvent` call (`file:line`); a label, from its `accessibilityLabel`. Copy them

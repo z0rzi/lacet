@@ -22,11 +22,9 @@ jest.mock('../../data/activities', () => ({
     startSession: jest.fn(),
     markLinkedTrail: jest.fn(),
     markSport: jest.fn(),
-    listOverviewRows: jest.fn(),
     getSessionPoints: jest.fn(),
   },
 }))
-jest.mock('../personalFactor', () => ({ ...jest.requireActual('../personalFactor'), historyActivityIds: () => [], historyFactor: () => 1 }))
 
 import * as locationPort from '../../location'
 import * as appActivity from '../appActivity'
@@ -67,7 +65,6 @@ beforeEach(() => {
   repo.markSport.mockImplementation(async (_id, sport) => {
     row = row && { ...row, sport }
   })
-  repo.listOverviewRows.mockResolvedValue([])
   mockSaveActivity.mockResolvedValue(99)
 
   port.hasForegroundAccess.mockResolvedValue(true)

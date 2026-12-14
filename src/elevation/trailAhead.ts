@@ -1,18 +1,22 @@
 import { sampleAt, type ElevationProfile, type ElevationSample } from './profile'
 import type { RouteDisplay } from './routeDisplay'
-import { smoothProfile } from './slope'
-import { toblerSeconds } from './tobler'
+import { smoothProfile, TRAIL_SMOOTHING_METERS } from './slope'
+import { cutStretches, type Stretch, type StretchBand } from './stretches'
 
-// The climb rule (D85, D93) and the moving time (D86) read their own fixed smoothing, never the display
-// preference, so neither moves when the graph's smoothing changes.
-const AHEAD_SMOOTHING_METERS = 50
 const MIN_CLIMB_GAIN_METERS = 20
 const MIN_CLIMB_GRADE = 0.04
 const MAX_CLIMB_DROP_METERS = 10
 const CLIMB_FLAT_METERS = 300
 
-// A moving time is null where there is no personal factor to scale it by.
-export type ClimbAhead =
+// The walker's moving times, as their caller reads them: the time over ground of one Slope band that
+// takes Tobler's `toblerSeconds`, and whether the times are Rough times.
+export interface MovingTimes {
+  over: (band: StretchBand, toblerSeconds: number) => number
+  rough: boolean
+}
+
+// A moving time is null where the walker has none.
+type ClimbAhead =
   | { kind: 'next'; distanceMeters: number; movingSeconds: number | null; heightMeters: number }
   | { kind: 'climbing'; heightMeters: number; movingSeconds: number | null }
   | { kind: 'none' }
@@ -20,55 +24,54 @@ export type ClimbAhead =
 export interface TrailAhead {
   leftMeters: number
   movingSeconds: number | null
+  // Whether the moving times, the climb's included, are Rough times; false where there are none.
+  rough: boolean
   climb: ClimbAhead
 }
 
 // Distances along the profile of a climb's foot and top.
 interface Climb { foot: number; top: number }
 
-// The trail's smoothed profile and its climbs.
-interface Course { profile: ElevationProfile; climbs: Climb[] }
+// The trail's smoothed profile, its climbs and its stretches.
+interface Course { profile: ElevationProfile; climbs: Climb[]; stretches: Stretch[] }
 
 // One course per route display, which useRouteDisplay keeps across renders and fix batches, so the
-// puck moving along a trail never smooths its profile or finds its climbs again.
+// puck moving along a trail never smooths its profile, finds its climbs or cuts its stretches again.
 const courses = new WeakMap<RouteDisplay, Course>()
 
 function courseOf(display: RouteDisplay): Course {
   let course = courses.get(display)
   if (!course) {
-    const profile = smoothProfile(display.profile, AHEAD_SMOOTHING_METERS)
-    course = { profile, climbs: findClimbs(profile) }
+    const profile = smoothProfile(display.profile, TRAIL_SMOOTHING_METERS)
+    course = { profile, climbs: findClimbs(profile), stretches: cutStretches(profile) }
     courses.set(display, course)
   }
   return course
 }
 
 // What is left of a trail from `alongMeters` along its profile, counted toward the trail's own end,
-// with moving times scaled by the personal factor, and none without one.
-export function trailAhead(display: RouteDisplay, alongMeters: number, factor: number | null): TrailAhead {
-  const { profile, climbs } = courseOf(display)
+// with the walker's moving times, if they have any.
+export function trailAhead(display: RouteDisplay, alongMeters: number, times: MovingTimes | null): TrailAhead {
+  const { profile, climbs, stretches } = courseOf(display)
   const at = Math.min(alongMeters, profile.totalDistance)
   const eleAt = (d: number) => sampleAt(profile, d).ele
-  const timeTo = (d: number) => (factor === null ? null : toblerMovingSeconds(profile, at, d) * factor)
+  const timeTo = (d: number) => (times === null ? null : movingSeconds(stretches, at, d, times))
   const climb = climbs.find((c) => c.top > at)
   return {
     leftMeters: profile.totalDistance - at,
     movingSeconds: timeTo(profile.totalDistance),
+    rough: times !== null && times.rough,
     climb: climbAhead(climb, at, eleAt, timeTo),
   }
 }
 
-// The moving time over the profile from `from` to `to`, step by step at Tobler's speed.
-// A step across a gap between segments is not walked.
-function toblerMovingSeconds({ samples }: ElevationProfile, from: number, to: number): number {
+// The moving time from `from` to `to` along the profile. A part of a stretch takes its share of the
+// stretch's time, and a gap between segments takes none.
+function movingSeconds(stretches: Stretch[], from: number, to: number, times: MovingTimes): number {
   let seconds = 0
-  for (let i = 1; i < samples.length; i++) {
-    const a = samples[i - 1]
-    const b = samples[i]
-    const span = b.distance - a.distance
-    const walked = Math.min(b.distance, to) - Math.max(a.distance, from)
-    if (a.segment !== b.segment || span <= 0 || walked <= 0) continue
-    seconds += toblerSeconds(walked, (b.ele - a.ele) / span)
+  for (const { start, end, band, toblerSeconds } of stretches) {
+    const walked = Math.min(end, to) - Math.max(start, from)
+    if (walked > 0) seconds += times.over(band, toblerSeconds * (walked / (end - start)))
   }
   return seconds
 }
@@ -98,12 +101,12 @@ function climbAhead(
 // MIN_CLIMB_GAIN_METERS. Nothing spans a gap between segments.
 function findClimbs({ samples }: ElevationProfile): Climb[] {
   const found: Climb[] = []
-  const keep = ({ start, end }: Stretch) => {
+  const keep = ({ start, end }: ClimbingStretch) => {
     if (samples[end].ele - samples[start].ele >= MIN_CLIMB_GAIN_METERS) {
       found.push({ foot: samples[start].distance, top: samples[end].distance })
     }
   }
-  let climb: Stretch | undefined
+  let climb: ClimbingStretch | undefined
   for (const stretch of climbingStretches(samples)) {
     if (climb && joins(samples, climb, stretch)) {
       climb = { start: climb.start, end: stretch.end }
@@ -117,10 +120,10 @@ function findClimbs({ samples }: ElevationProfile): Climb[] {
 }
 
 // Sample indices bounding a run of steps each rising at least at MIN_CLIMB_GRADE.
-interface Stretch { start: number; end: number }
+interface ClimbingStretch { start: number; end: number }
 
-function climbingStretches(samples: ElevationSample[]): Stretch[] {
-  const stretches: Stretch[] = []
+function climbingStretches(samples: ElevationSample[]): ClimbingStretch[] {
+  const stretches: ClimbingStretch[] = []
   let i = 0
   while (i < samples.length - 1) {
     if (!rises(samples[i], samples[i + 1])) {
@@ -135,7 +138,7 @@ function climbingStretches(samples: ElevationSample[]): Stretch[] {
   return stretches
 }
 
-function joins(samples: ElevationSample[], climb: Stretch, next: Stretch): boolean {
+function joins(samples: ElevationSample[], climb: ClimbingStretch, next: ClimbingStretch): boolean {
   const top = samples[climb.end]
   const start = samples[next.start]
   if (top.segment !== start.segment || start.distance - top.distance >= CLIMB_FLAT_METERS) return false

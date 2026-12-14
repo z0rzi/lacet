@@ -32,7 +32,6 @@ jest.mock('../../data/activities', () => ({
     getActivity: jest.fn(),
   },
 }))
-jest.mock('../personalFactor', () => ({ ...jest.requireActual('../personalFactor'), historyActivityIds: () => [], historyFactor: () => 1.5 }))
 
 import * as locationPort from '../../location'
 import * as appActivity from '../appActivity'
@@ -99,7 +98,6 @@ beforeEach(() => {
     stream: { kind: 'stopped' },
     resumeSettled: false,
     interruption: null,
-    historyFactor: 1,
   })
 
   repo.getActiveSession.mockImplementation(async () => row)
@@ -127,7 +125,6 @@ beforeEach(() => {
     row = row && { ...row, linkedTrailId }
   })
   repo.getSessionPoints.mockResolvedValue([])
-  repo.listOverviewRows.mockResolvedValue([])
 
   port.requestForegroundAccess.mockResolvedValue(true)
   port.requestBackgroundAccess.mockResolvedValue(true)
@@ -857,54 +854,17 @@ describe('finishRecording', () => {
   })
 })
 
-describe('the history factor', () => {
-  const historyFactor = () => useRecordingStore.getState().historyFactor
-
-  it('is read when a recording starts', async () => {
+describe('the saved activities', () => {
+  it('are not read by a recording with no screen, from its start or relaunch to a change of sport', async () => {
     await startRecording(promptForStart, 'hike', 'tap')
-    await settle()
-    expect(historyFactor()).toBe(1.5)
-  })
-
-  it('is read again when a recording resumes', async () => {
-    row = paused
-    useRecordingStore.setState({ session: paused })
+    await pauseRecording()
     await resumeRecording(promptForResume)
-    await settle()
-    expect(historyFactor()).toBe(1.5)
-  })
-
-  it.each([
-    ['recording', recording],
-    ['paused', paused],
-  ])('is read when a relaunch finds a %s session', async (_, session) => {
-    row = session
-    await resumeIfActive()
-    await settle()
-    expect(historyFactor()).toBe(1.5)
-  })
-
-  it('is read again when the sport changes', async () => {
-    row = recording
-    useRecordingStore.setState({ session: recording })
     await changeSport('run')
-    await settle()
-    expect(historyFactor()).toBe(1.5)
-  })
-
-  it('is none once the sport changes to one with no starting factor', async () => {
-    row = recording
-    useRecordingStore.setState({ session: recording })
-    await changeSport('ride')
-    await settle()
-    expect(historyFactor()).toBeNull()
-  })
-
-  it('is not read for a session the running process already holds', async () => {
-    row = recording
-    useRecordingStore.setState({ session: recording })
+    useRecordingStore.setState({ session: null })
     await resumeIfActive()
     await settle()
-    expect(historyFactor()).toBe(1)
+    expect(useRecordingStore.getState().session).toMatchObject({ sport: 'run' })
+    expect(repo.listOverviewRows).not.toHaveBeenCalled()
+    expect(repo.getActivity).not.toHaveBeenCalled()
   })
 })

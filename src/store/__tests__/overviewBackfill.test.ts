@@ -1,6 +1,6 @@
 jest.mock('../../log', () => ({
   ...jest.requireActual('../../log/errorClass'),
-  ...jest.requireActual('../../log/oneDecimal'),
+  ...jest.requireActual('../../log/decimals'),
   logEvent: jest.fn(),
 }))
 jest.mock('../../async/nextFrame', () => ({ nextFrame: () => Promise.resolve() }))

@@ -30,13 +30,17 @@ export function buildElevationProfile(segments: ElePoint[][]): ElevationProfile 
   return { samples, minEle, maxEle, totalDistance }
 }
 
+// The grades that bound the slope colours (gradeBand) and the Slope bands (stretches.ts).
+export const GENTLE_GRADE_PERCENT = 4
+export const STEEP_GRADE_PERCENT = 12
+
 export type GradeBand = 'steep' | 'rough' | 'uphill' | 'flat' | 'downhill'
 
 export function gradeBand(gradePercent: number): GradeBand {
   if (gradePercent > 40) return 'steep'
-  if (gradePercent > 12) return 'rough'
-  if (gradePercent > 4) return 'uphill'
-  if (gradePercent >= -4) return 'flat'
+  if (gradePercent > STEEP_GRADE_PERCENT) return 'rough'
+  if (gradePercent > GENTLE_GRADE_PERCENT) return 'uphill'
+  if (gradePercent >= -GENTLE_GRADE_PERCENT) return 'flat'
   return 'downhill'
 }
 

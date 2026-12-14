@@ -4,8 +4,8 @@ import {
   advanceReplay,
   indexTrail,
   puckDistance,
-  replayAlongTrail,
   stepAlongTrail,
+  type TrailIndex,
   type TrailProgress,
 } from '../trailProgress'
 
@@ -37,6 +37,9 @@ const walk = (...waypoints: Xy[]) => {
   }
   return points
 }
+
+const replayAlongTrail = (points: ReturnType<typeof walk>, trail: TrailIndex): TrailProgress =>
+  points.reduce((state, point) => stepAlongTrail(state, point, trail), NO_PROGRESS)
 
 const expectPuckAt = (progress: TrailProgress, metres: number) => {
   const d = puckDistance(progress)
@@ -129,20 +132,6 @@ describe('the walking scenarios', () => {
     const points = walk([200, 30], [0, 30], [0, 15], [100, 15])
     expectPuckAt(replayAlongTrail(points, trail), legTwo + 100)
   })
-
-  it('replay equals step-by-step', () => {
-    const trail = trailThrough([0, 0], [500, 0], [1000, 0], [1000, 500], [500, 500], [500, 0], [0, 0])
-    const points = walk([0, 0], [500, 0], [1000, 0], [1000, 500], [700, 500], [700, 700], [500, 500], [500, 0])
-    let stepped = NO_PROGRESS
-    const trace: TrailProgress[] = []
-    for (const p of points) {
-      stepped = stepAlongTrail(stepped, p, trail)
-      trace.push(stepped)
-    }
-    expect(replayAlongTrail(points, trail)).toEqual(stepped)
-    const half = Math.floor(points.length / 2)
-    expect(replayAlongTrail(points.slice(half), trail, trace[half - 1])).toEqual(stepped)
-  })
 })
 
 describe('advanceReplay', () => {
@@ -154,6 +143,32 @@ describe('advanceReplay', () => {
     replay = advanceReplay(replay, points.slice(0, 210), trail)
     replay = advanceReplay(replay, points, trail)
     expect(replay.progress).toEqual(replayAlongTrail(points, trail))
+  })
+
+  it('replay equals step-by-step, off the trail and back', () => {
+    const loop = trailThrough([0, 0], [500, 0], [1000, 0], [1000, 500], [500, 500], [500, 0], [0, 0])
+    const around = walk([0, 0], [500, 0], [1000, 0], [1000, 500], [700, 500], [700, 700], [500, 500], [500, 0])
+    const half = advanceReplay(null, around.slice(0, Math.floor(around.length / 2)), loop)
+    expect(advanceReplay(null, around, loop).progress).toEqual(replayAlongTrail(around, loop))
+    expect(advanceReplay(half, around, loop)).toEqual(advanceReplay(null, around, loop))
+  })
+
+  it('gives the altitude of the trail at each point, and none off it', () => {
+    const profile = buildElevationProfile([[{ ...at([0, 0]), ele: 100 }, { ...at([1000, 0]), ele: 200 }]])!
+    const { eles } = advanceReplay(null, [[100, 0], [250, 10], [250, 40], [900, 0]].map((xy) => at(xy as Xy)), indexTrail(profile))
+    expect(eles).toEqual([expect.closeTo(110, 3), expect.closeTo(125, 3), null, expect.closeTo(190, 3)])
+  })
+
+  it('keeps the matches of the earlier points: a batch reads the new ones alone', () => {
+    const read = new Set<number>()
+    const watched = points.map(({ lat, lng }, i) => ({ get lat() { read.add(i); return lat }, lng }))
+    const first = advanceReplay(null, watched.slice(0, 200), trail)
+    read.clear()
+    const second = advanceReplay(first, watched.slice(0, 203), trail)
+    // The last of the earlier points gives the direction walked to the first new one.
+    expect([...read]).toEqual([200, 199, 201, 202])
+    expect(second.eles.slice(0, 200)).toEqual(first.eles)
+    expect(second.eles).toHaveLength(203)
   })
 
   it('replays from the start for another trail', () => {

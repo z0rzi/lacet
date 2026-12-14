@@ -1,6 +1,6 @@
 import { haversineMeters } from '../data/geo/metrics'
 import type { TrackPoint } from '../data/activities/types'
-import { isMovingStep } from './movingStep'
+import { isMovingStep } from '../movingTime/movingStep'
 
 const PACE_WINDOW_METERS = 1000
 const MIN_PACE_DISTANCE_METERS = 200

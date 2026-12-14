@@ -14,6 +14,8 @@ import { sheetSnapPoints } from './sheetSnapPoints'
 import { SHEET_COLLAPSED as COLLAPSED, SHEET_OPEN as OPEN } from './sheetIndex'
 import type { SheetRest } from './sheetRest'
 import { useSheetOpen } from './useSheetOpen'
+import { useMapVisible } from './useMapVisible'
+import { DetailsShownContext } from './detailsShown'
 import { elevationGraph } from '../features/components'
 import type { RouteDisplay } from '../elevation'
 import type { MapMode } from './mapMode'
@@ -52,6 +54,7 @@ export function MapInfoSheet({
 }) {
   const router = useRouter()
   const focused = useIsFocused()
+  const visible = useMapVisible()
   const { height: windowHeight } = useWindowDimensions()
   const sheetRef = useRef<BottomSheet>(null)
   const animatedIndex = useSharedValue(COLLAPSED)
@@ -146,7 +149,7 @@ export function MapInfoSheet({
                 <BottomSheetScrollView contentContainerStyle={{ paddingBottom: rest.navRowHeight }}>
                   {children ? (
                     <View style={styles.details} onLayout={(e) => setMeasuredDetails(e.nativeEvent.layout.height)}>
-                      {children}
+                      <DetailsShownContext.Provider value={open && visible}>{children}</DetailsShownContext.Provider>
                     </View>
                   ) : null}
                 </BottomSheetScrollView>

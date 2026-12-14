@@ -6,7 +6,6 @@ jest.mock('../../location', () => ({
 }))
 jest.mock('../appActivity', () => ({ isAppActive: () => true, whenAppActive: async () => {} }))
 jest.mock('../../log', () => ({ ...jest.requireActual('../../log/errorClass'), logEvent: jest.fn() }))
-jest.mock('../personalFactor', () => ({ ...jest.requireActual('../personalFactor'), historyActivityIds: () => [], historyFactor: () => 1 }))
 jest.mock('../../data/activities', () => ({
   activitiesRepository: {
     getActiveSession: jest.fn(),
@@ -14,7 +13,6 @@ jest.mock('../../data/activities', () => ({
     getLastSegmentPoint: jest.fn(),
     appendPoints: jest.fn(),
     markResumed: jest.fn(),
-    listOverviewRows: jest.fn(async () => []),
   },
 }))
 

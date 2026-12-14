@@ -13,8 +13,10 @@ function indexBySegment(profile: ElevationProfile): Map<number, ElevationSample[
   return bySegment
 }
 
+interface AlongGround { distance: number }
+
 // First index whose distance is >= `distance`, or samples.length when none is.
-function lowerBound(samples: ElevationSample[], distance: number): number {
+export function lowerBound(samples: AlongGround[], distance: number): number {
   let lo = 0
   let hi = samples.length
   while (lo < hi) {
@@ -26,7 +28,7 @@ function lowerBound(samples: ElevationSample[], distance: number): number {
 }
 
 // First index whose distance is strictly greater than `distance`.
-function upperBound(samples: ElevationSample[], distance: number): number {
+export function upperBound(samples: AlongGround[], distance: number): number {
   let lo = 0
   let hi = samples.length
   while (lo < hi) {
@@ -54,6 +56,11 @@ function interpAt(segSamples: ElevationSample[], distance: number, hi: number): 
     lng: a.lng + (b.lng - a.lng) * t,
     segment: b.segment,
   }
+}
+
+// The sample at `distance` along one segment's samples, clamped at both ends.
+export function sampleWithin(segSamples: ElevationSample[], distance: number): ElevationSample {
+  return interpAt(segSamples, distance, lowerBound(segSamples, distance))
 }
 
 // Each band's samples within its OWN segment: an interpolated sample at band.start, the strictly

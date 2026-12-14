@@ -17,11 +17,9 @@ wrong, and the only way out today is to delete it.
 Wanted: cut the unwanted part off a saved activity by hand. No detection of the car leg (owner's
 ruling, 2026-12-02): the user picks where the activity ends.
 
-Why it matters beyond the activity's own stats: the Personal factor's history (`historyFactor`,
-the median over the 5 most recent saved activities of 2 km or more, `src/recording/personalFactor.ts`)
-reads saved activities, so one with a car leg looks very fast and skews the moving time. T-131
-makes that history per sport and T-144 replaces it with a learned curve; both read the same saved
-activities, so a trimmed activity corrects them for free.
+Why it matters beyond the activity's own stats: the Personal curve (`src/movingTime/personalCurve.ts`)
+is learned from the faster half of the sport's recent saved activities of 2 km or more, so one with a
+car leg looks very fast, always counts, and skews the moving time until it is trimmed.
 
 Found in the code (2026-12-02):
 

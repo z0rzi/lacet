@@ -37,12 +37,12 @@ describe('module entries', () => {
     const files = [
       { path: 'src/elevation/index.ts', content: "export { toblerSeconds } from './tobler'" },
       { path: 'src/elevation/tobler.ts', content: 'export function toblerSeconds() {}' },
-      { path: 'src/recording/personalFactor.ts', content: "import { toblerSeconds } from '../elevation/tobler'" },
+      { path: 'src/movingTime/personalCurve.ts', content: "import { toblerSeconds } from '../elevation/tobler'" },
       { path: 'src/trails/format.ts', content: "import { toblerSeconds } from '../elevation'" },
     ]
     expect(findModuleEntryViolations(files)).toEqual([
       expect.objectContaining({
-        file: 'src/recording/personalFactor.ts',
+        file: 'src/movingTime/personalCurve.ts',
         module: 'src/elevation',
         target: 'src/elevation/tobler.ts',
       }),

@@ -42,8 +42,8 @@ list's codes and so live with the list.
 
    The exception: a computation built from the inner parts of a domain module stays in that module,
    even with one feature to show it, since moving it out would open those parts to everyone. The
-   trail ahead stays in the elevation module, which smooths the profile for it, and the current pace
-   in the recording, beside the rule that tells a step from a stop.
+   trail ahead stays in the elevation module, which smooths and cuts the profile for it. It takes the
+   walker's moving times as data (`MovingTimes`) and never reads the curve behind them.
 4. **A feature uses another feature's data**, through the shared stores and the data layer, **or its
    switch**, through the feature list. Never its folder.
 
@@ -54,6 +54,12 @@ task loads it with no screen. The import rules refuse it React, React Native, th
 store library, the preferences store and the shared stores; the headless gate refuses a component
 file among what the task loads ([`seams.md`](seams.md)).
 
+The moving time, `src/movingTime/`, is a domain module beside it: the measure of an outing per Slope
+band, each sport's Personal curve, the Form, the store that reads the curves and follows the
+activities, and the rule that tells a step from a stop, shared with the current pace. It reads the
+elevation module through its entry, and the elevation module never imports it. The recording card reads
+it today. It is not behind a door of its own yet.
+
 What each feature's outputs are built from, in the feature list's order:
 
 | Feature | Built from |
@@ -62,7 +68,7 @@ What each feature's outputs are built from, in the feature list's order:
 | Distance | `src/data/geo/`: the length of a track (`metrics.ts`) |
 | Pace | `src/recording/`: the current pace (`currentPace.ts`); an activity's average pace is its distance and its duration, divided where it is shown (`src/activities/format.ts`) |
 | Elevation | `src/elevation/`: the graph's profile and slope bands; the height climbed and descended, stored with the outing, is `src/data/geo/`'s |
-| Ahead | `src/elevation/`: the progress along the trail, the distance left and the next climb; their moving time takes the walker's factor from `src/recording/` (`personalFactor.ts`) |
+| Ahead | `src/elevation/`: the progress along the trail, the distance left and the next climb; their moving time is read from the walker's Personal curve and Form, `src/movingTime/`'s |
 | Effort | only its stored field |
 | Rating | its stored field; a trail's average rating is `src/fields/`'s (`starsValue.ts`) |
 | Weather | only its stored field |

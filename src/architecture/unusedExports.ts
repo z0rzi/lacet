@@ -56,7 +56,6 @@ export const UNUSED_EXPORT_EXEMPT: UnusedExportExemption[] = [
   { path: 'src/elevation/slope.ts', name: 'slopeBands', rationale: PRE_EXISTING },
   { path: 'src/elevation/trailProgress.ts', name: 'MATCH_RADIUS_METERS', rationale: PRE_EXISTING },
   { path: 'src/elevation/trailProgress.ts', name: 'NO_PROGRESS', rationale: PRE_EXISTING },
-  { path: 'src/elevation/trailProgress.ts', name: 'replayAlongTrail', rationale: PRE_EXISTING },
   { path: 'src/elevation/trailProgress.ts', name: 'stepAlongTrail', rationale: PRE_EXISTING },
   { path: 'src/elevation/trailProgress.ts', name: 'TrailProgress', rationale: PRE_EXISTING },
   { path: 'src/external/index.ts', name: 'Destination', rationale: PRE_EXISTING },

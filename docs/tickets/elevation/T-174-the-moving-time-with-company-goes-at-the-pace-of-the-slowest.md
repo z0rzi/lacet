@@ -6,7 +6,7 @@ priority: later
 origin: owner
 filed: 2026-12-10
 from: T-144
-blocked_by: [T-144]
+blocked_by: []
 ---
 # T-174: the moving time with company goes at the pace of the slowest, from each companion's own factor
 
@@ -88,8 +88,8 @@ walker's own (T-144's Personal curve and Form), whoever is there.
 - A moving time that rests on a companion whose factor is still a floor is a Rough time (`~`).
 - A renamed, merged or deleted companion changes the factors without a relaunch.
 
-**Where it lives:** the companion factors and the slowest-of rule are computation, in the elevation
-module beside T-144's curve, reading the companions as data from the data layer. Nothing goes in
+**Where it lives:** the companion factors and the slowest-of rule are computation, in
+`src/movingTime/` beside the Personal curve, reading the companions as data from the data layer. Nothing goes in
 the People feature's folder, and the estimate never asks whether People is on: with no company
 picked, the estimate is the walker's own.
 

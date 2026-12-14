@@ -2,6 +2,8 @@ import { StyleSheet, Text, View } from 'react-native'
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { Trail } from '../data/trails/types'
 import { trailAhead, type RouteDisplay } from '../elevation'
+import { movingTimes } from '../movingTime/personalCurve'
+import { useDetailsShown } from '../map/detailsShown'
 import { useTheme } from '../theme/useTheme'
 import { IconButton } from '../components/IconButton'
 import { showToast } from '../components/toast'
@@ -12,7 +14,7 @@ import { CardTitleText } from '../components/CardRows'
 import { sportField, type Sport } from '../sport/sport'
 import { recordingTitle } from './recordingTitle'
 import { SportSheet } from './SportSheet'
-import { usePersonalFactor } from './usePersonalFactor'
+import { useCurveAndForm } from './useCurveAndForm'
 import { useSportChangeSheet } from './useSportChangeSheet'
 
 const AHEAD_ICONS: Record<AheadLineKind, keyof typeof MaterialCommunityIcons.glyphMap> = {
@@ -45,7 +47,6 @@ export function RecordingInfoSheet({
   onRemoveTrail: () => void
 }) {
   const c = useTheme()
-  const personalFactor = usePersonalFactor()
   const sportSheet = useSportChangeSheet(sport)
   const title = recordingTitle(sport, trail?.name ?? null)
   return (
@@ -79,26 +80,35 @@ export function RecordingInfoSheet({
         {trail && <TrailSummaryRow trail={trail} />}
       </View>
 
-      {trail && display && (
-        <View style={styles.ahead}>
-          {formatTrailAhead(puck === null ? null : trailAhead(display, puck, personalFactor)).map((line) => (
-            <View key={line.kind} style={styles.aheadLine}>
-              <MaterialCommunityIcons
-                name={AHEAD_ICONS[line.kind]}
-                size={18}
-                color={c.onSurface}
-                importantForAccessibility="no-hide-descendants"
-              />
-              <Text style={[styles.aheadText, { color: c.onSurface }]}>{line.text}</Text>
-            </View>
-          ))}
-        </View>
-      )}
+      {trail && display && <AheadLines sport={sport} display={display} puck={puck} />}
 
       {trail && <TrailDescription trail={trail} setApart />}
 
       <SportSheet {...sportSheet.sheet} />
     </>
+  )
+}
+
+// Laid out while the card is collapsed too, on the curve and the Form then held: the curve is asked for
+// and the Form measured only while the lines are shown.
+function AheadLines({ sport, display, puck }: { sport: Sport; display: RouteDisplay; puck: number | null }) {
+  const c = useTheme()
+  const { curve, form } = useCurveAndForm(sport, display.profile, useDetailsShown())
+  const times = movingTimes(curve, form)
+  return (
+    <View style={styles.ahead}>
+      {formatTrailAhead(puck === null ? null : trailAhead(display, puck, times)).map((line) => (
+        <View key={line.kind} style={styles.aheadLine}>
+          <MaterialCommunityIcons
+            name={AHEAD_ICONS[line.kind]}
+            size={18}
+            color={c.onSurface}
+            importantForAccessibility="no-hide-descendants"
+          />
+          <Text style={[styles.aheadText, { color: c.onSurface }]}>{line.text}</Text>
+        </View>
+      ))}
+    </View>
   )
 }
 

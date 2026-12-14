@@ -19,9 +19,13 @@ export function smoothProfile(profile: ElevationProfile, windowMeters: number): 
   return { samples, minEle, maxEle, totalDistance: profile.totalDistance }
 }
 
+// The window a trail's climbs (D85, D93) and its slopes as walked (D86) are read at: fixed, never the
+// display preference, so neither moves when the graph's smoothing changes.
+export const TRAIL_SMOOTHING_METERS = 50
+
 // Index bounds [lo, hi] of each run of samples sharing a segment. Nothing — a smoothing window,
 // a slope run — may span two segments: the gap between them is ground that was never walked.
-function segmentRanges(samples: ElevationSample[]): [number, number][] {
+export function segmentRanges(samples: ElevationSample[]): [number, number][] {
   const ranges: [number, number][] = []
   let i = 0
   while (i < samples.length) {

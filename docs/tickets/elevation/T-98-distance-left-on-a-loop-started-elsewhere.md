@@ -14,7 +14,7 @@ A walker who parks somewhere along a loop and walks all of it is placed correctl
 `[0,0],[400,0],[400,400],[0,400],[0,0]`, a lap begun at 600 runs the puck to 1600, wraps to 50 and
 ends at 600 (measured on `stepAlongTrail`, 2026-11-10). The ahead lines are the part that is off:
 `trailAhead` counts toward the trail's own end (`leftMeters: profile.totalDistance - at`,
-`src/elevation/trailAhead.ts:54`), so back at the car the card reads 1000 m left, and past the
+`src/elevation/trailAhead.ts:60`), so back at the car the card reads 1000 m left, and past the
 drawn start it counts down a lap the walker has already done the rest of.
 
 The idea: on a trail whose start and end are the same place, count what is left to where the

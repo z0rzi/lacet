@@ -1,22 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useIsFocused } from 'expo-router'
 import { advanceReplay, indexTrail, puckDistance, type RouteDisplay, type TrailIndex, type TrailReplay } from '../elevation'
-import { useAppActive } from '../recording/appActivity'
 import type { MapMode } from './mapMode'
+import { useMapVisible } from './useMapVisible'
 import type { LiveTrackPoint } from '../data/activities/types'
 
 // Where the graph's puck sits, as a profile distance, or null for none. Only a recording has one:
 // along a trail it is the recording's place on the trail, along no trail the live profile's end.
-// The trail replay runs only while the Map is focused (it stays mounted under pushed screens) and
-// the app is active: it starts over from the first point on each return, then steps per batch.
+// The trail replay runs only while the Map is visible: it starts over from the first point on each
+// return, then steps per batch.
 export function useGraphPuck(
   mode: MapMode,
   display: RouteDisplay | null,
   livePoints: LiveTrackPoint[],
 ): number | null {
-  const focused = useIsFocused()
-  const active = useAppActive()
-  const engaged = focused && active && mode === 'recording'
+  const visible = useMapVisible()
+  const engaged = visible && mode === 'recording'
   const trailProfile = display?.kind === 'trail' ? display.profile : null
   const trail = useMemo(() => (trailProfile ? indexTrail(trailProfile) : null), [trailProfile])
   const replay = useRef<TrailReplay | null>(null)

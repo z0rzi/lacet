@@ -435,3 +435,19 @@ prefix (`IDEA-18` is `T-18`).
   point at all, since the staged one kept its first (T-184). The feel (the marker
   following the finger on the graph with no lag, a vertical drag started on the graph still moving the
   card) was the owner's, reported done on 2026-12-14.
+
+- **personal-curve, the moving time learned per slope and per sport** (T-144, spec `personal-curve`)
+  was checked on the device on 2026-12-13, release build of `edbee45`, on the owner's data (20 hikes
+  and no ride of 2 km or more). Confirmed along `DEVCHECK curve` (1 km flat, 600 m at 8 %, 1.4 km
+  flat): a recording started with the card collapsed reads no curve until the card opens, which writes
+  one `personal curve read` line (hike: 20 qualified, 10 counted, 898 ms); closing and opening it again
+  writes none; a hike's times carry `~` while that read runs, then none; a ride with no ride saved shows
+  distances only; after one faked ride of 2.4 km at 29 km/h the next shows "Trail end in ~6 min (3.0
+  km)"; once it is deleted, distances only again, in the same process. On this
+  branch alone the hike's card kept an empty strip under its lines after its first opening, a `~` line
+  having wrapped. Re-checked on 2026-12-14 on a throwaway merge with `master`, which holds T-122: the
+  card comes down once the `~` goes and stands at the same height when opened again, and a ride's climb
+  line that gains its time and wraps ("Next climb in ~12 min (14.0 km) · 47 m to climb") stands whole
+  above the nav row. Owed, the owner's: opening the card feels as quick as before; on a real hike with a
+  climb then a descent, the time left at the summit is close to the time the descent takes; a real
+  ride's times look believable.

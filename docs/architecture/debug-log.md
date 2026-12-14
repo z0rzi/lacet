@@ -39,8 +39,20 @@ no coordinate (below), so the mirror shows nothing the Share export does not.
 ## Areas
 
 - **`recording`** — the recording lifecycle: start, pause, resume, segment boundaries, discard,
-  finish, refusals (e.g. "start already-active"), and a failed read of the personal factor's
-  history (`recordingStore`; the times fall back to factor 1).
+  finish, refusals (e.g. "start already-active"), and the reads of a sport's Personal curve by the
+  curve store (`src/movingTime/curveStore.ts`). It is asked for while the ahead lines of a recording
+  along a trail are shown, the card open on the visible Map, and read when none has been read since
+  the activities last changed: opening the card again with nothing changed reads nothing, and
+  neither does a recording whose card stays collapsed (one started from a trail's open card asks as
+  that card closes). A read writes `personal curve read` `{ sport, qualified, counted, wholeFactor,
+  multipliers, ms }` once one has landed (`qualified` the outings with 2 km measured, `counted` the
+  fastest of them that make the curve, `wholeFactor` their moving time over the sport's formula time
+  and `multipliers` the same in each Slope band, to two decimals, `ms` the duration to one; a read
+  overtaken by a later one writes none), or `personal curve read failed` (`warn`) `{ errorClass }`:
+  the times keep the curve held, or the sport's formula alone when none has been read, and it is
+  read again when next shown or, while shown, when the activities change. Under 3 `qualified`, the
+  times read with a `~`. At 0 the curve logged is the formula alone; a sport with no starting speed
+  (ride) shows no time then, nor before its first read has landed.
 - **`capture`** — the location stream: start/stop (`stream stopped` once a stop ends a running
   stream, nothing when none was running; `stream stop failed` (`warn`) `{ errorClass }` when it
   rejects, and the pause, discard, finish or launch that asked for it goes on), permission and

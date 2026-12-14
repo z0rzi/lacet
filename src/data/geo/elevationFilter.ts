@@ -70,7 +70,7 @@ export function accumulateGainLoss(eles: number[], deadbandMeters: number): Elev
 }
 
 // A run's elevations as stored gain and loss read them.
-export function storedElevationSeries(samples: ElevationPoint[]): number[] {
+function storedElevationSeries(samples: ElevationPoint[]): number[] {
   return smoothElevationSeries(samples, ELEVATION_SMOOTHING_WINDOW_METERS)
 }
 

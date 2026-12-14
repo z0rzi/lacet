@@ -36,7 +36,7 @@ it is the trail reversed. An out-and-back walked home early therefore never flip
   the trail flips there and the stem home reads correctly.
 - **The whole loop in reverse already places the puck**: on the current module it runs from the
   right edge down to 0 (measured 2026-11-10). What reads the wrong way is what is counted toward
-  the trail's own end: `trailAhead` (`src/elevation/trailAhead.ts:54`) and the direction arrows.
+  the trail's own end: `trailAhead` (`src/elevation/trailAhead.ts:60`) and the direction arrows.
 
 ## Open
 

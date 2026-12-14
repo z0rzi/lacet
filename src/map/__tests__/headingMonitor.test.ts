@@ -1,4 +1,4 @@
-jest.mock('../../log', () => jest.requireActual('../../log/oneDecimal'))
+jest.mock('../../log', () => jest.requireActual('../../log/decimals'))
 import { headingReading, headingTick, metresMovedSince, startHeadingMonitor } from '../headingMonitor'
 
 const T0 = 1_000_000

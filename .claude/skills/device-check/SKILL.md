@@ -316,13 +316,12 @@ fused location, the source both the puck and recording read, so the app sees onl
 
 Every move names its pace; there is no default.
 
-- `walk` (1.4 m/s) for anything that reads pace: current pace, the personal factor, and so every
-  moving time and the history it comes from. A chosen speed (`--pace 2.5`) builds personal-factor
-  history at a known pace.
+- `walk` (1.4 m/s) for anything that reads pace: current pace, the Personal curve and the Form, and
+  so every moving time. A chosen speed (`--pace 2.5`) builds a curve at a known pace.
 - `fast` (8 m/s, recorded points about 16 m apart) for checks where only the place matters: the
   puck, the camera, distance and climbs left, off-trail. It distorts everything in the line above.
-  An activity of 2 km or more enters the history of the sport it is saved with, and of no other, so
-  keep a fast `DEVCHECK` recording under 2 km unless that sport's history is what you check.
+  An activity of 2 km or more enters the curve of the sport it is saved with, and of no other, so
+  keep a fast `DEVCHECK` recording under 2 km unless that sport's curve is what you check.
 
 ## Test data
 
