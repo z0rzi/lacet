@@ -63,7 +63,7 @@ the shared shape was reused or extracted. The spec's `## Existing shape` section
 declared.
 **Why.** The `duplication` gate sees only verbatim copies. A copy that renames every identifier
 is caught here or not at all, and the second instance of a shape is where duplication is born.
-**Fix.** Extract the shared shape (`EntityListItem`, `EnumBadge`, `useSelectedEntity` are the
+**Fix.** Extract the shared shape (`EntityListItem`, `BadgeText`, `useSelectedEntity` are the
 precedents) or state, with the reason, why nothing is shareable.
 
 ## Every new export has a consumer outside its own file and its test

@@ -7,7 +7,7 @@ import { activityMetricTiles, formatActivityDate } from './format'
 import { MetricsGrid } from '../components/MetricsGrid'
 import type { MenuAnchor } from '../components/ActionsMenu'
 import { CardSummaryRow, CardTitleRow } from '../components/CardRows'
-import { enumValue } from '../fields/enumValue'
+import { enumBadge } from '../fields/badge'
 import { activityShows } from '../fields/fields'
 import { usePreferencesStore } from '../settings/preferencesStore'
 import { sportField } from '../sport/sport'
@@ -37,7 +37,7 @@ export function ActivityInfoSheet({
         actions={{ accessibilityLabel: 'Activity actions', onOpen: setMenuAnchor }}
       />
       <CardSummaryRow
-        badges={[...shows.badges, enumValue(sportField, activity.sport)]}
+        badges={[...shows.badges, enumBadge(sportField, activity.sport)]}
         text={formatActivityDate(activity.startedAt)}
       />
 

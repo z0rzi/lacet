@@ -9,13 +9,14 @@ jest.mock('expo-router', () => ({
   },
 }))
 
-import { MaterialCommunityIcons } from '@expo/vector-icons'
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
 import { Text, TextInput } from 'react-native'
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer'
 import { FormField, SubmitButton } from '../../components/form'
 import { IconButton } from '../../components/IconButton'
 import type { ActivityFormFields } from '../../data/activities/types'
 import { usePreferencesStore } from '../../settings/preferencesStore'
+import { lightColors } from '../../theme/colors'
 import { useCompanionsStore } from '../../store/companionsStore'
 import type { Sport } from '../../sport/sport'
 import { ActivityForm } from '../ActivityForm'
@@ -109,6 +110,10 @@ test("each sport's chip carries its sport's icon, and an effort's chip none", ()
 
 const saveButton = (root: ReactTestRenderer) => root.root.findByType(SubmitButton)
 
+// The control a tap on the label reaches.
+const pressable = (root: ReactTestRenderer, label: string) =>
+  root.root.find((node) => node.props.accessibilityLabel === label && node.props.onPress !== undefined)
+
 const saveIcon = (root: ReactTestRenderer) =>
   root.root.findAllByType(IconButton).find((icon) => icon.props.accessibilityLabel === 'Save')!
 
@@ -139,7 +144,7 @@ test('the sport and the name come first, the optional fields in the registry ord
   act(() => {
     root = create(form('hike'))
   })
-  expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Effort', 'Description', 'Who was there', 'Save activity', 'Discard activity'])
+  expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Effort', 'Rating', 'Description', 'Who was there', 'Save activity', 'Discard activity'])
   expect(input(root, 'Description').props.multiline).toBe(true)
 })
 
@@ -175,14 +180,14 @@ test('a tap on the save icon saves with the form values', async () => {
     root = create(form('hike', onSave))
   })
   act(() => {
-    root.root.find((node) => node.props.accessibilityLabel === 'Effort Hard' && node.props.onPress !== undefined).props.onPress()
+    pressable(root, 'Effort Hard').props.onPress()
     input(root, 'Name *').props.onChangeText('Morning loop')
     input(root, 'Description').props.onChangeText('Windy')
   })
   await act(async () => {
     await saveIcon(root).props.onPress()
   })
-  expect(onSave).toHaveBeenCalledWith({ name: 'Morning loop', sport: 'hike', effort: 'hard', comments: 'Windy', people: [] })
+  expect(onSave).toHaveBeenCalledWith({ name: 'Morning loop', sport: 'hike', effort: 'hard', rating: null, weather: null, comments: 'Windy', people: [] })
 })
 
 test('a save in flight disables the icon and the button', async () => {
@@ -212,7 +217,7 @@ test('Save with a name and no effort gives no effort', async () => {
   await act(async () => {
     await saveButton(root).props.onPress()
   })
-  expect(onSave).toHaveBeenCalledWith({ name: 'Hike along Ridge', sport: 'hike', effort: null, comments: null, people: [] })
+  expect(onSave).toHaveBeenCalledWith({ name: 'Hike along Ridge', sport: 'hike', effort: null, rating: null, weather: null, comments: null, people: [] })
 })
 
 test('Save gives the effort chosen and the trimmed description', async () => {
@@ -220,7 +225,7 @@ test('Save gives the effort chosen and the trimmed description', async () => {
   act(() => {
     root = create(form('hike', onSave))
   })
-  const hard = root.root.find((node) => node.props.accessibilityLabel === 'Effort Hard' && node.props.onPress !== undefined)
+  const hard = pressable(root, 'Effort Hard')
   act(() => {
     hard.props.onPress()
     input(root, 'Description').props.onChangeText('  Windy on the ridge  ')
@@ -239,7 +244,7 @@ test('a blank description is saved as none', async () => {
     root = create(form('hike', onSave))
   })
   act(() => {
-    root.root.find((node) => node.props.accessibilityLabel === 'Effort Easy' && node.props.onPress !== undefined).props.onPress()
+    pressable(root, 'Effort Easy').props.onPress()
     input(root, 'Description').props.onChangeText('   ')
   })
   await act(async () => {
@@ -254,7 +259,7 @@ test('with Effort off, no effort chip is asked and Save gives no effort', async 
   act(() => {
     root = create(form('hike', onSave))
   })
-  expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Description', 'Who was there', 'Save activity', 'Discard activity'])
+  expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Rating', 'Description', 'Who was there', 'Save activity', 'Discard activity'])
   expect(chipIcons(root, 'Effort')).toEqual({})
   act(() => {
     input(root, 'Description').props.onChangeText('Windy')
@@ -262,7 +267,7 @@ test('with Effort off, no effort chip is asked and Save gives no effort', async 
   await act(async () => {
     await saveButton(root).props.onPress()
   })
-  expect(onSave).toHaveBeenCalledWith({ name: 'Hike along Ridge', sport: 'hike', effort: null, comments: 'Windy', people: [] })
+  expect(onSave).toHaveBeenCalledWith({ name: 'Hike along Ridge', sport: 'hike', effort: null, rating: null, weather: null, comments: 'Windy', people: [] })
 })
 
 test('with Description off, no description is asked and Save gives none', async () => {
@@ -271,15 +276,125 @@ test('with Description off, no description is asked and Save gives none', async 
   act(() => {
     root = create(form('hike', onSave))
   })
-  expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Effort', 'Who was there', 'Save activity', 'Discard activity'])
+  expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Effort', 'Rating', 'Who was there', 'Save activity', 'Discard activity'])
   await act(async () => {
     await saveButton(root).props.onPress()
   })
-  expect(onSave).toHaveBeenCalledWith({ name: 'Hike along Ridge', sport: 'hike', effort: null, comments: null, people: [] })
+  expect(onSave).toHaveBeenCalledWith({ name: 'Hike along Ridge', sport: 'hike', effort: null, rating: null, weather: null, comments: null, people: [] })
+})
+
+test('with Weather on, its chips are asked after the rating, each with its icon, and Save gives the weather picked', async () => {
+  usePreferencesStore.setState({ featureSwitches: { weather: true } })
+  const onSave = jest.fn(async () => {})
+  act(() => {
+    root = create(form('hike', onSave))
+  })
+  expect(partsTopToBottom(root)).toEqual([
+    'Sport *', 'Name *', 'Effort', 'Rating', 'Weather', 'Description', 'Who was there', 'Save activity', 'Discard activity',
+  ])
+  expect(chipIcons(root, 'Weather')).toEqual({
+    'Weather Sunny': 'weather-sunny',
+    'Weather Cloudy': 'weather-cloudy',
+    'Weather Rain': 'weather-rainy',
+    'Weather Snow': 'weather-snowy',
+    'Weather Wind': 'weather-windy',
+  })
+  act(() => {
+    pressable(root, 'Weather Rain').props.onPress()
+  })
+  await act(async () => {
+    await saveButton(root).props.onPress()
+  })
+  expect(onSave).toHaveBeenCalledWith({ name: 'Hike along Ridge', sport: 'hike', effort: null, rating: null, weather: 'rain', comments: null, people: [] })
+})
+
+describe('the rating', () => {
+  const STAR_LABELS = ['1 star', '2 stars', '3 stars', '4 stars', '5 stars']
+
+  // The stars, as a screen reader reaches them, in the order they show.
+  const stars = (root: ReactTestRenderer) =>
+    root.root.findAll((node) => STAR_LABELS.includes(node.props.accessibilityLabel) && node.props.accessibilityState !== undefined, { deep: false })
+
+  // The labels of the stars lit, which a screen reader hears as selected.
+  const lit = (root: ReactTestRenderer) =>
+    stars(root).filter((star) => star.props.accessibilityState.selected).map((star) => star.props.accessibilityLabel)
+
+  const tap = (root: ReactTestRenderer, label: string) =>
+    act(() => {
+      pressable(root, label).props.onPress()
+    })
+
+  test('five stars, each labelled by the rating it gives, none lit', () => {
+    act(() => {
+      root = create(form('hike'))
+    })
+    expect(stars(root).map((star) => star.props.accessibilityLabel)).toEqual(STAR_LABELS)
+    expect(lit(root)).toEqual([])
+  })
+
+  test('a tap on the fourth star lights the first four, in the rating colour, the others not', () => {
+    act(() => {
+      root = create(form('hike'))
+    })
+    tap(root, '4 stars')
+    expect(lit(root)).toEqual(['1 star', '2 stars', '3 stars', '4 stars'])
+    expect(stars(root).map((star) => star.findByType(Ionicons).props)).toEqual([
+      ...Array(4).fill(expect.objectContaining({ name: 'star', color: lightColors.rating })),
+      expect.objectContaining({ name: 'star-outline', color: lightColors.onSurfaceVariant }),
+    ])
+  })
+
+  test('a tap on the lit star of the rating clears it, a tap on another changes it', () => {
+    act(() => {
+      root = create(form('hike'))
+    })
+    tap(root, '4 stars')
+    tap(root, '4 stars')
+    expect(lit(root)).toEqual([])
+    tap(root, '4 stars')
+    tap(root, '2 stars')
+    expect(lit(root)).toEqual(['1 star', '2 stars'])
+  })
+
+  test('Save gives the rating given, and none once it is cleared', async () => {
+    const onSave = jest.fn(async () => {})
+    act(() => {
+      root = create(form('hike', onSave))
+    })
+    tap(root, '4 stars')
+    await act(async () => {
+      await saveButton(root).props.onPress()
+    })
+    expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ rating: 4 }))
+    act(() => root.unmount())
+    act(() => {
+      root = create(form('hike', onSave))
+    })
+    tap(root, '3 stars')
+    tap(root, '3 stars')
+    await act(async () => {
+      await saveButton(root).props.onPress()
+    })
+    expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ rating: null }))
+  })
+
+  test('with Rating off, no star is asked and Save gives no rating', async () => {
+    usePreferencesStore.setState({ featureSwitches: { rating: false } })
+    const onSave = jest.fn(async () => {})
+    act(() => {
+      root = create(form('hike', onSave))
+    })
+    expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Effort', 'Description', 'Who was there', 'Save activity', 'Discard activity'])
+    expect(stars(root)).toEqual([])
+    await act(async () => {
+      await saveButton(root).props.onPress()
+    })
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ rating: null }))
+  })
 })
 
 test('with every switchable feature off, the form is the sport, the name, Save and Discard', () => {
-  usePreferencesStore.setState({ featureSwitches: { effort: false, description: false, people: false } })
+  usePreferencesStore.setState({ featureSwitches: { effort: false, rating: false, weather: false, description: false, people: false } })
   act(() => {
     root = create(form('hike'))
   })
@@ -393,7 +508,7 @@ describe('who was there', () => {
       newNameBox(root)!.props.onChangeText('ano')
     })
     act(() => {
-      root.root.find((node) => node.props.accessibilityLabel === 'Suggested Anouk' && node.props.onPress !== undefined).props.onPress()
+      pressable(root, 'Suggested Anouk').props.onPress()
     })
     expect(selectedNames(root)).toEqual(['Who was there Anouk'])
     expect(newNameBox(root)).toBeUndefined()
@@ -541,7 +656,7 @@ describe('who was there', () => {
     act(() => {
       root = create(form('hike', onSave))
     })
-    expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Effort', 'Description', 'Save activity', 'Discard activity'])
+    expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Effort', 'Rating', 'Description', 'Save activity', 'Discard activity'])
     expect(chipLabels(root)).toEqual([])
     expect(await savedPeople(root, onSave)).toEqual([])
   })

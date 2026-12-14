@@ -402,3 +402,23 @@ prefix (`IDEA-18` is `T-18`).
   companion", no count, as the code has it) and a delete (asked with the count, the activities
   kept) apply and log ids and counts only. Unobserved: the "This page does not exist" screen for an
   unknown code, which no screen links to (its resolver is unit-tested). Nothing owed.
+
+- **rating-and-weather, a rating and the weather on an activity** (T-157, spec `rating-and-weather`) was
+  checked on the device on 2026-12-13: the "before" on the installed release build of `f1ee297` (T-122),
+  then the release build of `e40c831`, on the owner's data. Confirmed: the update kept every activity,
+  trail and companion (same counts, the owner's rows unchanged, migrations 0013 and 0014 applied, no
+  stored rating or weather); a `DEVCHECK` activity and trail saved before the update show the same badges,
+  pixel-identical in crops, and no "★"; Settings → Features lists Rating (on) and Weather (off) after
+  Effort; the save form asks effort, the five stars ("1 star" to "5 stars"), then description and who
+  was there; a tap on "4 stars" lights 1 to 4 in the `rating` colour, selected, and a second tap clears
+  them, a tap on "2 stars" after it lights 1 and 2; with Weather on the form offers Sunny, Cloudy, Rain,
+  Snow and Wind with their icons between the stars and the description; with Rating off the form has no
+  stars and no row a "★"; a list row's first line dumps its badges' spoken text as its content-desc; no
+  native error. Then on 2026-12-14, release build of `c997014`, with T-146's `clear` to give the save
+  form a `DEVCHECK` name: an outing saved from the form rated 4 with Rain shows "4 ★" (spoken "rated 4
+  out of 5") and "Rain" before the sport on its card and its Activities row; after outings rated 4 and
+  5 along one trail, its card, its Trails row and the recording card's trail row show "4.5 ★" (spoken
+  "rated 4.5 out of 5 on average"); Rating off hides every "★" and on brings them back, Weather off
+  hides "Rain" and on brings it back. Owed, the owner's: the stars' size, spacing and tap feel, the
+  weather icons and colours and the `rating` colour in the light theme (both runs were in the dark
+  theme).

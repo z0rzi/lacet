@@ -6,11 +6,13 @@ import { elevation } from './elevation/elevation'
 import type { FeatureDeclaration } from './feature'
 import { pace } from './pace/pace'
 import { people } from './people/people'
+import { rating } from './rating/rating'
 import { time } from './time/time'
+import { weather } from './weather/weather'
 
 // The app's features, each declared in its own folder, in the order the Features page lists them.
 // The code is what is stored.
-export const FEATURES = [time, distance, pace, elevation, ahead, effort, description, people] as const
+export const FEATURES = [time, distance, pace, elevation, ahead, effort, rating, weather, description, people] as const
 
 export type Feature = (typeof FEATURES)[number]
 

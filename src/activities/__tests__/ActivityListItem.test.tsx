@@ -9,7 +9,7 @@ import { ActivityListItem } from '../ActivityListItem'
 const DESCRIPTION = 'Fog until the col, then sun on the ridge'
 
 const activity = (comments: string | null, people: string[] = []): ActivitySummary => ({
-  id: 7, name: 'Ridge loop', effort: 'moderate', sport: 'hike', comments, people,
+  id: 7, name: 'Ridge loop', effort: 'moderate', rating: null, weather: null, sport: 'hike', comments, people,
   metrics: { distanceMeters: 8000, durationSeconds: 7200, elevationGainMeters: 600, elevationLossMeters: 600 },
   linkedTrailId: 3, startedAt: 0, createdAt: 0,
 })

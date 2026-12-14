@@ -8,7 +8,7 @@ import { Trail } from '../../data/trails/types'
 const logged = jest.mocked(logEvent)
 
 const activity = (linkedTrailId: number | null): Activity => ({
-  id: 1, name: 'A1', effort: 'easy', sport: 'hike', comments: null, people: [],
+  id: 1, name: 'A1', effort: 'easy', rating: null, weather: null, sport: 'hike', comments: null, people: [],
   metrics: { distanceMeters: 0, durationSeconds: 0, elevationGainMeters: 0, elevationLossMeters: 0 },
   geometry: { segments: [] }, linkedTrailId, startedAt: 1, endedAt: 2, createdAt: 1,
 })

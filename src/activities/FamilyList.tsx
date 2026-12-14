@@ -1,7 +1,5 @@
-import { useMemo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { useActivitiesStore } from '../store/activitiesStore'
-import { familiesByTrail } from '../data/activities/family'
+import { useFamily } from './useFamily'
 import { ActivityListItem } from './ActivityListItem'
 import { useTheme } from '../theme/useTheme'
 import { formatCompleted } from '../trails/format'
@@ -18,8 +16,7 @@ export function FamilyList({
   onSelectActivity: (id: number) => void
 }) {
   const c = useTheme()
-  const activities = useActivitiesStore((s) => s.activities)
-  const family = useMemo(() => familiesByTrail(activities).get(trailId) ?? [], [activities, trailId])
+  const family = useFamily(trailId)
   if (family.length === 0) return null
 
   return (

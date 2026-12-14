@@ -100,7 +100,7 @@ describe('activityMetricsFromSegments', () => {
 
 describe('buildNewActivityInput', () => {
   const session = { id: 9, startedAt: 1000, linkedTrailId: 42, pausedAt: 7000, pausedMs: 2000, currentSegment: 0, segmentStartedAt: 1000, sport: 'trail-run' as const }
-  const form = { name: 'Morning walk', effort: 'moderate' as const, sport: 'ride' as const, comments: 'nice', people: [] }
+  const form = { name: 'Morning walk', effort: 'moderate' as const, rating: null, weather: null, sport: 'ride' as const, comments: 'nice', people: [] }
   it('assembles the input with the form\'s sport, whatever the recording\'s; endedAt is the pause moment, geometry is segments', () => {
     const input = buildNewActivityInput(session, [pts], form)
     expect(input).toMatchObject({
@@ -121,7 +121,7 @@ describe('buildNewActivityInput', () => {
 
 describe('inputToActivityValues / pointsToInsertValues', () => {
   const input: NewActivityInput = {
-    name: 'A', effort: 'hard', sport: 'ride', comments: null, people: [], linkedTrailId: null,
+    name: 'A', effort: 'hard', rating: null, weather: null, sport: 'ride', comments: null, people: [], linkedTrailId: null,
     geometry: { segments: [pts] },
     metrics: { distanceMeters: 12, durationSeconds: 6, elevationGainMeters: 10, elevationLossMeters: 5 },
     startedAt: 1000, endedAt: 7000,
@@ -154,7 +154,7 @@ describe('inputToActivityValues / pointsToInsertValues', () => {
 
 describe('rowToSummary / rowToActivity', () => {
   const row = {
-    id: 1, name: 'A', effort: 'max', sport: 'walk', comments: 'c', linkedTrailId: 3,
+    id: 1, name: 'A', effort: 'max', rating: null, weather: null, sport: 'walk', comments: 'c', linkedTrailId: 3,
     geometry: JSON.stringify({ segments: [pts] }),
     distanceMeters: 12, durationSeconds: 6, elevationGainMeters: 10, elevationLossMeters: 5,
     startedAt: 1000, endedAt: 7000, createdAt: 9999,
@@ -163,7 +163,7 @@ describe('rowToSummary / rowToActivity', () => {
   const links = { people: ['Ana'] }
   it('summary carries the sport, the description, the names, metrics + link, no geometry', () => {
     expect(rowToSummary(row, links)).toEqual({
-      id: 1, name: 'A', effort: 'max', sport: 'walk', comments: 'c', people: ['Ana'],
+      id: 1, name: 'A', effort: 'max', rating: null, weather: null, sport: 'walk', comments: 'c', people: ['Ana'],
       metrics: { distanceMeters: 12, durationSeconds: 6, elevationGainMeters: 10, elevationLossMeters: 5 },
       linkedTrailId: 3, startedAt: 1000, createdAt: 9999,
     })

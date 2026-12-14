@@ -52,3 +52,9 @@ test("a switch's on thumb is the scheme's accent, and its on track the accent at
   expect(darkColors.switchThumbOn).toBe(darkColors.controlAccent)
   expect(darkColors.switchTrackOn).toBe('rgba(66, 165, 245, 0.5)')
 })
+
+test('the rating colour, of the lit stars and the rating badges, is defined in both themes', () => {
+  for (const c of [lightColors, darkColors]) {
+    expect(c.rating).toMatch(/^#/)
+  }
+})

@@ -90,14 +90,14 @@ describe("the write hooks' cores, bound to the app's", () => {
     useCompanionsStore.setState({ companions: [] })
     jest.mocked(companionsRepository.listCompanions).mockResolvedValue([{ id: 4, name: 'DEVCHECK Ana', activityStarts: [1] }])
     const recording = { session, segments: [] }
-    await expect(cores.saveRecording(recording, { name: 'DEVCHECK climb', sport: 'hike', effort: null, comments: null, people: ['DEVCHECK Ana'] })).resolves.toBe(31)
+    await expect(cores.saveRecording(recording, { name: 'DEVCHECK climb', sport: 'hike', effort: null, rating: null, weather: null, comments: null, people: ['DEVCHECK Ana'] })).resolves.toBe(31)
     expect(cores.listed('companion')).toMatchObject([{ id: 4, name: 'DEVCHECK Ana' }])
   })
 
   it('fails a save whose companions cannot be read, rather than letting cleanup read an old list', async () => {
     jest.mocked(companionsRepository.listCompanions).mockRejectedValue(new Error('disk'))
     const recording = { session, segments: [] }
-    await expect(cores.saveRecording(recording, { name: 'DEVCHECK climb', sport: 'hike', effort: null, comments: null, people: [] })).rejects.toThrow('disk')
+    await expect(cores.saveRecording(recording, { name: 'DEVCHECK climb', sport: 'hike', effort: null, rating: null, weather: null, comments: null, people: [] })).rejects.toThrow('disk')
   })
 
   it('imports a file of the hook folder by its URI', async () => {
@@ -151,7 +151,7 @@ describe('the items the list hook reads', () => {
   it('are the trails store for trails and the activities store for activities', () => {
     const overview = { metrics: { distanceMeters: 0, durationSeconds: 0, elevationGainMeters: 0, elevationLossMeters: 0 }, createdAt: 1, overviewGeometry: null, start: null }
     useTrailsStore.setState({ trails: [{ ...overview, id: 5, name: 'DEVCHECK climb', difficulty: 'easy', sport: 'hike' }] })
-    useActivitiesStore.setState({ activities: [{ ...overview, id: 12, name: 'Sunday walk', effort: 'easy', sport: 'hike', comments: null, people: [], linkedTrailId: null, startedAt: 1 }] })
+    useActivitiesStore.setState({ activities: [{ ...overview, id: 12, name: 'Sunday walk', effort: 'easy', rating: null, weather: null, sport: 'hike', comments: null, people: [], linkedTrailId: null, startedAt: 1 }] })
     expect(cores.listed('trail')).toMatchObject([{ id: 5, name: 'DEVCHECK climb' }])
     expect(cores.listed('activity')).toMatchObject([{ id: 12, name: 'Sunday walk' }])
   })

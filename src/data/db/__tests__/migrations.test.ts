@@ -124,12 +124,13 @@ describe('replaying the migrations', () => {
 
 describe('rows stored before the later migrations', () => {
   const addedByLaterMigrations = { overview_geometry: null, start_lat: null, start_lng: null, sport: 'hike' }
+  const addedAfterRebuild = { weather: null, rating: null }
 
   test('every activity comes through with every column as inserted', () => {
     const db = migratedWithFixtures()
     expect(readAll(db, 'activities')).toEqual([
-      ...ACTIVITIES.map((activity) => ({ ...activity, ...addedByLaterMigrations })),
-      ...ACTIVITIES_BEFORE_REBUILD,
+      ...ACTIVITIES.map((activity) => ({ ...activity, ...addedByLaterMigrations, ...addedAfterRebuild })),
+      ...ACTIVITIES_BEFORE_REBUILD.map((activity) => ({ ...activity, ...addedAfterRebuild })),
     ])
   })
 

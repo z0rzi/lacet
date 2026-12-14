@@ -522,7 +522,7 @@ describe('the hooks on an agent session', () => {
       data: { sessionId: 42, activityId: 31 },
     })
     expect(calls).toEqual(['stop for save', 'load', 'save 42'])
-    expect(cores.saveRecording).toHaveBeenCalledWith(expect.anything(), { name: 'DEVCHECK climb', effort: 'hard', sport: 'walk', comments: null, people: [] })
+    expect(cores.saveRecording).toHaveBeenCalledWith(expect.anything(), { name: 'DEVCHECK climb', effort: 'hard', rating: null, weather: null, sport: 'walk', comments: null, people: [] })
     expect(kept).toBeNull()
   })
 

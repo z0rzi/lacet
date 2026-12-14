@@ -800,6 +800,8 @@ describe('finishRecording', () => {
   const input: NewActivityInput = {
     name: 'Walk',
     effort: 'moderate',
+    rating: null,
+    weather: null,
     sport: 'hike',
     comments: null,
     people: [],

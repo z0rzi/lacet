@@ -41,7 +41,7 @@ test('a line at the top says the cards and the pill are arranged from the card\'
 })
 
 test('the features are listed in order, each with its icon, its name and its description', () => {
-  const names = ['Time', 'Distance', 'Pace', 'Elevation', 'Ahead', 'Effort', 'Description', 'People']
+  const names = ['Time', 'Distance', 'Pace', 'Elevation', 'Ahead', 'Effort', 'Rating', 'Weather', 'Description', 'People']
   expect(texts().filter((text) => names.includes(text))).toEqual(names)
   expect(texts()).toContain('How hard an outing felt, asked when you save it.')
   expect(root.root.findAllByType(Ionicons).map((icon) => icon.props.name)).toEqual([
@@ -51,15 +51,19 @@ test('the features are listed in order, each with its icon, its name and its des
     'trending-up-outline',
     'flag-outline',
     'barbell-outline',
+    'star-outline',
+    'partly-sunny-outline',
     'reader-outline',
     'people-outline',
     'chevron-forward',
   ])
 })
 
-test('Effort, Description and People carry a switch, labelled by the feature, on by default', () => {
+test('Effort, Rating, Weather, Description and People carry a switch, labelled by the feature, Weather off by default', () => {
   expect(switchStates()).toEqual([
     ['Effort', true],
+    ['Rating', true],
+    ['Weather', false],
     ['Description', true],
     ['People', true],
   ])
@@ -72,6 +76,8 @@ test('a switch turns its feature off and on again, at once', () => {
   expect(usePreferencesStore.getState().featureSwitches).toEqual({ effort: false })
   expect(switchStates()).toEqual([
     ['Effort', false],
+    ['Rating', true],
+    ['Weather', false],
     ['Description', true],
     ['People', true],
   ])

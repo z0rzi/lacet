@@ -2,14 +2,14 @@ import { useCallback, useState } from 'react'
 import { Alert, Pressable, StyleSheet, Text } from 'react-native'
 import type { ActivityFormFields, ActivityMetrics } from '../data/activities/types'
 import { EnumSelector } from '../components/EnumSelector'
+import { StarsInput } from '../components/StarsInput'
 import { MetricsGrid } from '../components/MetricsGrid'
 import { HeaderAction } from '../components/HeaderAction'
 import { FormField, FormScreen, FormTextInput, SubmitButton } from '../components/form'
 import { sportField, type Sport } from '../sport/sport'
 import { readEnumValue } from '../fields/enumValue'
-import type { ColumnInput, LinksInput } from '../fields/field'
 import { fieldsOn, savedFieldValues, type EnteredValues } from '../fields/fields'
-import type { NamedLinksPairCode } from '../fields/storedFields'
+import type { Field } from '../fields/storedFields'
 import { usePreferencesStore } from '../settings/preferencesStore'
 import { saveFormName } from './defaultName'
 import { activityMetricTiles } from './format'
@@ -44,6 +44,34 @@ export function ActivityForm({
   const fieldValues = savedFieldValues(entered, switches)
 
   const canSave = name.trim().length > 0 && !busy
+
+  // A field's input, given the value it holds and entering what it gives: an enum field's chips,
+  // through the selector the sport's chips use, a text box, a row of stars, or the chips of the
+  // names its pair knows.
+  const fieldControl = (field: Field) => {
+    if (field.storage === 'links') {
+      const onChange = (names: readonly string[]) => setEntered((prev) => ({ ...prev, [field.code]: names }))
+      switch (field.input.kind) {
+        case 'names':
+          return <NamesInput pair={field.pair} label={field.label} value={entered[field.code] ?? []} onChange={onChange} />
+      }
+    }
+    if (field.columnType === 'integer') {
+      const onChange = (stars: number | null) => setEntered((prev) => ({ ...prev, [field.column]: stars }))
+      switch (field.input.kind) {
+        case 'stars':
+          return <StarsInput count={field.value.count} value={entered[field.column] ?? null} onChange={onChange} />
+      }
+    }
+    const value = entered[field.column] ?? null
+    const onChange = (text: string) => setEntered((prev) => ({ ...prev, [field.column]: text }))
+    switch (field.input.kind) {
+      case 'enum':
+        return field.input.field.open((typed) => <EnumSelector field={typed} value={readEnumValue(typed, value)} onChange={onChange} />)
+      case 'text':
+        return <FormTextInput value={value ?? ''} onChangeText={onChange} placeholder="Optional" multiline={field.input.multiline} />
+    }
+  }
 
   const handleSave = useCallback(async () => {
     setBusy(true)
@@ -90,23 +118,7 @@ export function ActivityForm({
 
       {fieldsOn(switches).map((field) => (
         <FormField key={field.code} label={field.label}>
-          {field.storage === 'column' ? (
-            <FieldControl
-              storage="column"
-              input={field.input}
-              value={entered[field.column] ?? null}
-              onChange={(value) => setEntered((prev) => ({ ...prev, [field.column]: value }))}
-            />
-          ) : (
-            <FieldControl
-              storage="links"
-              input={field.input}
-              pair={field.pair}
-              label={field.label}
-              value={entered[field.code] ?? []}
-              onChange={(names) => setEntered((prev) => ({ ...prev, [field.code]: names }))}
-            />
-          )}
+          {fieldControl(field)}
         </FormField>
       ))}
 
@@ -126,35 +138,6 @@ export function ActivityForm({
       </Pressable>
     </FormScreen>
   )
-}
-
-type FieldControlProps =
-  | { storage: 'column'; input: ColumnInput; value: string | null; onChange: (value: string) => void }
-  | {
-      storage: 'links'
-      input: LinksInput
-      pair: NamedLinksPairCode
-      label: string
-      value: readonly string[]
-      onChange: (names: readonly string[]) => void
-    }
-
-// A field's input: an enum field's chips, through the selector the sport's chips use, a text box, or
-// the chips of the names its pair knows.
-function FieldControl(props: FieldControlProps) {
-  if (props.storage === 'links') {
-    switch (props.input.kind) {
-      case 'names':
-        return <NamesInput pair={props.pair} label={props.label} value={props.value} onChange={props.onChange} />
-    }
-  }
-  const { input, value, onChange } = props
-  switch (input.kind) {
-    case 'enum':
-      return input.field.open((field) => <EnumSelector field={field} value={readEnumValue(field, value)} onChange={onChange} />)
-    case 'text':
-      return <FormTextInput value={value ?? ''} onChangeText={onChange} placeholder="Optional" multiline={input.multiline} />
-  }
 }
 
 const styles = StyleSheet.create({

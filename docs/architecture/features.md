@@ -15,9 +15,10 @@ Each feature lives in `src/features/<code>/`, the folder named by its code (`eff
   literal types the field values are derived from.
 - **A field** is declared with its storage and its presentation in one entry (the shape is in
   `src/fields/field.ts`): a column field names the activity row's property, its column type, the
-  value it holds (an enum's codes or free text), and a column input and display; a links field
-  names its named-links pair and takes a links input and display. A field cannot be asked without
-  being stored, and tsc refuses a column field with a links display.
+  value it holds (an enum's codes, free text or a count of stars), and a column input and display;
+  a links field names its named-links pair and takes a links input and display. A field cannot be
+  asked without being stored, tsc refuses a column field with a links display, and a kind its
+  column type cannot hold (stars in a text column).
 - **Its components**, one file each beside the declaration, are gathered by the folder's
   `components.ts`: `{ page }` today (`people/components.ts`), `{ sections }` once T-160 adds them. A
   feature with no component of its own has no components file: today, every feature but People.
@@ -42,9 +43,9 @@ the features with a page: `FeaturePageCode`, which `hasFeaturePage(code)` narrow
 The feature list's order is the one order: the Features page lists the features in it, and the save
 form asks the fields in it (`FIELDS` in `src/fields/storedFields.ts` is the list's fields,
 flattened by `fieldsOf`, which gives them one element type: `flatMap` cannot infer one from each
-feature's own fields tuple). The field registry holds no per-feature entry: `fieldsOn`, `activityShows` and
-`savedFieldValues` (`src/fields/fields.ts`) and `readFieldValues`, `writeFieldValues`, `byColumn`
-and `byLinks` (`src/fields/storedFields.ts`) are functions over the list's fields, and the types of
+feature's own fields tuple). The field registry holds no per-feature entry: `fieldsOn`, `activityShows`, `trailShows` and
+`savedFieldValues` (`src/fields/fields.ts`) and `readFieldValues`, `writeFieldValues`,
+`fieldColumnsOf` and `byLinks` (`src/fields/storedFields.ts`) are functions over the list's fields, and the types of
 an activity's field values (`FieldValues`, `FieldColumns`, `LinksValues`) are derived from the
 declarations.
 
@@ -86,8 +87,14 @@ What several features use lives outside every feature folder:
 - the names kind: the names input (`src/activities/NamesInput.tsx`), the "who was there" display
   (`src/activities/WhoWasThere.tsx`) and the names kit (`src/namedChoices/`), for Tags (T-159) to
   reuse;
-- the enum field and its controls: `src/components/enumField.ts`, `EnumSelector`, `EnumBadge`, and
+- the enum field and its controls: `src/components/enumField.ts`, `EnumSelector` and
   `src/fields/enumValue.ts`;
+- the stars kind: `StarsInput` and `src/fields/starsValue.ts`;
+- the tap rule of a choice, a tap on the value chosen clearing it (`src/components/afterTap.ts`):
+  `StarsInput` is its one user, and it is generic so the save form's chips (T-167) can share it;
+- the badge: its data and the helper per display kind that makes one (`src/fields/badge.ts`, an
+  enum value's `enumBadge`, a rating's `starsBadge` and a trail's average rating's
+  `averageStarsBadge`), and `BadgeText`, which the card's badge row and `EntitySummary` draw;
 - the stores (`src/store/`, the companions store included), the uses registry
   (`src/store/namedUses.ts`), which reads one store per named-links pair, and the launch loader
   (`src/store/loadStoresAtLaunch.ts`): the stores load together at launch;
@@ -101,7 +108,7 @@ By its shape. Removing a feature undoes its row.
 | Shape | Touches |
 |---|---|
 | Reuses an existing kind, stored in a column (Weather) | its folder; a line in `FEATURES`; its column on `activities` in `src/data/db/schema.ts`; a generated migration |
-| Needs a new kind of input or display (Rating's stars) | the above; the kind's member in `src/fields/field.ts` (and a `ColumnTypes` entry for a new column type); the kind's shared component; the save form's kind switch (`FieldControl` in `src/activities/ActivityForm.tsx`, `enteredValue` in `src/fields/fields.ts`); the card's kind switch (`activityShows` in `src/fields/fields.ts` and what the card and list row draw of it, until T-160) |
+| Needs a new kind of input or display (Rating's stars) | the above; the kind's member in `src/fields/field.ts`, under its column type (a new column type is a `ColumnTypes` entry and its own member, as `integer` is); reading and writing it (`readValue` in `src/fields/storedFields.ts`); the kind's shared component; the save form's kind switch (`fieldControl` in `src/activities/ActivityForm.tsx`, `enteredValue` in `src/fields/fields.ts`); the card's kind switch (`activityShows` in `src/fields/fields.ts`) and the badge helper of its display kind in `src/fields/badge.ts`; if a trail shows it of its family, a case in what a trail shows (`trailShows` in `src/fields/fields.ts`) and the display kind's badge helper for a trail |
 | Stored as names (Tags) | its folder; a line in `FEATURES`; its names and links tables in the schema and a migration; its named-links pair (`NAMED_LINKS_PAIRS` in `src/data/db/namedLinks.ts`, whose `NamedLinksPair` is typed by the companions' tables today and widens for a second pair); a repository and a store for it, the companions' generalized to the pair rather than copied; its entry in the uses registry; its load in the launch loader |
 | Has its own settings (Kcal) | the above for its shape; its values in the preferences store (`src/settings/preferencesStore.ts`), persisted only if they must survive a restart |
 | Has a page or a section | the above for its shape; the component in its folder; its folder's `components.ts`; a line in `COMPONENTS` |
@@ -112,12 +119,21 @@ Weather (T-157) is a choice among five values, off at the start, asked with the 
 badge: an enum column field, the shape effort already has.
 
 1. **Its declaration**, `src/features/weather/weather.ts`, built as `effort/effort.ts` is: the codes,
-   an `EnumField` (name, values, a label and a colour per value), wrapped by `someEnumField` for the
-   field's input and display.
+   an `EnumField` (name, values, and a label, a colour from the theme's existing roles and a chip
+   icon per value), wrapped by `someEnumField` for the field's input and display.
 
    ```ts
    const WEATHERS = ['sunny', 'cloudy', 'rain', 'snow', 'wind'] as const
-   const field = someEnumField<(typeof WEATHERS)[number]>({ name: 'Weather', values: WEATHERS, label: …, color: … })
+
+   type Weather = (typeof WEATHERS)[number]
+
+   const field = someEnumField<Weather>({
+     name: 'Weather',
+     values: WEATHERS,
+     label: (weather) => LABELS[weather],
+     color: weatherColor,
+     icon: (weather) => ICONS[weather],
+   })
 
    export const weather = {
      code: 'weather',
@@ -146,12 +162,15 @@ badge: an enum column field, the shape effort already has.
    the Features page lists it, which is also where the save form asks it.
 3. **Its column**: `weather: text('weather')`, nullable, on `activities` in
    `src/data/db/schema.ts`. The property is the declaration's `column`.
-4. **Its migration**: `npm run db:generate`, the generated SQL and `meta/` committed with the schema
-   (README, Database changes). The migration test checks every column field has a nullable column
-   of its declared type.
+4. **Its migration**: `npm run db:generate -- --name weather`, the generated SQL and `meta/`
+   committed with the schema (README, Database changes). It only adds the column
+   (`ALTER TABLE ... ADD`). The migration test checks every column field has a nullable column of
+   its declared type, and its replay reads the new column as none on the rows stored before it.
 5. **The tests that name the features and the fields** say Weather is there:
-   `src/features/__tests__/features.test.ts` (the list, and which features start on) and
-   `src/fields/__tests__/fields.test.ts` (the fields, their storage and their kinds).
+   `src/features/__tests__/features.test.ts` (the list, and which features start on),
+   `src/fields/__tests__/fields.test.ts` (the fields, their kinds, what is asked and shown) and
+   `src/fields/__tests__/storedFields.test.ts` (the columns, reading and writing). The test fixtures
+   typed as an activity or a save form's values carry the new column, as none.
 
 Nothing else changes. The Features page lists Weather with its switch, the preferences store keeps
 the switch under its code, the save form asks it with the chips while it is on, an activity's card

@@ -6,10 +6,11 @@ import { ControlTokens } from '../theme/tokens'
 const TOUCH_TARGET = 44
 const COMPACT_WIDTH = 32
 
-// A bare icon on a 44 dp target, for an icon-only action inside a row of text (a ⋮, a ✕). Compact
-// is for icon actions that sit side by side: the target keeps its height and narrows, and each
-// button's target is its own box, never its neighbour's. Map controls, which wear a round surface,
-// are ControlButton.
+// A bare icon on a 44 dp target, for an icon-only action inside a row of text (a ⋮, a ✕) or one of
+// a row of icons (a rating's stars). Compact is for icon actions that sit side by side: the target
+// keeps its height and narrows, and each button's target is its own box, never its neighbour's. One
+// of a set of choices says whether it is `selected`. Map controls, which wear a round surface, are
+// ControlButton.
 export const IconButton = forwardRef<View, {
   icon: keyof typeof Ionicons.glyphMap
   color: string
@@ -18,12 +19,14 @@ export const IconButton = forwardRef<View, {
   size?: number
   disabled?: boolean
   compact?: boolean
-}>(function IconButton({ icon, color, accessibilityLabel, onPress, size = 20, disabled = false, compact = false }, ref) {
+  selected?: boolean
+}>(function IconButton({ icon, color, accessibilityLabel, onPress, size = 20, disabled = false, compact = false, selected }, ref) {
   return (
     <Pressable
       ref={ref}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={selected === undefined ? undefined : { selected }}
       disabled={disabled}
       onPress={onPress}
       style={[styles.button, compact && styles.compact, disabled && styles.disabled]}

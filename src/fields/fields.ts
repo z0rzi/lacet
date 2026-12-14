@@ -1,10 +1,11 @@
 import { FEATURES, featureIsOn, type FeatureSwitches } from '../features'
 import type { FeatureIcon } from '../features/feature'
-import { readSomeEnumValue, type EnumValue } from './enumValue'
-import type { ColumnInput } from './field'
+import { averageStarsBadge, readEnumBadge, starsBadge, type Badge } from './badge'
+import { averageStars, readStars } from './starsValue'
 import { distinctNames } from '../data/namedLinks/nameKey'
 import {
-  byLinks, fieldsOf, readFieldValues, type Field, type FieldColumns, type FieldValues, type LinksValues, type StoredFields,
+  byLinks, fieldsOf, readFieldValues, type ColumnField, type Field, type FieldColumns, type FieldValues, type LinksValues,
+  type StoredFields,
 } from './storedFields'
 
 // How the fields are asked and shown, each while its feature is on, as each declares it (./field.ts).
@@ -24,7 +25,7 @@ interface ShownNames {
 }
 
 interface ActivityShows {
-  badges: EnumValue[]
+  badges: Badge[]
   description: string | null
   names: ShownNames | null
   // Who was there in one line of a row: two names at most, then the count of the others.
@@ -39,7 +40,7 @@ function withLine(names: readonly string[]): string {
 }
 
 // What an activity shows of its field values: a field whose feature is off, without a value, or
-// whose stored code its field does not know, gives nothing.
+// whose stored value its field does not read, gives nothing.
 export function activityShows(values: StoredFields & LinksValues, switches: FeatureSwitches): ActivityShows {
   const shows: ActivityShows = { badges: [], description: null, names: null, withLine: null }
   for (const feature of featuresOn(switches)) {
@@ -55,11 +56,21 @@ export function activityShows(values: StoredFields & LinksValues, switches: Feat
         }
         continue
       }
+      if (field.columnType === 'integer') {
+        const stars = readStars(field.value, values[field.column])
+        if (stars === null) continue
+        switch (field.display.kind) {
+          case 'stars':
+            shows.badges.push(starsBadge(field, stars))
+            break
+        }
+        continue
+      }
       const value = values[field.column] ?? null
       if (value === null) continue
       switch (field.display.kind) {
         case 'badge': {
-          const badge = readSomeEnumValue(field.display.field, value)
+          const badge = readEnumBadge(field.display.field, value)
           if (badge) shows.badges.push(badge)
           break
         }
@@ -72,30 +83,55 @@ export function activityShows(values: StoredFields & LinksValues, switches: Feat
   return shows
 }
 
+// What a trail shows of its family's field values (its linked activities'): a count of stars, the
+// average of the members' that read as one. A field whose feature is off, no member with a value, or
+// a kind with no average gives nothing.
+export function trailShows(family: readonly StoredFields[], switches: FeatureSwitches): Badge[] {
+  const badges: Badge[] = []
+  for (const field of fieldsOn(switches)) {
+    if (field.storage !== 'column' || field.columnType !== 'integer') continue
+    switch (field.display.kind) {
+      case 'stars': {
+        const counts = family.flatMap((values) => readStars(field.value, values[field.column]) ?? [])
+        const average = averageStars(counts)
+        if (average !== null) badges.push(averageStarsBadge(field, average))
+        break
+      }
+    }
+  }
+  return badges
+}
+
 const blankAsNone = (text: string | null | undefined): string | null => {
   const trimmed = text?.trim() ?? ''
   return trimmed.length > 0 ? trimmed : null
 }
 
-function enteredValue(input: ColumnInput, entered: string | null | undefined): string | null {
-  switch (input.kind) {
+// What a save form holds of its fields, by kind: a column field's value as its column holds it or
+// none, a links field's names. A field absent is one nothing was entered for.
+export type EnteredValues = Readonly<Partial<FieldColumns & LinksValues>>
+
+function enteredValue(field: ColumnField, entered: EnteredValues): FieldColumns[ColumnField['column']] {
+  if (field.columnType === 'integer') {
+    switch (field.input.kind) {
+      case 'stars':
+        return entered[field.column] ?? null
+    }
+  }
+  switch (field.input.kind) {
     case 'enum':
-      return entered ?? null
+      return entered[field.column] ?? null
     case 'text':
-      return blankAsNone(entered)
+      return blankAsNone(entered[field.column])
   }
 }
-
-// What a save form holds of its fields, by kind: a column field's text or none, a links field's
-// names. A field absent is one nothing was entered for.
-export type EnteredValues = Readonly<Partial<FieldColumns & LinksValues>>
 
 // The fields' values a save form gives from what was entered; a field not asked, or left empty, is
 // saved as none, and a links field with no names.
 export function savedFieldValues(entered: EnteredValues, switches: FeatureSwitches): FieldValues {
   const asked = fieldsOn(switches)
   const columns = asked.flatMap((field) =>
-    field.storage === 'column' ? [[field.column, enteredValue(field.input, entered[field.column])]] : [],
+    field.storage === 'column' ? [[field.column, enteredValue(field, entered)]] : [],
   )
   const askedLinks = new Set(asked.flatMap((field) => (field.storage === 'links' ? [field.code] : [])))
   return readFieldValues(

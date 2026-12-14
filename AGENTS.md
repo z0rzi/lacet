@@ -18,7 +18,7 @@ uphold the original design, do not let it erode one expedient change at a time.
   pattern genuinely needs to change, change it deliberately and everywhere — don't fork it.
   **The second instance of a shape is the moment duplication is born**: a second entity with
   its own list, form, badge, sheet or selection hook. Before writing it, name the first
-  instance and extract what is shared (`EntityListItem`, `EnumBadge`, `useSelectedEntity` are
+  instance and extract what is shared (`EntityListItem`, `BadgeText`, `useSelectedEntity` are
   the results of doing this late). A copy that renames every identifier passes every
   mechanical gate, so this is a design step, not a lint.
 - **Architectural seams are inviolable and declared in `src/architecture/seams.ts`.** A seam

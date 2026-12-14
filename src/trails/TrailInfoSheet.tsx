@@ -11,10 +11,11 @@ import { useOfflineStore } from '../map/offline/offlineStore'
 import { offlineStatusForTrail } from '../map/offline/status'
 import type { MenuAnchor } from '../components/ActionsMenu'
 import { CardSummaryRow, CardTitleRow } from '../components/CardRows'
-import { enumValue } from '../fields/enumValue'
+import { enumBadge } from '../fields/badge'
 import { sportField } from '../sport/sport'
 import { TrailActions } from './TrailActions'
 import { FamilyList } from '../activities/FamilyList'
+import { useTrailShows } from './useTrailShows'
 
 export function TrailInfoSheet({
   trail,
@@ -28,6 +29,7 @@ export function TrailInfoSheet({
   const packs = useOfflineStore((s) => s.packs)
   const progress = useOfflineStore((s) => s.progress)
   const [menuAnchor, setMenuAnchor] = useState<MenuAnchor | null>(null)
+  const familyBadges = useTrailShows(trail.id)
 
   const state = offlineStatusForTrail(trail.id, packs, progress)
 
@@ -64,7 +66,7 @@ export function TrailInfoSheet({
         </View>
       ) : (
         <CardSummaryRow
-          badges={[enumValue(difficultyField, trail.difficulty), enumValue(sportField, trail.sport)]}
+          badges={[enumBadge(difficultyField, trail.difficulty), enumBadge(sportField, trail.sport), ...familyBadges]}
         />
       )}
 

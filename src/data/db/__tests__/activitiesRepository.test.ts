@@ -19,7 +19,7 @@ function fillRead(geometry: string): jest.Mock {
 }
 
 const summaryRow = {
-  id: 4, name: 'Morning', effort: 'moderate', sport: 'run', comments: 'Windy ridge', linkedTrailId: 2, distanceMeters: 5000,
+  id: 4, name: 'Morning', effort: 'moderate', rating: null, weather: 'rain', sport: 'run', comments: 'Windy ridge', linkedTrailId: 2, distanceMeters: 5000,
   durationSeconds: 3600, elevationGainMeters: 120, elevationLossMeters: 110, startedAt: 7, createdAt: 8,
   overviewGeometry: '{"type":"MultiLineString","coordinates":[]}', startLat: 45.2, startLng: 6.1,
 }
@@ -40,7 +40,7 @@ test('the activity overview rows read selects columns, never the geometry', asyn
 
 test('the activity overview rows map from the selected columns', async () => {
   await expect(sqliteActivitiesRepository.listOverviewRows()).resolves.toEqual([{
-    id: 4, name: 'Morning', effort: 'moderate', sport: 'run', comments: 'Windy ridge', people: ['Ana'], linkedTrailId: 2, startedAt: 7, createdAt: 8,
+    id: 4, name: 'Morning', effort: 'moderate', rating: null, weather: 'rain', sport: 'run', comments: 'Windy ridge', people: ['Ana'], linkedTrailId: 2, startedAt: 7, createdAt: 8,
     metrics: { distanceMeters: 5000, durationSeconds: 3600, elevationGainMeters: 120, elevationLossMeters: 110 },
     overviewGeometry: '{"type":"MultiLineString","coordinates":[]}', start: { lat: 45.2, lng: 6.1 },
   }])

@@ -17,7 +17,7 @@ const POINTS: TrackPoint[] = [
 ]
 
 const INPUT: NewActivityInput = {
-  name: 'Ridge walk', effort: 'moderate', sport: 'hike', comments: 'Windy', people: [], linkedTrailId: null,
+  name: 'Ridge walk', effort: 'moderate', rating: null, weather: null, sport: 'hike', comments: 'Windy', people: [], linkedTrailId: null,
   geometry: { segments: [POINTS] },
   metrics: { distanceMeters: 140, durationSeconds: 5, elevationGainMeters: null, elevationLossMeters: null },
   startedAt: 1787400001000, endedAt: 1787400006000,

@@ -12,7 +12,7 @@ import { sqliteActivitiesRepository as activities } from '../activitiesRepositor
 import { sqliteCompanionsRepository as repository } from '../companionsRepository'
 
 const INPUT: NewActivityInput = {
-  name: 'Ridge walk', effort: null, sport: 'hike', comments: null, people: [], linkedTrailId: null,
+  name: 'Ridge walk', effort: null, rating: null, weather: null, sport: 'hike', comments: null, people: [], linkedTrailId: null,
   geometry: { segments: [] },
   metrics: { distanceMeters: 0, durationSeconds: 0, elevationGainMeters: null, elevationLossMeters: null },
   startedAt: 1, endedAt: 2,

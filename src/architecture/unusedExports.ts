@@ -80,7 +80,7 @@ export const UNUSED_EXPORT_EXEMPT: UnusedExportExemption[] = [
   {
     path: 'src/fields/storedFields.ts',
     name: 'COLUMN_FIELDS',
-    rationale: "the column fields alone, which the migration test holds to the activities' columns; the app reads them through byColumn",
+    rationale: "the column fields alone, which the migration test holds to the activities' columns; the app reads them through fieldColumnsOf and the read and write functions",
   },
   { path: 'src/location/expoLocation.ts', name: 'fixesFromTaskData', rationale: PRE_EXISTING },
   { path: 'src/location/expoLocation.ts', name: 'toLocationFix', rationale: PRE_EXISTING },

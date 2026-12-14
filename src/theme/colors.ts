@@ -43,6 +43,8 @@ export interface AppColors {
   success: string
   warning: string
   danger: string
+  // The lit stars of a rating and the rating badges.
+  rating: string
   slopeSteep: string
   slopeRough: string
   slopeUphill: string
@@ -98,6 +100,7 @@ export const lightColors: AppColors = {
   success: '#2E7D32',
   warning: '#E65100',
   danger: '#C62828',
+  rating: '#FFA000',
   slopeSteep: '#000000',
   slopeRough: '#D32F2F',
   slopeUphill: '#F57C00',
@@ -141,6 +144,7 @@ export const darkColors: AppColors = {
   success: '#66BB6A',
   warning: '#FFA726',
   danger: '#EF5350',
+  rating: '#FFCA28',
   slopeSteep: '#000000',
   slopeRough: '#EF5350',
   slopeUphill: '#FFB74D',

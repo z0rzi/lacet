@@ -3,7 +3,7 @@ import { FEATURES, featureIsOn, showsSwitch } from '..'
 
 const feature = (code: string) => FEATURES.find((f) => f.code === code)!
 
-test('the list holds the eight features in order, each with its name', () => {
+test('the list holds the ten features in order, each with its name', () => {
   expect(FEATURES.map((f) => [f.code, f.name])).toEqual([
     ['time', 'Time'],
     ['distance', 'Distance'],
@@ -11,6 +11,8 @@ test('the list holds the eight features in order, each with its name', () => {
     ['elevation', 'Elevation'],
     ['ahead', 'Ahead'],
     ['effort', 'Effort'],
+    ['rating', 'Rating'],
+    ['weather', 'Weather'],
     ['description', 'Description'],
     ['people', 'People'],
   ])
@@ -28,9 +30,9 @@ test('codes are unique', () => {
   expect(new Set(FEATURES.map((f) => f.code)).size).toBe(FEATURES.length)
 })
 
-test('time and distance have no switch, every feature starts on', () => {
+test('time and distance have no switch, every feature but Weather starts on', () => {
   expect(FEATURES.filter((f) => !f.hasSwitch).map((f) => f.code)).toEqual(['time', 'distance'])
-  expect(FEATURES.every((f) => f.startsOn)).toBe(true)
+  expect(FEATURES.filter((f) => !f.startsOn).map((f) => f.code)).toEqual(['weather'])
 })
 
 test('people declares the people field', () => {
@@ -47,12 +49,16 @@ describe('whether a feature is on', () => {
     expect(featureIsOn('effort', {})).toBe(true)
     expect(featureIsOn('description', { effort: false })).toBe(true)
     expect(featureIsOn('people', {})).toBe(true)
+    expect(featureIsOn('rating', {})).toBe(true)
+    expect(featureIsOn('weather', {})).toBe(false)
   })
 
   test('a stored choice wins over the default', () => {
     expect(featureIsOn('effort', { effort: false })).toBe(false)
     expect(featureIsOn('description', { description: false })).toBe(false)
     expect(featureIsOn('people', { people: false })).toBe(false)
+    expect(featureIsOn('rating', { rating: false })).toBe(false)
+    expect(featureIsOn('weather', { weather: true })).toBe(true)
   })
 })
 
@@ -72,5 +78,7 @@ describe('whether a row shows a switch', () => {
     expect(showsSwitch(feature('effort'))).toBe(true)
     expect(showsSwitch(feature('description'))).toBe(true)
     expect(showsSwitch(feature('people'))).toBe(true)
+    expect(showsSwitch(feature('rating'))).toBe(true)
+    expect(showsSwitch(feature('weather'))).toBe(true)
   })
 })

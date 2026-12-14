@@ -122,6 +122,8 @@ describe('historyActivityIds', () => {
     id,
     name: `Activity ${id}`,
     effort: 'moderate',
+    rating: null,
+    weather: null,
     sport,
     comments: null,
     people: [],

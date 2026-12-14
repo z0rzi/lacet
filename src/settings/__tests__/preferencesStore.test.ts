@@ -199,7 +199,7 @@ describe('hydration', () => {
   it('drops a stored switch that is not a switchable feature or not a boolean', async () => {
     getItem.mockResolvedValueOnce(
       JSON.stringify({
-        state: { featureSwitches: { effort: false, time: false, weather: true, description: 'off', ['__proto__']: false } },
+        state: { featureSwitches: { effort: false, time: false, unknown: true, description: 'off', ['__proto__']: false } },
         version: 0,
       }),
     )

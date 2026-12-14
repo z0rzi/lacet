@@ -1,5 +1,6 @@
 import { FEATURES, type Feature } from '../features'
 import type { ColumnFieldDeclaration, ColumnTypes } from './field'
+import { readStars } from './starsValue'
 
 // The fields as the activity stores them: the features' fields, read through their storage (./field.ts).
 // The data layer reads and writes the fields through this part of the registry; how a field is asked
@@ -14,7 +15,7 @@ export const fieldsOf = (feature: Feature): readonly Field[] => feature.fields
 // Every field, whatever the switches, in the feature list's order.
 export const FIELDS: readonly Field[] = FEATURES.flatMap(fieldsOf)
 
-type ColumnField = Extract<Field, { storage: 'column' }>
+export type ColumnField = Extract<Field, { storage: 'column' }>
 
 type LinksField = Extract<Field, { storage: 'links' }>
 
@@ -32,9 +33,10 @@ export const COLUMN_FIELDS: readonly ColumnField[] = FIELDS.filter(isColumnField
 
 export const LINKS_FIELDS: readonly LinksField[] = FIELDS.filter(isLinksField)
 
-type ValueOf<V extends ColumnFieldDeclaration['value']> = V extends { kind: 'enum'; codes: readonly (infer C)[] } ? C : string
+// An enum field's value is one of its codes; any other field's, what its column type holds.
+type ValueOf<F extends ColumnField> = F['value'] extends { kind: 'enum'; codes: readonly (infer C)[] } ? C : ColumnTypes[F['columnType']]
 
-type ColumnValues = { [F in ColumnField as F['column']]: ValueOf<F['value']> | null }
+type ColumnValues = { [F in ColumnField as F['column']]: ValueOf<F> | null }
 
 // The links fields' names, keyed by the field's code: none is an empty list.
 export type LinksValues = { [F in LinksField as F['code']]: readonly string[] }
@@ -55,8 +57,14 @@ function keyed<F, K extends string, V>(fields: readonly F[], keyOf: (field: F) =
 }
 
 // One value per column field, under its column.
-export function byColumn<V>(valueOf: (field: ColumnField) => V): Record<FieldColumn, V> {
+function byColumn<V>(valueOf: (field: ColumnField) => V): Record<FieldColumn, V> {
   return keyed(COLUMN_FIELDS, (field) => field.column, valueOf)
+}
+
+// A table's columns of the column fields, each under its own type.
+export function fieldColumnsOf<T extends Record<FieldColumn, unknown>>(table: T): Pick<T, FieldColumn> {
+  // Each field's own column of the table, which tsc cannot follow through byColumn.
+  return byColumn((field) => table[field.column]) as Pick<T, FieldColumn>
 }
 
 // One value per links field, under its code.
@@ -64,32 +72,48 @@ export function byLinks<V>(valueOf: (field: LinksField) => V): Record<LinksField
   return keyed(LINKS_FIELDS, (field) => field.code, valueOf)
 }
 
-function readValue(field: ColumnFieldDeclaration, stored: string | null | undefined): string | null {
+type ColumnValue = ColumnTypes[keyof ColumnTypes]
+
+function readValue(field: ColumnFieldDeclaration, stored: ColumnValue | null | undefined): ColumnValue | null {
   if (stored === null || stored === undefined) return null
   switch (field.value.kind) {
     case 'enum':
       return field.value.codes.find((code) => code === stored) ?? null
     case 'text':
-      return stored
+      return typeof stored === 'string' ? stored : null
+    case 'stars':
+      return readStars(field.value, stored)
   }
 }
 
-// The fields' values: each column field read by its kind, a stored code its field does not know
-// reading as none, beside the names the data layer read from the links.
+function expected(field: ColumnFieldDeclaration): string {
+  switch (field.value.kind) {
+    case 'enum':
+      return `one of ${field.value.codes.join(', ')}`
+    case 'text':
+      return 'text'
+    case 'stars':
+      return `a whole number from 1 to ${field.value.count}`
+  }
+}
+
+// The fields' values: each column field read by its kind, a stored code its field does not know, or
+// a rating out of its stars, reading as none, beside the names the data layer read from the links.
 export function readFieldValues(stored: StoredFields, links: LinksValues): FieldValues {
   // Each column holds what its own field's kind reads, which tsc cannot follow through byColumn.
   const columns = byColumn((field) => readValue(field, stored[field.column])) as ColumnValues
   return { ...columns, ...links }
 }
 
-// The column fields' values as their columns store them. A value that is not one of its enum
-// field's codes is refused; free text never is.
+// The column fields' values as their columns store them. A value its field would not read back, a
+// code not one of its enum field's or a rating out of its stars, is refused; free text never is.
 export function writeFieldValues(values: StoredFields): FieldColumns {
+  // Each column is given back the value its own field holds, which tsc cannot follow through byColumn.
   return byColumn((field) => {
     const value = values[field.column] ?? null
-    if (field.value.kind === 'enum' && value !== null && readValue(field, value) === null) {
-      throw new Error(`${field.code} must be one of ${field.value.codes.join(', ')}, not ${value}`)
+    if (value !== null && readValue(field, value) === null) {
+      throw new Error(`${field.code} must be ${expected(field)}, not ${value}`)
     }
     return value
-  })
+  }) as FieldColumns
 }
