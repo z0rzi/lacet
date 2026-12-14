@@ -79,7 +79,8 @@
       "/node_modules/",
       "/.claude/",
       "/.scratch/",
-      "/__tests__/support/"
+      "/__tests__/support/",
+      "/__tests__/types/"
     ],
     "transformIgnorePatterns": [
       "node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@rnmapbox/.*|react-navigation|@react-navigation/.*|standard-navigation|@gorhom/.*|zustand))"

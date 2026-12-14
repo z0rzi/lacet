@@ -77,6 +77,18 @@ the UI breaks.
 Unused exports are mechanical (`src/architecture/unusedExports.ts`); this rule covers the state,
 props, parameters and controls that check cannot see.
 
+## A refusal by tsc is held by a committed type test
+
+**What.** A criterion of the form "tsc refuses X" is held by a committed `@ts-expect-error` on the
+line that must be refused, with a positive beside it that must compile, never by a scratch probe.
+Each refused line is wrong in one way only. It goes in a `__tests__/types/` file beside the code it
+holds (`src/features/__tests__/types/features.ts` is the precedent), which `tsc` checks and jest
+does not collect, or in a test that runs when the assertion belongs to one.
+**Why.** A probe proves the refusal once. With the directive committed, loosening the type leaves it
+unused, which is a `tsc` error, so `npm run verify` goes red. A line wrong in two ways keeps its
+directive used when one of the two is loosened.
+**Fix.** Move the probe's lines into the type-test file, each refusal under its own directive.
+
 ## A generated asset lands with its generator
 
 **What.** An image or data file drawn by a script (a map pin, a puck, a fixture) is committed
