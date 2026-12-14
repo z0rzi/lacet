@@ -2,7 +2,7 @@
 category: bug
 size: S
 triage: ready-to-implement
-priority: later
+priority: next
 origin: agent
 filed: 2026-12-09
 from: companions
