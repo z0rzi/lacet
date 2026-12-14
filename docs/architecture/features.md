@@ -158,7 +158,7 @@ What several features use lives outside every feature folder:
   `src/fields/enumValue.ts`;
 - the stars kind: `StarsInput` and `src/fields/starsValue.ts`;
 - the tap rule of a choice, a tap on the value chosen clearing it (`src/components/afterTap.ts`):
-  `StarsInput` is its one user, and it is generic so the save form's chips (T-167) can share it;
+  `StarsInput` and an `optional` `EnumSelector` (the save form's enum fields) both follow it;
 - the badge: its data and the helper per display kind that makes one (`src/fields/badge.ts`, an
   enum value's `enumBadge`, a rating's `starsBadge` and a trail's average rating's
   `averageStarsBadge`), and `BadgeText`, which the card's badge row and `EntitySummary` draw;

@@ -12,6 +12,7 @@ jest.mock('expo-router', () => ({
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
 import { Text, TextInput } from 'react-native'
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer'
+import { chips, selectedChips } from '../../components/__tests__/support/chips'
 import { FormField, SubmitButton } from '../../components/form'
 import { IconButton } from '../../components/IconButton'
 import type { ActivityFormFields } from '../../data/activities/types'
@@ -36,18 +37,6 @@ function form(initialSport: Sport, onSave: (values: ActivityFormFields) => Promi
   )
 }
 
-// The Sport row's chips, as the components that render them.
-function sportChips(root: ReactTestRenderer): ReactTestInstance[] {
-  return root.root.findAll(
-    (node) => typeof node.type !== 'string' && String(node.props.accessibilityLabel).startsWith('Sport ') && node.props.onPress !== undefined,
-    { deep: false },
-  )
-}
-
-function selectedSports(root: ReactTestRenderer): string[] {
-  return sportChips(root).filter((chip) => chip.props.accessibilityState.selected).map((chip) => chip.props.accessibilityLabel)
-}
-
 let root: ReactTestRenderer
 
 const DAY = 86_400_000
@@ -63,31 +52,27 @@ test('the form opens on the sport it is offered, and follows it until a sport is
   act(() => {
     root = create(form('hike'))
   })
-  expect(selectedSports(root)).toEqual(['Sport Hike'])
+  expect(selectedChips(root, 'Sport')).toEqual(['Sport Hike'])
   act(() => root.update(form('run')))
-  expect(selectedSports(root)).toEqual(['Sport Run'])
+  expect(selectedChips(root, 'Sport')).toEqual(['Sport Run'])
 })
 
 test('the sport chosen on the form stays when the offered one changes', () => {
   act(() => {
     root = create(form('hike'))
   })
-  const ride = sportChips(root).find((chip) => chip.props.accessibilityLabel === 'Sport Ride')!
+  const ride = chips(root, 'Sport').find((chip) => chip.props.accessibilityLabel === 'Sport Ride')!
   act(() => {
     ride.props.onPress()
   })
   act(() => root.update(form('run')))
-  expect(selectedSports(root)).toEqual(['Sport Ride'])
+  expect(selectedChips(root, 'Sport')).toEqual(['Sport Ride'])
 })
 
 // The icon each chip of a row carries, by the chip's accessibility label; null for none.
 function chipIcons(root: ReactTestRenderer, field: string): Record<string, string | null> {
-  const chips = root.root.findAll(
-    (node) => typeof node.type !== 'string' && String(node.props.accessibilityLabel).startsWith(`${field} `) && node.props.onPress !== undefined,
-    { deep: false },
-  )
   return Object.fromEntries(
-    chips.map((chip) => {
+    chips(root, field).map((chip) => {
       const icons = chip.findAll((node) => node.type === MaterialCommunityIcons)
       return [chip.props.accessibilityLabel, icons.length ? icons[0].props.name : null]
     }),
@@ -113,6 +98,11 @@ const saveButton = (root: ReactTestRenderer) => root.root.findByType(SubmitButto
 // The control a tap on the label reaches.
 const pressable = (root: ReactTestRenderer, label: string) =>
   root.root.find((node) => node.props.accessibilityLabel === label && node.props.onPress !== undefined)
+
+const tap = (root: ReactTestRenderer, label: string) =>
+  act(() => {
+    pressable(root, label).props.onPress()
+  })
 
 const saveIcon = (root: ReactTestRenderer) =>
   root.root.findAllByType(IconButton).find((icon) => icon.props.accessibilityLabel === 'Save')!
@@ -238,6 +228,42 @@ test('Save gives the effort chosen and the trimmed description', async () => {
   )
 })
 
+test('a tap on the effort chosen clears it, a tap on another changes it', () => {
+  act(() => {
+    root = create(form('hike'))
+  })
+  tap(root, 'Effort Easy')
+  expect(selectedChips(root, 'Effort')).toEqual(['Effort Easy'])
+  tap(root, 'Effort Easy')
+  expect(selectedChips(root, 'Effort')).toEqual([])
+  tap(root, 'Effort Easy')
+  tap(root, 'Effort Hard')
+  expect(selectedChips(root, 'Effort')).toEqual(['Effort Hard'])
+})
+
+test('Save gives no effort once the one chosen is cleared', async () => {
+  const onSave = jest.fn(async () => {})
+  act(() => {
+    root = create(form('hike', onSave))
+  })
+  tap(root, 'Effort Easy')
+  tap(root, 'Effort Easy')
+  await act(async () => {
+    await saveButton(root).props.onPress()
+  })
+  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ effort: null }))
+})
+
+test('a tap on the sport chosen leaves it selected', () => {
+  act(() => {
+    root = create(form('hike'))
+  })
+  for (let taps = 0; taps < 2; taps++) {
+    tap(root, 'Sport Ride')
+    expect(selectedChips(root, 'Sport')).toEqual(['Sport Ride'])
+  }
+})
+
 test('a blank description is saved as none', async () => {
   const onSave = jest.fn(async () => {})
   act(() => {
@@ -318,11 +344,6 @@ describe('the rating', () => {
   // The labels of the stars lit, which a screen reader hears as selected.
   const lit = (root: ReactTestRenderer) =>
     stars(root).filter((star) => star.props.accessibilityState.selected).map((star) => star.props.accessibilityLabel)
-
-  const tap = (root: ReactTestRenderer, label: string) =>
-    act(() => {
-      pressable(root, label).props.onPress()
-    })
 
   test('five stars, each labelled by the rating it gives, none lit', () => {
     act(() => {

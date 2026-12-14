@@ -64,10 +64,12 @@ export function ActivityForm({
       }
     }
     const value = entered[field.column] ?? null
-    const onChange = (text: string) => setEntered((prev) => ({ ...prev, [field.column]: text }))
+    const onChange = (text: string | null) => setEntered((prev) => ({ ...prev, [field.column]: text }))
     switch (field.input.kind) {
       case 'enum':
-        return field.input.field.open((typed) => <EnumSelector field={typed} value={readEnumValue(typed, value)} onChange={onChange} />)
+        return field.input.field.open((typed) => (
+          <EnumSelector optional field={typed} value={readEnumValue(typed, value)} onChange={onChange} />
+        ))
       case 'text':
         return <FormTextInput value={value ?? ''} onChangeText={onChange} placeholder="Optional" multiline={field.input.multiline} />
     }
