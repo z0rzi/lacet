@@ -353,9 +353,11 @@ but `start` refuses it: end it through the screen too.
 On the save form, the name field has no label of its own: tap it by the text it holds, the default
 name `labels` shows (`<Sport> along DEVCHECK <trail>`, or `<Sport> on <date>` with no trail), then
 `clear` and `type 'DEVCHECK <what it tests>'`. Save with **Save**, the icon on the header's line, or
-with **Save activity**, the button ending the form. The form's fields push that button below the
-screen: `scroll down` until **Discard activity**, under it, shows. Before that, a tap on **Save
-activity** lands on the screen's title, which reads the same, and does nothing.
+with **Save activity**, the button ending the form. After typing, use **Save**: the keyboard is open,
+and a `scroll` would drag across it and swipe-type into the name (T-172). With the keyboard closed,
+the form's fields push **Save activity** below the screen: `scroll down` until **Discard activity**,
+under it, shows. Before that, a tap on **Save activity** lands on the screen's title, which reads the
+same, and does nothing.
 
 A claim about the picker, the trail form or the delete dialog drives them with `tap` the same way:
 map card → **Trails** or **Activities** → the row's **Trail actions** or **Activity actions**. For
