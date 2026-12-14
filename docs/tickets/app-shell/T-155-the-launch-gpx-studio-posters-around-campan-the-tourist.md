@@ -49,9 +49,25 @@ within about 2.4 m of the original, kept points rounded to 5 decimals (owner's r
 builds on their open issue #314 (Web Share). The scripts and results are in
 `.scratch/gpx-qr-compression/`. Not tested: recorded GPS tracks, and scanning a large QR off a screen.
 
+**Note, 2026-12-14.** The maintainer answered on 2026-12-12: interested, users often ask for file
+sharing, and sharing one file with several people would be welcome. He keeps infrastructure light but
+finds a server-based temporary share "not unreasonable"; his planned mobile app does not conflict. The
+owner replied on #420 and changed direction: the relay on gpx.studio's side instead of the route
+inside the QR code, whose link is too long to paste in a chat. Proposed there: a "Share" button in the
+export dialog that uploads the full GPX and returns a short link, copied or shown as a QR code; the
+link opens the route in gpx.studio on any device and has a plain download address other apps can
+fetch; files deleted after a set time; the upload gzipped and capped at 5 MB compressed, with a rate
+limit per visitor. Asked of him: where the server lives, whether files are encrypted with the key
+after the `#`, and the limits. The compression measured on 2026-12-10 is dropped from the pull request.
+Promised there: the Android test of the Web Share API he asked for in #314, before a draft pull request.
+On Foot importing straight from a scan needs its own scanner (T-88) fetching that download address: a
+camera scan opens the browser.
+
 ## Waiting on
 
-- The maintainer's answer on gpx.studio issue #420, which decides the shape of the pull request.
+- The maintainer's answer to the owner's reply on gpx.studio issue #420 (the server's place, encryption,
+  limits), which decides the shape of the pull request.
+- The Android test of the Web Share API promised on #314: the tap on the phone is the owner's.
 - The link back to gpx.studio from the site, once the landing page (T-154) exists.
 - The posters and their places, once T-152's collection exists.
 - The owner's visit to the tourist office, after the first Play Store release.
