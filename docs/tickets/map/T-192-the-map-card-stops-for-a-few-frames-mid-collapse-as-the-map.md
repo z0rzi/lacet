@@ -33,3 +33,27 @@ re-renders `MapInfoSheet` and its details) and by the map controls mounting or s
 card's content during the collapse.
 
 T-191 is the other release-time symptom of the same recording; they may share a cause.
+
+## Investigation (2026-12-18)
+
+Diagnosed by an agent; the instrumented builds are gone and the phone runs a clean one. Loop: 8
+scripted `devcheck flick`s on an open card tall enough to reach the cap (7 linked activities),
+recorded with `devcheck video`, holds counted per fall: 7 of 8 falls hold, on every build tried.
+
+| Hypothesis | Probe | Verdict |
+| --- | --- | --- |
+| The UI thread is blocked by the React render after `open` flips (`useSheetOpen`) | UI-thread frame callback logging every frame | ruled out: callbacks run every 16.6 ms through the holds; `open` flips at +170 ms, after them |
+| The commit that hides the map overlays (`setHideOverlays`) | that commit removed | ruled out: still 7/8 |
+| Reanimated pausing its updates while React commits | `DISABLE_COMMIT_PAUSING_MECHANISM` on | ruled out: still 7/8 |
+| The owner's guess: the card lays its content out again as its height animates | card height fixed | ruled out: still 7/8 |
+| Frames miss their display deadline | `dumpsys gfxinfo` | **open, best lead**: about 2 slow-UI / deadline-missed frames per fall; each frame costs 17–26 ms (UI 10–13 ms plus GPU 5–13 ms) against 16.7 |
+
+Also unexplained: in one hold frame, the card's height and the details' opacity show the new frame
+while its top (gorhom's body `translateY`) and the map controls show the previous one.
+
+Next probe: a Perfetto trace across a hold, to see what a late frame spends its time on (the card's
+shadow, compositing, the transform applied late). Evidence: `.scratch/device-checks/2026-12-18/`
+(`12-tall-batch.mp4`, `13-probe-nohide.mp4`, `14-probe-nopause.mp4`, `15-probe-fixedh.mp4`).
+
+The owner's guess on T-191's side ("the card tries to fit all of its content before contracting")
+is answered there: the jump is the release animation's start, not the content.
