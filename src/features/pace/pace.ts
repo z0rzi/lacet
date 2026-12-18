@@ -8,4 +8,5 @@ export const pace = {
   hasSwitch: true,
   startsOn: true,
   fields: [],
+  sections: [],
 } as const satisfies FeatureDeclaration

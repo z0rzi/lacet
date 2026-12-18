@@ -451,3 +451,22 @@ prefix (`IDEA-18` is `T-18`).
   above the nav row. Owed, the owner's: opening the card feels as quick as before; on a real hike with a
   climb then a descent, the time left at the summit is close to the time the descent takes; a real
   ride's times look believable.
+
+- **card-sections, a detail card built from sections, one of them its head** (T-160, spec
+  `card-sections`) was checked on the device on 2026-12-16: the "before" on the installed release build
+  of `532e270`, then the release build of `ddb2683`, in dark scheme, mocked GPS. Confirmed: with every
+  feature on, the trail, recording and activity cards hold the same content in the same order, collapsed
+  and open, the open ones within about 1 dp; Ahead off takes the ahead lines off the recording card and
+  on puts them back in place; with Elevation off no card shows the graph and the route keeps its slope
+  colours; the collapsed card then shows one whole row of tiles on a trail and on an activity, and the
+  trail's end line on a recording along a trail, the map's buttons just above it; held part-way open, the
+  rest of the head shows in place, cut at the nav row's top edge, and the title comes under it;
+  "Not on the trail" never shows on the way to Settings and back; with Elevation and Ahead off a
+  recording's card rests on its pip row and opens; a trail with no elevation rests on its first tiles;
+  a recording with no trail shows "No elevation yet" from its first second, the card as high once the
+  line comes; no `error` line and no `section failed to render`. Seen: early in a pull the head's resting
+  line or row, the graph's too, lies over the nav row still fading in. Unobserved: a large font scale,
+  and Android 14 or later, where the fixed height of a text head may be a few dp more than its line.
+  Owed, the owner's: how opening and closing a card whose head grows feels; the scrub and the vertical
+  drag on the graph; the look of the cropped Stats, the single ahead line and the empty graph, in light
+  and dark themes.

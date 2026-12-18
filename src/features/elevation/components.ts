@@ -1,7 +1,7 @@
-import type { FeatureComponents } from '../feature'
-import { ElevationGraph } from './ElevationGraph'
-import { GRAPH_HEIGHT } from './graphGeometry'
+import type { FeatureComponents } from '../featureComponents'
+import type { elevation } from './elevation'
+import { ElevationSection } from './ElevationSection'
 
 export const elevationComponents = {
-  graph: { component: ElevationGraph, height: GRAPH_HEIGHT },
-} satisfies FeatureComponents
+  sections: { 'elevation-graph': ElevationSection },
+} satisfies FeatureComponents<typeof elevation>

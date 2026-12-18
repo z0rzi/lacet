@@ -1,4 +1,5 @@
 import type { FeatureDeclaration } from '../feature'
+import { GRAPH_HEIGHT } from './graphGeometry'
 
 export const elevation = {
   code: 'elevation',
@@ -8,4 +9,5 @@ export const elevation = {
   hasSwitch: true,
   startsOn: true,
   fields: [],
+  sections: [{ code: 'elevation-graph', needs: 'elevation', headHeight: () => GRAPH_HEIGHT }],
 } as const satisfies FeatureDeclaration

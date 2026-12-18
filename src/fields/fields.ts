@@ -1,5 +1,4 @@
 import { FEATURES, featureIsOn, type FeatureSwitches } from '../features'
-import type { FeatureIcon } from '../features/feature'
 import { averageStarsBadge, readEnumBadge, starsBadge, type Badge } from './badge'
 import { averageStars, readStars } from './starsValue'
 import { distinctNames } from '../data/namedLinks/nameKey'
@@ -10,24 +9,14 @@ import {
 
 // How the fields are asked and shown, each while its feature is on, as each declares it (./field.ts).
 
-const featuresOn = (switches: FeatureSwitches) => FEATURES.filter((feature) => featureIsOn(feature.code, switches))
-
 // The fields whose feature is on, in the feature list's order: what a save form asks and an activity shows.
 export function fieldsOn(switches: FeatureSwitches): Field[] {
-  return featuresOn(switches).flatMap(fieldsOf)
-}
-
-// A links field's names, under the field's label and its feature's icon.
-interface ShownNames {
-  label: string
-  icon: FeatureIcon
-  names: readonly string[]
+  return FEATURES.filter((feature) => featureIsOn(feature.code, switches)).flatMap(fieldsOf)
 }
 
 interface ActivityShows {
   badges: Badge[]
   description: string | null
-  names: ShownNames | null
   // Who was there in one line of a row: two names at most, then the count of the others.
   withLine: string | null
 }
@@ -42,42 +31,39 @@ function withLine(names: readonly string[]): string {
 // What an activity shows of its field values: a field whose feature is off, without a value, or
 // whose stored value its field does not read, gives nothing.
 export function activityShows(values: StoredFields & LinksValues, switches: FeatureSwitches): ActivityShows {
-  const shows: ActivityShows = { badges: [], description: null, names: null, withLine: null }
-  for (const feature of featuresOn(switches)) {
-    for (const field of feature.fields) {
-      if (field.storage === 'links') {
-        const names = values[field.code]
-        if (names.length === 0) continue
-        switch (field.display.kind) {
-          case 'names':
-            shows.names = { label: field.label, icon: feature.icon, names }
-            shows.withLine = withLine(names)
-            break
-        }
-        continue
-      }
-      if (field.columnType === 'integer') {
-        const stars = readStars(field.value, values[field.column])
-        if (stars === null) continue
-        switch (field.display.kind) {
-          case 'stars':
-            shows.badges.push(starsBadge(field, stars))
-            break
-        }
-        continue
-      }
-      const value = values[field.column] ?? null
-      if (value === null) continue
+  const shows: ActivityShows = { badges: [], description: null, withLine: null }
+  for (const field of fieldsOn(switches)) {
+    if (field.storage === 'links') {
+      const names = values[field.code]
+      if (names.length === 0) continue
       switch (field.display.kind) {
-        case 'badge': {
-          const badge = readEnumBadge(field.display.field, value)
-          if (badge) shows.badges.push(badge)
-          break
-        }
-        case 'description':
-          shows.description = value
+        case 'names':
+          shows.withLine = withLine(names)
           break
       }
+      continue
+    }
+    if (field.columnType === 'integer') {
+      const stars = readStars(field.value, values[field.column])
+      if (stars === null) continue
+      switch (field.display.kind) {
+        case 'stars':
+          shows.badges.push(starsBadge(field, stars))
+          break
+      }
+      continue
+    }
+    const value = values[field.column] ?? null
+    if (value === null) continue
+    switch (field.display.kind) {
+      case 'badge': {
+        const badge = readEnumBadge(field.display.field, value)
+        if (badge) shows.badges.push(badge)
+        break
+      }
+      case 'description':
+        shows.description = value
+        break
     }
   }
   return shows

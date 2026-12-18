@@ -19,4 +19,5 @@ export const rating = {
       display: { kind: 'stars' },
     },
   ],
+  sections: [],
 } as const satisfies FeatureDeclaration

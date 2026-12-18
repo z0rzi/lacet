@@ -50,4 +50,5 @@ export const effort = {
       display: { kind: 'badge', field },
     },
   ],
+  sections: [],
 } as const satisfies FeatureDeclaration

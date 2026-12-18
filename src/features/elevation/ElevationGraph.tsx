@@ -21,18 +21,18 @@ const AXIS_LABEL_INSET = 4
 
 interface Cursor { x: number; label: string }
 
-// The elevation graph, the card's header under the pip row, in its draggable content, as wide as the
-// card's content: the y-axis's labels sit in the plot at its left edge, behind the bands and the line.
-// A horizontal drag on the plot scrubs, its tooltip floating over the plot's top; a vertical one is
-// left to the sheet, whose grab area the graph is part of.
+// The elevation graph of a profile, in the card's draggable content and as wide as it: the y-axis's
+// labels sit in the plot at its left edge, behind the bands and the line. A horizontal drag on the plot
+// scrubs, its tooltip floating over the plot's top; a vertical one is left to the sheet, whose grab
+// area the graph is part of.
 export function ElevationGraph({
   display,
-  puck = null,
+  puck,
   coveredTop,
 }: {
   display: RouteDisplay
   // The you-are-here position as a profile distance; null draws none.
-  puck?: number | null
+  puck: number | null
   // The band at the plot's top under the touch target of a control above it.
   coveredTop: number
 }) {

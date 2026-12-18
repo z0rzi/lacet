@@ -59,8 +59,10 @@ test('the features are listed in order, each with its icon, its name and its des
   ])
 })
 
-test('Effort, Rating, Weather, Description and People carry a switch, labelled by the feature, Weather off by default', () => {
+test('Elevation, Ahead, Effort, Rating, Weather, Description and People carry a switch, labelled by the feature, Weather off by default, and Pace none', () => {
   expect(switchStates()).toEqual([
+    ['Elevation', true],
+    ['Ahead', true],
     ['Effort', true],
     ['Rating', true],
     ['Weather', false],
@@ -75,6 +77,8 @@ test('a switch turns its feature off and on again, at once', () => {
   })
   expect(usePreferencesStore.getState().featureSwitches).toEqual({ effort: false })
   expect(switchStates()).toEqual([
+    ['Elevation', true],
+    ['Ahead', true],
     ['Effort', false],
     ['Rating', true],
     ['Weather', false],
@@ -85,7 +89,7 @@ test('a switch turns its feature off and on again, at once', () => {
     effortSwitch().props.onValueChange(true)
   })
   expect(usePreferencesStore.getState().featureSwitches).toEqual({})
-  expect(switchStates()[0]).toEqual(['Effort', true])
+  expect(switchStates()[2]).toEqual(['Effort', true])
 })
 
 const switchLook = (node: ReactTestInstance) => ({

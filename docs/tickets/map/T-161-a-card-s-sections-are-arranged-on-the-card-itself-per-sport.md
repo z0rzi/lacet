@@ -6,7 +6,7 @@ priority: next
 origin: owner
 filed: 2026-12-08
 from: T-132
-blocked_by: [T-160]
+blocked_by: []
 ---
 # T-161: a card's sections are arranged on the card itself, per sport
 

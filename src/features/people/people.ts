@@ -17,4 +17,5 @@ export const people = {
       display: { kind: 'names' },
     },
   ],
+  sections: [{ code: 'people', needs: 'saved-activity', headHeight: null }],
 } as const satisfies FeatureDeclaration

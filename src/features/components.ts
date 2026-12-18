@@ -1,15 +1,26 @@
 import type { ComponentType } from 'react'
-import { FEATURES, type FeatureCode } from '.'
+import type { SectionComponent } from '../card/sectionProps'
+import { FEATURES, type Feature, type FeatureCode } from '.'
+import { aheadComponents } from './ahead/components'
+import { descriptionComponents } from './description/components'
 import { elevationComponents } from './elevation/components'
-import type { FeatureComponents, FeatureDeclaration, FeaturePageProps } from './feature'
+import type { FeatureDeclaration, FeaturePageProps } from './feature'
+import type { FeatureComponents } from './featureComponents'
 import { peopleComponents } from './people/components'
 
-type ComponentsByCode = { readonly [C in FeatureCode]?: FeatureComponents }
+type WithSections = Extract<Feature, { sections: readonly [unknown, ...unknown[]] }>
+
+// A feature that declares a section has an entry, which gives each one's component.
+type ComponentsByCode = { readonly [F in WithSections as F['code']]: FeatureComponents<F> } & {
+  readonly [F in Exclude<Feature, WithSections> as F['code']]?: FeatureComponents<F>
+}
 
 // Each folder's components file, by its feature's code. Only the screens read it: the feature list
 // (./index.ts) never does, so neither does the data layer.
 const COMPONENTS = {
   elevation: elevationComponents,
+  ahead: aheadComponents,
+  description: descriptionComponents,
   people: peopleComponents,
 } satisfies ComponentsByCode
 
@@ -25,8 +36,13 @@ export function hasFeaturePage(code: FeatureCode): code is FeaturePageCode {
   return components[code]?.page !== undefined
 }
 
-// The elevation graph and its fixed height, for the map card.
-export const elevationGraph = COMPONENTS.elevation.graph
+type FeatureSectionCode = Feature['sections'][number]['code']
+
+// The component of each section a feature declares, by the section's code, for the cards.
+export const featureSections = Object.fromEntries(
+  Object.values(COMPONENTS).flatMap((components) => ('sections' in components ? Object.entries(components.sections) : [])),
+  // ComponentsByCode holds every feature to the sections it declares, which tsc cannot follow through entries.
+) as Record<FeatureSectionCode, SectionComponent>
 
 interface FeaturePage {
   title: string

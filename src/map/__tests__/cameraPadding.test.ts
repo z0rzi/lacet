@@ -1,11 +1,11 @@
 import { cameraPadding } from '../cameraPadding'
 import { sheetRest } from '../sheetRest'
 
-// Margin 24 dp above and below the subject, 100 dp on the sides. Pip row 20 dp over the 62 dp graph
+// Margin 24 dp above and below the subject, 100 dp on the sides. Pip row 20 dp over a 62 dp head
 // and its 12 dp gap, 44 dp alone, nav row 72 dp, the cards 16 dp above the window's bottom, a 10 dp
 // gesture inset inside that margin.
-const rest = (mode: 'free' | 'trail', graphHeight: number | null) =>
-  sheetRest({ mode, graphHeight, navRowHeight: 72, systemInset: 10 })
+const rest = (mode: 'free' | 'trail', headHeight: number | null) =>
+  sheetRest({ mode, headHeight, navRowHeight: 72, systemInset: 10 })
 const base = { topInset: 32, sheet: rest('trail', 62) }
 
 describe('cameraPadding', () => {
@@ -42,10 +42,10 @@ describe('cameraPadding', () => {
     const bottom = (sheet: ReturnType<typeof rest>) =>
       cameraPadding({ topInset: 32, pill: { kind: 'none', measured: null }, sheet }).padding[2]
 
-    test("with a graph, the subject clears the collapsed graph card's top, graph and margin included", () => {
+    test("with a head, the subject clears the collapsed detail card's top, head and margin included", () => {
       expect(bottom(rest('trail', 62))).toBe(134)
     })
-    test('with no graph, it clears the pip row', () => {
+    test('with no head, it clears the pip row', () => {
       expect(bottom(rest('trail', null))).toBe(84)
     })
     test("nothing shown, it clears the nav card's top", () => {

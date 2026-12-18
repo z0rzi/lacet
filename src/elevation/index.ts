@@ -7,4 +7,4 @@ export { routeDisplay, type RouteDisplay, type RouteSource } from './routeDispla
 export { cutRun, MIN_STRETCH_METERS, perBand, type AltitudeAt, type BandMultipliers, type PerBand, type StretchBand } from './stretches'
 export { factorOfFlatKmh } from './tobler'
 export { trailAhead, type MovingTimes, type TrailAhead } from './trailAhead'
-export { advanceReplay, indexTrail, puckDistance, type TrailIndex, type TrailReplay } from './trailProgress'
+export { advanceReplay, indexTrail, puckDistance, type TrailReplay } from './trailProgress'

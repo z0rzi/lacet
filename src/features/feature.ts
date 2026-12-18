@@ -1,5 +1,5 @@
 import type { Ionicons } from '@expo/vector-icons'
-import type { ComponentType } from 'react'
+import type { SectionDeclaration } from '../card/section'
 import type { FieldDeclaration } from '../fields/field'
 
 // A feature's icon, which stands for it wherever its fields show.
@@ -16,19 +16,11 @@ export interface FeatureDeclaration {
   startsOn: boolean
   // The values it keeps on an activity, in the order the save form asks them.
   fields: readonly FieldDeclaration[]
+  // The blocks it draws on the cards, whose components its folder's components file gives.
+  sections: readonly SectionDeclaration[]
 }
 
 // A feature's page is handed its feature, so it imports neither list.
 export interface FeaturePageProps {
   feature: FeatureDeclaration
-}
-
-// A feature's own components, each optional, gathered by its folder's components file and, from there,
-// by the components list (./components.ts).
-export interface FeatureComponents {
-  // Its settings page, which its row on the Features page opens, whether it is on or off.
-  page?: ComponentType<FeaturePageProps>
-  // The graph the map card draws under its pip row, and its fixed height, which the card rests on. The
-  // graph's props are its own: the components file is typed by `satisfies`, so the card reads them.
-  graph?: { component: ComponentType<never>; height: number }
 }

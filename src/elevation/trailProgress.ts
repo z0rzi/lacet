@@ -42,7 +42,7 @@ interface Origin {
   cosLat: number
 }
 
-export interface TrailIndex extends Origin {
+interface TrailIndex extends Origin {
   edges: Edge[]
   // Edge ids per grid cell, so a point is matched against the edges near it rather than the whole
   // trail: a long recording replays thousands of points.

@@ -4,9 +4,9 @@ import { PIP_HEIGHT, PIP_INSET } from './sheetHeader'
 
 // The card's pip row, its pip 8 dp inside the card's top edge. Dragging it moves the card (it lies in
 // the sheet's draggable content); a tap, or the accessibility action for a screen reader that cannot
-// drag, toggles it. Over a graph its touch target reaches down over the graph's top, the row stacked
-// above the graph so a tap there lands on it; a drag from there is still the graph's scrub or the
-// card's, both native gestures that take the touch from a press.
+// drag, toggles it. Over a head its touch target reaches down over the head's top, the row stacked
+// above the head so a tap there lands on it; a drag from there is still the head's own (the elevation
+// graph's scrub) or the card's, both native gestures that take the touch from a press.
 export function CardPipRow({
   height,
   slop,

@@ -5,7 +5,7 @@ import type { FeatureDeclaration } from '../../feature'
 // What tsc accepts and refuses of a feature's declaration and of the types derived from the two lists.
 // `tsc --noEmit` is the test: jest does not collect this folder.
 
-const FEATURE = { code: 'notes', name: 'Notes', icon: 'flag-outline', description: 'Notes.', hasSwitch: true, startsOn: true } as const
+const FEATURE = { code: 'notes', name: 'Notes', icon: 'flag-outline', description: 'Notes.', hasSwitch: true, startsOn: true, sections: [] } as const
 
 const TEXT_INPUT = { kind: 'text', multiline: false } as const
 const NAMES_INPUT = { kind: 'names' } as const

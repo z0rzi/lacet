@@ -45,7 +45,8 @@ export function featureIsOn(code: FeatureCode, switches: FeatureSwitches): boole
   return switches[code] ?? featureInfo(code).startsOn
 }
 
-// A switch that would change nothing is not shown: a feature shows one once it has a field.
+// A switch that would change nothing is not shown: a feature shows one once it has a field
+// or a section.
 export function showsSwitch(feature: Feature): feature is SwitchableFeature {
-  return feature.hasSwitch && feature.fields.length > 0
+  return feature.hasSwitch && (feature.fields.length > 0 || feature.sections.length > 0)
 }

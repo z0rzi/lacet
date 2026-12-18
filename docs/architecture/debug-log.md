@@ -41,10 +41,13 @@ no coordinate (below), so the mirror shows nothing the Share export does not.
 - **`recording`** — the recording lifecycle: start, pause, resume, segment boundaries, discard,
   finish, refusals (e.g. "start already-active"), and the reads of a sport's Personal curve by the
   curve store (`src/movingTime/curveStore.ts`). It is asked for while the ahead lines of a recording
-  along a trail are shown, the card open on the visible Map, and read when none has been read since
-  the activities last changed: opening the card again with nothing changed reads nothing, and
-  neither does a recording whose card stays collapsed (one started from a trail's open card asks as
-  that card closes). A read writes `personal curve read` `{ sport, qualified, counted, wholeFactor,
+  along a trail are shown, and read when none has been read since the activities last changed. Under
+  the card's title they are shown while the card is open on the visible Map: opening it again with
+  nothing changed reads nothing, and neither does a recording whose card stays collapsed (one started
+  from a trail's open card asks as that card closes). As the card's head, which they are with
+  Elevation off, they are shown whenever the Map is visible, the card collapsed included: the curve is
+  then read as the recording starts. Neither reads it while the Map is covered or the app is in the
+  background. A read writes `personal curve read` `{ sport, qualified, counted, wholeFactor,
   multipliers, ms }` once one has landed (`qualified` the outings with 2 km measured, `counted` the
   fastest of them that make the curve, `wholeFactor` their moving time over the sport's formula time
   and `multipliers` the same in each Slope band, to two decimals, `ms` the duration to one; a read
@@ -87,7 +90,11 @@ no coordinate (below), so the mirror shows nothing the Share export does not.
   `activities` counting the activities that had the companion merged or deleted.
 - **`error`** — uncaught errors (the global `ErrorUtils` handler, installed by `src/bootstrap` in
   every runtime, so a throw in a headless one lands here too), render errors caught by
-  `ErrorBoundary`, and every failure or refusal the user is told about in an alert or a toast:
+  `RootErrorBoundary` (`error boundary caught a render error`), a card's section that threw while
+  rendering (`section failed to render` (`warn`) `{ section, card }` beside the render error's own
+  fields: the section's code and the card, `trail`, `recording` or `activity`, it was on; the rest of
+  the card stays, the head's place blank, and the section is tried again, and logged again if it throws again, when another
+  subject is shown or the card comes back to this one), and every failure or refusal the user is told about in an alert or a toast:
   start, pause, resume and stop recording, opening an activity while recording, saving or
   discarding an activity, saving a trail, opening the file picker, importing a GPX file or measuring
   its route, refreshing the trails or activities list, reloading the offline maps, deleting a trail or an activity, renaming, merging or
@@ -302,8 +309,9 @@ Two kinds of entry keep a message, each for a reason the class cannot stand in f
   message the task manager or the heading module wrote. It describes the failure and carries no
   data, and the class alone would say nothing.
 - **Uncaught errors** (`installGlobalErrorHandler`) log `{ message, stack }`, and **render errors**
-  (`ErrorBoundary`) `{ message, stack, componentStack }`. Nobody anticipated them, so these are
-  their only trace, and no failure the user is told about lands here.
+  (`ErrorBoundary`, the one boundary class, around the whole app and around each section of a card)
+  `{ message, stack, componentStack }`. Nobody anticipated them, so these are their only trace, and
+  no failure the user is told about lands here.
 
 `src/architecture/__tests__/logErrorDetail.test.ts` holds the rule: it reads the detail argument
 of every `logEvent` call and fails on a `String(…)`, a `.message` or a `.stack` there, outside the

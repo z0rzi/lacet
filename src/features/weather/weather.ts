@@ -54,4 +54,5 @@ export const weather = {
       display: { kind: 'badge', field },
     },
   ],
+  sections: [],
 } as const satisfies FeatureDeclaration

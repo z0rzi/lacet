@@ -1,5 +1,5 @@
 // The snap points' indices, which gorhom's live `animatedIndex` interpolates between: the resting
-// position (the collapsed graph card, or the nav card, which never leaves it) and open.
+// position (the collapsed detail card, or the nav card, which never leaves it) and open.
 export const SHEET_COLLAPSED = 0
 export const SHEET_OPEN = 1
 

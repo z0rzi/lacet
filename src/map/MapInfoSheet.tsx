@@ -5,37 +5,33 @@ import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue,
 import { useIsFocused, useRouter, type Href } from 'expo-router'
 import { MapTokens } from '../theme/tokens'
 import { useBackDismiss } from '../components/useBackDismiss'
+import { CoveredTopContext } from '../card/coveredTop'
+import { PartShownContext } from '../card/partShown'
 import { CardFrame } from './CardFrame'
 import { CardPipRow } from './CardPipRow'
-import { GRAPH_BOTTOM_GAP, pipRow } from './sheetHeader'
+import { pipRow } from './sheetHeader'
 import { SheetNavRow } from './SheetNavRow'
 import { SheetMotion } from './SheetMotion'
-import { sheetSnapPoints } from './sheetSnapPoints'
+import { headFits, sheetSnapPoints } from './sheetSnapPoints'
 import { SHEET_COLLAPSED as COLLAPSED, SHEET_OPEN as OPEN } from './sheetIndex'
 import type { SheetRest } from './sheetRest'
 import { useSheetOpen } from './useSheetOpen'
 import { useMapVisible } from './useMapVisible'
-import { DetailsShownContext } from './detailsShown'
-import { elevationGraph } from '../features/components'
-import type { RouteDisplay } from '../elevation'
 import type { MapMode } from './mapMode'
-
-const ElevationGraph = elevationGraph.component
 
 const DRAG_OFFSET: [number, number] = [-10, 10]
 
 // The Map's one card, gorhom's sheet detached from the screen's edges, mounted in every state. Nothing
 // shown and idle, it is the nav card: the nav row alone, which neither collapses nor opens. Otherwise
-// it is the graph card: collapsed, the pip row, with the elevation graph under it when the state has a
-// profile, shown at every height. Open it adds the state's details (scrolling past the cap) over the
-// pinned nav row, which leads to the pushed screens. A change of state sends it to the new state's
-// resting position; within a state it moves on its own only to take up its details' new height. The
-// children are the details, and may be none.
+// it is the detail card: collapsed, the pip row, with the top of the card's head under it when it has
+// one. Pulling it up uncovers the rest of the head, then the state's details (scrolling past the cap)
+// over the pinned nav row, which leads to the pushed screens. A change of state sends it to the new
+// state's resting position; within a state it moves on its own only to take up its content's new
+// height. The children are the details, and may be none.
 export function MapInfoSheet({
   mode,
   rest,
-  display,
-  puck,
+  head,
   animatedPosition,
   onSettled,
   children,
@@ -43,10 +39,8 @@ export function MapInfoSheet({
   mode: MapMode
   // The state's resting position.
   rest: SheetRest
-  // What the graph draws, where `rest` holds one.
-  display: RouteDisplay | null
-  // The graph's you-are-here position as a profile distance; null draws none.
-  puck: number | null
+  // Drawn whole under the pip row, the collapsed card cropping it to the fixed height `rest` holds for it.
+  head: ReactNode
   animatedPosition?: SharedValue<number>
   // Told the snap point the card stands on after every move.
   onSettled: (index: number) => void
@@ -60,12 +54,14 @@ export function MapInfoSheet({
   const animatedIndex = useSharedValue(COLLAPSED)
   // The one open value: everything below that depends on open reads it.
   const open = useSheetOpen(animatedIndex)
+  const [measuredHead, setMeasuredHead] = useState(0)
   const [measuredDetails, setMeasuredDetails] = useState(0)
 
   const navCard = rest.kind === 'nav'
-  const pip = pipRow(rest.graphHeight)
+  const pip = pipRow(rest.headHeight)
   const measured = sheetSnapPoints({
     rest,
+    headLayoutHeight: measuredHead,
     detailsHeight: children ? measuredDetails : 0,
     windowHeight,
   })
@@ -120,7 +116,7 @@ export function MapInfoSheet({
       // The nav card has no drag, and no pip to tap: its open snap point only keeps the snap points one
       // shape across states, and nothing reaches it.
       enableContentPanningGesture={!navCard}
-      // The sheet claims vertical drags and leaves horizontal ones to the graph's scrub.
+      // The sheet claims vertical drags and leaves horizontal ones to the elevation graph's scrub.
       activeOffsetY={DRAG_OFFSET}
       failOffsetX={DRAG_OFFSET}
       animatedPosition={animatedPosition}
@@ -133,23 +129,41 @@ export function MapInfoSheet({
         {navCard ? null : (
           <>
             <CardPipRow height={pip.height} slop={pip.slop} open={open} onToggle={toggle} />
-            {rest.graphHeight !== null && display ? (
-              <View style={styles.graph}>
-                <ElevationGraph display={display} puck={puck} coveredTop={pip.slop} />
+            {rest.headHeight !== null ? (
+              // Uncovered from its fixed height down to the nav row's top edge, wherever the pull leaves
+              // it, so nothing uncovered lies under the row. A head that fits its place is not clipped: the
+              // graph's puck reaches over its edge.
+              <View
+                style={[
+                  styles.clip,
+                  {
+                    top: pip.height,
+                    bottom: rest.navRowHeight,
+                    minHeight: rest.headHeight,
+                    overflow: headFits(rest.headHeight, measuredHead) ? 'visible' : 'hidden',
+                  },
+                ]}
+              >
+                {/* Out of the clip's flow, so a drag never lays it out again. */}
+                <View style={styles.head} onLayout={(e) => setMeasuredHead(e.nativeEvent.layout.height)}>
+                  <PartShownContext.Provider value={!visible ? 'none' : open ? 'whole' : 'top'}>
+                    <CoveredTopContext.Provider value={pip.slop}>{head}</CoveredTopContext.Provider>
+                  </PartShownContext.Provider>
+                </View>
               </View>
             ) : null}
             {/* The details end at the nav row's top edge wherever the pull leaves it, so nothing of them
                 lies under the row. Inside, they keep the open card's layout, so a drag never lays them
                 out again. */}
-            <View style={[styles.detailsClip, { top: rest.height, bottom: rest.navRowHeight }]}>
+            <View style={[styles.clip, styles.detailsClip, { top: measured.detailsTop, bottom: rest.navRowHeight }]}>
               <Animated.View
-                style={[{ height: measured.open - rest.height }, revealStyle]}
+                style={[{ height: Math.max(0, measured.open - measured.detailsTop) }, revealStyle]}
                 importantForAccessibility={hiddenWhileCollapsed}
               >
                 <BottomSheetScrollView contentContainerStyle={{ paddingBottom: rest.navRowHeight }}>
                   {children ? (
                     <View style={styles.details} onLayout={(e) => setMeasuredDetails(e.nativeEvent.layout.height)}>
-                      <DetailsShownContext.Provider value={open && visible}>{children}</DetailsShownContext.Provider>
+                      <PartShownContext.Provider value={open && visible ? 'whole' : 'none'}>{children}</PartShownContext.Provider>
                     </View>
                   ) : null}
                 </BottomSheetScrollView>
@@ -164,7 +178,8 @@ export function MapInfoSheet({
 
 const styles = StyleSheet.create({
   sheet: { marginHorizontal: MapTokens.overlayPadding },
-  graph: { paddingHorizontal: 16, paddingBottom: GRAPH_BOTTOM_GAP },
-  detailsClip: { position: 'absolute', left: 0, right: 0, overflow: 'hidden' },
+  clip: { position: 'absolute', left: 0, right: 0 },
+  head: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 16 },
+  detailsClip: { overflow: 'hidden' },
   details: { paddingHorizontal: 16, paddingBottom: 16, gap: 12 },
 })

@@ -1,13 +1,13 @@
 import { overlayBottom, overlaysHidden, sheetHeightAbove } from '../overlayGeometry'
 
 // An 800 dp root; the card 16 dp above a 24 dp system inset, so its bottom edge 40 dp above the root's
-// bottom; the collapsed graph card 122 dp tall, the nav card 72 dp, the open card capped at 600 dp.
+// bottom; the collapsed detail card 122 dp tall, the nav card 72 dp, the open card capped at 600 dp.
 const ROOT = 800
 const BOTTOM_INSET = 40
 const cardTop = (cardHeight: number) => ROOT - BOTTOM_INSET - cardHeight
 
 describe("the overlays ride the card's live top edge, 12 dp above it", () => {
-  test('the collapsed graph card', () => {
+  test('the collapsed detail card', () => {
     expect(overlayBottom(sheetHeightAbove(ROOT, cardTop(122)))).toBe(174)
   })
   test('the nav card', () => {

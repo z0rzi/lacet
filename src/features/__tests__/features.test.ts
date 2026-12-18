@@ -68,10 +68,13 @@ describe('whether a row shows a switch', () => {
     expect(showsSwitch(feature('distance'))).toBe(false)
   })
 
-  test('not yet for a feature with a switch but no field', () => {
+  test('not yet for a feature with a switch but no field and no section', () => {
     expect(showsSwitch(feature('pace'))).toBe(false)
-    expect(showsSwitch(feature('elevation'))).toBe(false)
-    expect(showsSwitch(feature('ahead'))).toBe(false)
+  })
+
+  test('for a feature with a switch and a section, without a field', () => {
+    expect(showsSwitch(feature('elevation'))).toBe(true)
+    expect(showsSwitch(feature('ahead'))).toBe(true)
   })
 
   test('for a feature with a switch and a field', () => {

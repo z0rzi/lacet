@@ -208,32 +208,23 @@ describe('what an activity shows', () => {
     const withPeople = (people: string[], switches: FeatureSwitches = {}) =>
       activityShows({ effort: null, comments: null, people }, switches)
 
-    test('an activity with nobody recorded shows no names and no line', () => {
-      expect(withPeople([])).toMatchObject({ names: null, withLine: null })
+    test('an activity with nobody recorded shows no line', () => {
+      expect(withPeople([]).withLine).toBeNull()
     })
 
-    test("one name shows it, under the field's label and its feature's icon, and the line names it", () => {
-      expect(withPeople(['Ana'])).toMatchObject({
-        names: { label: 'Who was there', icon: 'people-outline', names: ['Ana'] },
-        withLine: 'with Ana',
-      })
-    })
-
-    test('two names show both, and the line names both', () => {
-      expect(withPeople(['Ana', 'Ben'])).toMatchObject({ names: { names: ['Ana', 'Ben'] }, withLine: 'with Ana, Ben' })
+    test('one or two names are all in the line', () => {
+      expect(withPeople(['Ana']).withLine).toBe('with Ana')
+      expect(withPeople(['Ana', 'Ben']).withLine).toBe('with Ana, Ben')
     })
 
     test('past two names, the line names the first two and counts the others', () => {
       expect(withPeople(['Ana', 'Ben', 'Cleo']).withLine).toBe('with Ana, Ben +1')
-      expect(withPeople(['Ana', 'Ben', 'Cleo', 'Dan'])).toMatchObject({
-        names: { names: ['Ana', 'Ben', 'Cleo', 'Dan'] },
-        withLine: 'with Ana, Ben +2',
-      })
+      expect(withPeople(['Ana', 'Ben', 'Cleo', 'Dan']).withLine).toBe('with Ana, Ben +2')
     })
 
-    test('with People off, an activity with people shows no names and no line, and keeps its badge', () => {
+    test('with People off, an activity with people shows no line, and keeps its badge', () => {
       const shows = activityShows({ effort: 'hard', comments: null, people: ['Ana', 'Ben'] }, { people: false })
-      expect(shows).toMatchObject({ names: null, withLine: null })
+      expect(shows.withLine).toBeNull()
       expect(read(shows.badges)).toEqual([['Hard', 'Hard']])
     })
 

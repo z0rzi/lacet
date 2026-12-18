@@ -1,11 +1,9 @@
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Trail } from '../data/trails/types'
+import type { RouteDisplay } from '../elevation'
 import { useTheme } from '../theme/useTheme'
-import { MetricsGrid } from '../components/MetricsGrid'
 import { difficultyField } from './difficulty'
-import { TrailDescription } from './TrailDescription'
-import { trailMetricTiles } from './format'
 import { useMapCapabilities } from '../map/provider'
 import { useOfflineStore } from '../map/offline/offlineStore'
 import { offlineStatusForTrail } from '../map/offline/status'
@@ -13,15 +11,17 @@ import type { MenuAnchor } from '../components/ActionsMenu'
 import { CardSummaryRow, CardTitleRow } from '../components/CardRows'
 import { enumBadge } from '../fields/badge'
 import { sportField } from '../sport/sport'
+import { CardSections } from '../card/CardSections'
 import { TrailActions } from './TrailActions'
-import { FamilyList } from '../activities/FamilyList'
 import { useTrailShows } from './useTrailShows'
 
 export function TrailInfoSheet({
   trail,
+  display,
   onSelectActivity,
 }: {
   trail: Trail
+  display: RouteDisplay | null
   onSelectActivity: (id: number) => void
 }) {
   const c = useTheme()
@@ -70,11 +70,7 @@ export function TrailInfoSheet({
         />
       )}
 
-      <MetricsGrid items={trailMetricTiles(trail.metrics)} />
-
-      <TrailDescription trail={trail} />
-
-      <FamilyList trailId={trail.id} onSelectActivity={onSelectActivity} />
+      <CardSections card="trail" trail={trail} display={display} onSelectActivity={onSelectActivity} />
 
       <TrailActions trail={trail} anchor={menuAnchor} onCloseMenu={() => setMenuAnchor(null)} />
     </>

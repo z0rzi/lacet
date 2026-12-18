@@ -10,7 +10,7 @@ import { MapProviderProvider, useOfflineController } from '../src/map/provider'
 import { MapLaunchGate } from '../src/map/MapLaunchGate'
 import { launchDecided, useMapStore } from '../src/store/mapStore'
 import { mapboxProvider } from '../src/map/providers/mapbox'
-import { ErrorBoundary } from '../src/components/ErrorBoundary'
+import { RootErrorBoundary } from '../src/components/ErrorBoundary'
 import { featurePage } from '../src/features/components'
 import { AppHeader } from '../src/components/AppHeader'
 import { useOfflineStore } from '../src/map/offline/offlineStore'
@@ -104,7 +104,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider value={getNavigationTheme(scheme)}>
         <StatusBar style="auto" />
-        <ErrorBoundary>
+        <RootErrorBoundary>
           {error ? (
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
               <Text>Database failed to initialize: {error.message}</Text>
@@ -149,7 +149,7 @@ export default function RootLayout() {
               </MapProviderProvider>
             </KeyboardProvider>
           ) : null}
-        </ErrorBoundary>
+        </RootErrorBoundary>
       </ThemeProvider>
     </GestureHandlerRootView>
   )

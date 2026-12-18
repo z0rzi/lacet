@@ -48,7 +48,7 @@ hand-written copies.
 ## Risky render paths degrade instead of relying on the root error boundary
 
 **What.** A render path that parses, indexes or assumes non-null async data either cannot throw
-or renders a visible fallback of its own. The root `ErrorBoundary`
+or renders a visible fallback of its own. The `RootErrorBoundary`
 (`src/components/ErrorBoundary.tsx`) is the last resort, not the plan.
 **Why.** A throw in render unmounts the whole screen into the generic fallback; the user loses
 context and the log records nothing specific.

@@ -19,4 +19,5 @@ export const description = {
       display: { kind: 'description' },
     },
   ],
+  sections: [{ code: 'description', needs: null, headHeight: null }],
 } as const satisfies FeatureDeclaration

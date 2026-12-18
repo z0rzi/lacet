@@ -24,8 +24,7 @@ export function buildElevationProfile(segments: ElePoint[][]): ElevationProfile 
   })
   const totalDistance = samples.length ? samples[samples.length - 1].distance : 0
   // A single sample — or several taken without moving — plots nothing: no run spans two points, so
-  // every band, area and line comes out empty. Returning a profile anyway makes callers reserve
-  // graph height for a blank graph (the recording controls jump up on the first fix).
+  // every band, area and line comes out empty. No profile tells the callers there is none to draw.
   if (samples.length < 2 || totalDistance <= 0) return null
   return { samples, minEle, maxEle, totalDistance }
 }

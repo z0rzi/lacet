@@ -3,9 +3,9 @@ import { MapTokens } from '../theme/tokens'
 import { sheetHeaderHeight } from './sheetHeader'
 
 // Where the map card rests in a state: the nav card when nothing is shown and idle, which neither
-// collapses nor opens; otherwise the graph card collapsed on its pip row, with the graph under it when
-// the state has one.
-export type SheetRestKind = 'nav' | 'graph'
+// collapses nor opens; otherwise the detail card collapsed on its pip row, with its head under it when
+// it has one.
+export type SheetRestKind = 'nav' | 'detail'
 
 export interface SheetRest {
   kind: SheetRestKind
@@ -16,21 +16,21 @@ export interface SheetRest {
   bottomInset: number
   // From the window's bottom to the resting card's top edge: the region the camera keeps clear.
   covered: number
-  // The nav row: the nav card itself, and the open graph card's footer, pinned under the details.
+  // The nav row: the nav card itself, and the open detail card's footer, pinned under the details.
   navRowHeight: number
-  // The height of the graph the card holds, or null for none.
-  graphHeight: number | null
+  // The fixed height of the head the card holds, or null for none.
+  headHeight: number | null
 }
 
 export function sheetRest({
   mode,
-  graphHeight,
+  headHeight,
   navRowHeight,
   systemInset,
 }: {
   mode: MapMode
-  // The height of the graph the state shows, or null for none; the nav card never shows one.
-  graphHeight: number | null
+  // The fixed height of the head the state's card has, or null for none; the nav card never holds one.
+  headHeight: number | null
   // The nav card is that row.
   navRowHeight: number
   // The system's bottom inset (gesture or button bar).
@@ -38,14 +38,14 @@ export function sheetRest({
 }): SheetRest {
   const bottomInset = Math.max(MapTokens.overlayPadding, systemInset)
   const nav = mode === 'free'
-  const heldGraph = nav ? null : graphHeight
-  const height = nav ? navRowHeight : sheetHeaderHeight(heldGraph)
+  const heldHead = nav ? null : headHeight
+  const height = nav ? navRowHeight : sheetHeaderHeight(heldHead)
   return {
-    kind: nav ? 'nav' : 'graph',
+    kind: nav ? 'nav' : 'detail',
     height,
     bottomInset,
     covered: height + bottomInset,
     navRowHeight,
-    graphHeight: heldGraph,
+    headHeight: heldHead,
   }
 }

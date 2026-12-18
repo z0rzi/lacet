@@ -10,8 +10,8 @@ export interface PillMeasure {
 }
 
 // The camera's padding for fitting and following: the subject stays below the pill (or the status
-// bar when there is none) and above the resting card: the top of the collapsed graph card, graph
-// included, or of the nav card, the card's bottom margin counted. Not settled while the shown pill
+// bar when there is none) and above the resting card: the top of the collapsed detail card, its
+// head included, or of the nav card, the card's bottom margin counted. Not settled while the shown pill
 // has not been measured yet; a fit waits for it, so it never lands under the pill.
 export function cameraPadding({
   topInset,

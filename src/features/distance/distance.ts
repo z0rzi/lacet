@@ -8,4 +8,5 @@ export const distance = {
   hasSwitch: false,
   startsOn: true,
   fields: [],
+  sections: [],
 } as const satisfies FeatureDeclaration

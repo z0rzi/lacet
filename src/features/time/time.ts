@@ -8,4 +8,5 @@ export const time = {
   hasSwitch: false,
   startsOn: true,
   fields: [],
+  sections: [],
 } as const satisfies FeatureDeclaration

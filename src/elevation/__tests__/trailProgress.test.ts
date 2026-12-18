@@ -5,7 +5,6 @@ import {
   indexTrail,
   puckDistance,
   stepAlongTrail,
-  type TrailIndex,
   type TrailProgress,
 } from '../trailProgress'
 
@@ -38,7 +37,7 @@ const walk = (...waypoints: Xy[]) => {
   return points
 }
 
-const replayAlongTrail = (points: ReturnType<typeof walk>, trail: TrailIndex): TrailProgress =>
+const replayAlongTrail = (points: ReturnType<typeof walk>, trail: ReturnType<typeof indexTrail>): TrailProgress =>
   points.reduce((state, point) => stepAlongTrail(state, point, trail), NO_PROGRESS)
 
 const expectPuckAt = (progress: TrailProgress, metres: number) => {

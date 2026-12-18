@@ -1,18 +1,19 @@
 # Features
 
 How a **Feature** (`GLOSSARY.md`) is built, and what adding one touches. Read this before adding a
-feature, a field, a feature's page or, once T-160 lands, a section. The terms are the glossary's:
-Feature, Field, Companion, Section.
+feature, a field, a feature's page or a section. The terms are the glossary's: Feature, Field,
+Companion, Section, Card.
 
 ## A folder per feature
 
 Each feature lives in `src/features/<code>/`, the folder named by its code (`effort/`, `people/`).
 
 - **The declaration**, `<code>.ts`, is everything about the feature that is data: its code, name,
-  icon and description, whether it has a switch and whether it starts on, its fields, and its own
-  labels and colours (effort's codes, labels and colours are in `effort/effort.ts`). It is typed
-  `as const satisfies FeatureDeclaration`, never annotated with the type, which would erase the
-  literal types the field values are derived from.
+  icon and description, whether it has a switch and whether it starts on, its fields, its sections,
+  and its own labels and colours (effort's codes, labels and colours are in `effort/effort.ts`). It
+  is typed `as const satisfies FeatureDeclaration`, never annotated with the type, which would erase
+  the literal types the field values are derived from. Its switch shows on the Features page once it
+  has a field or a section: before, turning it off would change nothing.
 - **A field** is declared with its storage and its presentation in one entry (the shape is in
   `src/fields/field.ts`): a column field names the activity row's property, its column type, the
   value it holds (an enum's codes, free text or a count of stars), and a column input and display;
@@ -20,15 +21,22 @@ Each feature lives in `src/features/<code>/`, the folder named by its code (`eff
   asked without being stored, tsc refuses a column field with a links display, and a kind its
   column type cannot hold (stars in a text column).
 - **Its components**, one file each beside the declaration, are gathered by the folder's
-  `components.ts`, each kind optional: a `page` (`people/components.ts`), or the `graph` the map card
-  draws, with its fixed height (`elevation/components.ts`); `sections` once T-160 adds them. A feature
-  with no component of its own has no components file: today, every feature but People and Elevation.
+  `components.ts`: a `page` (`people/components.ts`) and `sections`, the component of each section the
+  feature declares, by the section's code (`ahead/components.ts`). The file is typed
+  `satisfies FeatureComponents<typeof ahead>`, its own declaration: tsc refuses a section declared
+  with no component, and a component of no section declared. A feature with no component of its own
+  has no components file: today, every feature but Elevation, Ahead, Description and People.
+- **A section** is declared with its code, what its subject must have for it to ever hold data, and
+  its fixed height as a card's head, by the font scale, if it can be one ([Sections](#sections)).
 - **Anything else of the feature's own**, what no other code uses, sits in the folder too.
 
 The shared types are in leaves that import no list: `src/features/feature.ts` (the declaration
-shape, the feature icon, a page's props, a folder's components) and `src/fields/field.ts` (the field
-shape). The switches' types, `FeatureSwitches` and `SwitchableFeatureCode`, are derived from the
-list's codes and so live with the list.
+shape, the feature icon, a page's props), `src/fields/field.ts` (the field shape) and
+`src/card/section.ts` (the section shape). The shape of a folder's components is apart, in
+`src/features/featureComponents.ts`: a section's component takes the card's subject, whose types are
+read from the declarations, so a declaration importing it would close a loop. The switches' types,
+`FeatureSwitches` and `SwitchableFeatureCode`, are derived from the list's codes and so live with the
+list.
 
 ## Where a feature's computation lives
 
@@ -57,8 +65,8 @@ file among what the task loads ([`seams.md`](seams.md)).
 The moving time, `src/movingTime/`, is a domain module beside it: the measure of an outing per Slope
 band, each sport's Personal curve, the Form, the store that reads the curves and follows the
 activities, and the rule that tells a step from a stop, shared with the current pace. It reads the
-elevation module through its entry, and the elevation module never imports it. The recording card reads
-it today. It is not behind a door of its own yet.
+elevation module through its entry, and the elevation module never imports it. Ahead's section, on
+the recording card, reads it today. It is not behind a door of its own yet.
 
 What each feature's outputs are built from, in the feature list's order:
 
@@ -68,7 +76,7 @@ What each feature's outputs are built from, in the feature list's order:
 | Distance | `src/data/geo/`: the length of a track (`metrics.ts`) |
 | Pace | `src/recording/`: the current pace (`currentPace.ts`); an activity's average pace is its distance and its duration, divided where it is shown (`src/activities/format.ts`) |
 | Elevation | `src/elevation/`: the graph's profile and slope bands; the height climbed and descended, stored with the outing, is `src/data/geo/`'s |
-| Ahead | `src/elevation/`: the progress along the trail, the distance left and the next climb; their moving time is read from the walker's Personal curve and Form, `src/movingTime/`'s |
+| Ahead | `src/elevation/`: the progress along the trail, the distance left and the next climb; their moving time is read from the walker's Personal curve and Form, `src/movingTime/`'s, by `src/recording/useCurveAndForm.ts`, which holds them to the recording's live points; their wording is beside the trails' other texts (`formatTrailAhead`, `src/trails/format.ts`) |
 | Effort | only its stored field |
 | Rating | its stored field; a trail's average rating is `src/fields/`'s (`starsValue.ts`) |
 | Weather | only its stored field |
@@ -99,13 +107,14 @@ production source, so tests are outside it.
 
 | List | File | Holds | Read by |
 |---|---|---|---|
-| The feature list | `src/features/index.ts`, `FEATURES` | the declarations, in the Features page's order | everything that needs a feature: the Features page, the preferences store, the field registry (`src/fields/`), and through it the data layer |
-| The components list | `src/features/components.ts`, `COMPONENTS` | each folder's components file, by feature code | the screens that draw a feature's own component: the page route, the root layout (the page's title), the Features route (which rows open a page) and the map card with its screen (the elevation graph and its height, `elevationGraph`) |
+| The feature list | `src/features/index.ts`, `FEATURES` | the declarations, in the Features page's order | everything that needs a feature: the Features page, the preferences store, the cards' sections (`src/card/sections.ts`), the field registry (`src/fields/`), and through it the data layer |
+| The components list | `src/features/components.ts`, `COMPONENTS` | each folder's components file, by feature code | the screens that draw a feature's own component: the page route, the root layout (the page's title), the Features route (which rows open a page), and the cards' sections (`featureSections`) |
 
 `COMPONENTS` is typed `satisfies` its shape, never annotated with it, so each entry keeps what it
 holds. The codes of the features with a page, `FeaturePageCode`, are derived from the entries that
-have one, and `hasFeaturePage(code)` narrows a feature's code to them: Elevation, which has a graph
-and no page, gets no row that opens a page and no page at its address.
+have one, and `hasFeaturePage(code)` narrows a feature's code to them: Elevation, which has a section
+and no page, gets no row that opens a page and no page at its address. `featureSections` is every
+entry's sections, keyed by their codes.
 
 The feature list's order is the one order: the Features page lists the features in it, and the save
 form asks the fields in it (`FIELDS` in `src/fields/storedFields.ts` is the list's fields,
@@ -136,6 +145,88 @@ Two gates hold the line:
 
 A page takes its feature as props (`FeaturePageProps`), so it imports neither list.
 
+## Sections
+
+A detail card is, from top to bottom, its pip row, its **head**, its frame, the other sections in
+order, and the nav row. The head is the one section the collapsed card shows. The frame is the title
+row and the row under it, each card's own (`TrailInfoSheet`, `RecordingInfoSheet`,
+`ActivityInfoSheet`), and never a section. The cards' part of it is in `src/card/`:
+
+- **A declaration** (`section.ts`) is a code, unique among all sections, a need and a head height. The
+  need is the fact its subject must have for the section to ever hold data, or none. The facts are a
+  short list of names, `SubjectFact`, so a declaration states a need without importing a trail's or an
+  activity's type. `headHeight` gives the fixed height the section has as the head from the phone's font
+  scale, or is none when it cannot be it: the card rests on it, so it is known with nothing laid out.
+- **The two sections of no feature**, Stats and the linked activities, are declared in the same shape
+  in `sections.ts`, their components beside it. No switch removes them.
+- **The subject** (`sectionProps.ts`): `SectionProps` is what a section's component is given, the
+  card's subject, the elevation view of its route and what that card can do, one member per card;
+  `cardSubject` reads from it the sport and the facts the resolver takes.
+- **The layouts** (`cardLayout`, `sections.ts`): the head of a card for a sport, and its other sections
+  in order. Every sport has the same, the defaults below.
+- **The resolver** (`sectionsToShow`, `sections.ts`) is pure: it takes a layout, the facts, the
+  switches and the font scale, and gives the head with its height, or none, and the other sections. Out
+  are those whose feature is off and those whose need the subject does not meet. The head is the
+  layout's when it is still in, otherwise the first section still in that can be one, taken out of the
+  others. A section that is only empty stays in, and draws its own empty state: nothing under the title,
+  "No elevation yet" for the graph. `useCardSections` resolves a card's layout against the stored
+  switches and the phone's font scale.
+- **`CardSection`** draws one section in its own error boundary. A section that throws draws nothing
+  and is logged (`section failed to render`, [`debug-log.md`](debug-log.md)), and is tried again when
+  another subject is shown.
+- **`CardSections`** draws those under the title for the three cards, as siblings the card spaces, so
+  one that draws nothing leaves no gap.
+
+`useMapCard` (`src/map/useMapCard.tsx`) makes the card of what the Map shows: its head, its details and
+its resting position, `sheetRest` of the head's fixed height, which the card, the map's controls and the
+camera all read. With no head, the card rests on its pip row alone. The map card
+(`src/map/MapInfoSheet.tsx`) draws the head: one that throws leaves its place blank, and the card does
+not move. The pip row's touch target reaches down over the head's top: a section that answers a touch as
+it lands asks how far with `useCoveredTop` (`src/card/coveredTop.ts`).
+
+**How a head crops.** A section draws one form, its full one, whose top is what the collapsed card
+shows. The card lays it out whole and clips it to its fixed height at rest; pulling the card up uncovers
+the rest, down to the nav row's top edge, and the details start under the full form. Only the open
+height reads the full form's layout (`sheetSnapPoints`). What this asks of a section that can be the
+head and grows:
+
+- **Its fixed height is worked out, never measured**, in a leaf beside the component, which the
+  declaration imports: `metricsFirstRowHeight` (`src/components/metricsGeometry.ts`) for Stats,
+  `aheadLineHeight` (`src/features/ahead/aheadGeometry.ts`) for the ahead lines. Its texts declare their
+  `lineHeight`, which follows the font scale as the font does; an icon does not. The component's styles
+  take their sizes from the same leaf. Android 14 and later scale large text less than the font scale
+  says, which JS cannot read: at the largest font sizes the fixed height is then a few dp more than the
+  line.
+- **A line that wraps is cut after its first**: nothing the section draws beside the text (an icon) may
+  be centred on the lines together.
+- **It draws no surface of its own**, which the crop would cut across: the collapsed card is
+  translucent.
+- **It keeps what is cropped from a screen reader.** `useCroppedAccessibility`
+  (`src/card/partShown.ts`) gives each line or row its `importantForAccessibility`, by its index: those
+  past the first are out of the accessibility tree until the card is open.
+
+`usePartShown`, beside it, tells a section how much of its part of the card is on the screen: `none`,
+`top` (the head of the collapsed card) or `whole`. A section that costs a read does it only while it is
+seen: the ahead lines read the Personal curve and the Form unless it is `none`.
+
+| Section | Code | Feature | Needs | Can be the head |
+|---|---|---|---|---|
+| Elevation graph | `elevation-graph` | Elevation | `elevation`: a route with elevations, or a recording with no trail | yes, 62 dp |
+| Stats | `stats` | none | `metrics`: a trail or a saved activity | yes, its first row of tiles |
+| Ahead lines | `ahead` | Ahead | `trail-ahead`: a recording along a trail with elevation | yes, its first line |
+| Description | `description` | Description | nothing | no |
+| Who was there | `people` | People | `saved-activity` | no |
+| Linked activities | `linked-activities` | none | `family`: a trail, or a saved activity with a linked trail | no |
+
+| Card | Head | Under the title |
+|---|---|---|
+| Trail | elevation graph | Stats, description, linked activities |
+| Recording | elevation graph | ahead lines, description |
+| Activity | elevation graph | Stats, description, who was there, linked activities |
+
+Description is one section on the three cards, so its switch hides a trail's description too, on the
+trail's card and while recording along it.
+
 ## The page route
 
 One route shows every feature's page: `app/settings/[feature].tsx`, at `/settings/<code>`.
@@ -152,7 +243,7 @@ is on or off. A new page touches nothing under `app/`.
 What several features use lives outside every feature folder:
 
 - the names kind: the names input (`src/activities/NamesInput.tsx`), the "who was there" display
-  (`src/activities/WhoWasThere.tsx`) and the names kit (`src/namedChoices/`), for Tags (T-159) to
+  (`src/activities/WhoWasThere.tsx`), which People's section draws, and the names kit (`src/namedChoices/`), for Tags (T-159) to
   reuse;
 - the enum field and its controls: `src/components/enumField.ts`, `EnumSelector` and
   `src/fields/enumValue.ts`;
@@ -177,9 +268,10 @@ By its shape. Removing a feature undoes its row.
 |---|---|
 | Reuses an existing kind, stored in a column (Weather) | its folder; a line in `FEATURES`; its column on `activities` in `src/data/db/schema.ts`; a generated migration |
 | Needs a new kind of input or display (Rating's stars) | the above; the kind's member in `src/fields/field.ts`, under its column type (a new column type is a `ColumnTypes` entry and its own member, as `integer` is); reading and writing it (`readValue` in `src/fields/storedFields.ts`); the kind's shared component; the save form's kind switch (`fieldControl` in `src/activities/ActivityForm.tsx`, `enteredValue` in `src/fields/fields.ts`); the card's kind switch (`activityShows` in `src/fields/fields.ts`) and the badge helper of its display kind in `src/fields/badge.ts`; if a trail shows it of its family, a case in what a trail shows (`trailShows` in `src/fields/fields.ts`) and the display kind's badge helper for a trail |
-| Stored as names (Tags) | its folder; a line in `FEATURES`; its names and links tables in the schema and a migration; its named-links pair (`NAMED_LINKS_PAIRS` in `src/data/db/namedLinks.ts`, whose `NamedLinksPair` is typed by the companions' tables today and widens for a second pair); a repository and a store for it, the companions' generalized to the pair rather than copied; its entry in the uses registry; its load in the launch loader |
+| Stored as names (Tags) | its folder; a line in `FEATURES`; its names and links tables in the schema and a migration; its named-links pair (`NAMED_LINKS_PAIRS` in `src/data/db/namedLinks.ts`, whose `NamedLinksPair` is typed by the companions' tables today and widens for a second pair); a repository and a store for it, the companions' generalized to the pair rather than copied; its entry in the uses registry; its load in the launch loader; to show on the card, a section (below) drawing `WhoWasThere`, as People's does |
 | Has its own settings (Kcal) | the above for its shape; its values in the preferences store (`src/settings/preferencesStore.ts`), persisted only if they must survive a restart |
-| Has a page or a section | the above for its shape; the component in its folder; its folder's `components.ts`; a line in `COMPONENTS` |
+| Has a page | the above for its shape; the component in its folder; its folder's `components.ts`; a line in `COMPONENTS` |
+| Has a section (the ahead lines) | the above for its shape; the section in its declaration's `sections`; the component in its folder, taking `SectionProps`; its folder's `components.ts`; a line in `COMPONENTS`; its place in the layouts (`LAYOUTS` in `src/card/sections.ts`); if it can be a head, its height in the declaration and its crop (above). A need no fact states yet is a `SubjectFact` and its case in `cardSubject`. No card's own file |
 
 ## Adding Weather, step by step
 
@@ -222,6 +314,7 @@ badge: an enum column field, the shape effort already has.
          display: { kind: 'badge', field },
        },
      ],
+     sections: [],
    } as const satisfies FeatureDeclaration
    ```
 

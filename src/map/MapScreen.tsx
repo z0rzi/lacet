@@ -15,16 +15,10 @@ import { ClusterListSheet } from './overview/ClusterListSheet'
 import { MapStatusPill } from './MapStatusPill'
 import { pillContent } from './pillContent'
 import { cameraPadding, type PillMeasure } from './cameraPadding'
-import { sheetRest } from './sheetRest'
-import { SHEET_NAV_ROW_HEIGHT } from './SheetNavRow'
 import { HideableOverlay } from './HideableOverlay'
 import { useLocationPermission } from './useLocationPermission'
 import { useSelectedTrail } from './useSelectedTrail'
 import { useSelectedActivity } from './useSelectedActivity'
-import { TrailInfoSheet } from '../trails/TrailInfoSheet'
-import { ActivityInfoSheet } from '../activities/ActivityInfoSheet'
-import { RecordingInfoSheet } from '../recording/RecordingInfoSheet'
-import { elevationGraph } from '../features/components'
 import { useMapStore, type Selection } from '../store/mapStore'
 import { mapMode, trailToShow } from './mapMode'
 import { useRecordingStore } from '../recording/recordingStore'
@@ -33,6 +27,7 @@ import { useLiveSegments } from '../recording/useLiveSegments'
 import { recordingHealthFor } from '../recording/streamHealth'
 import { useRouteDisplay } from './useRouteDisplay'
 import { useGraphPuck } from './useGraphPuck'
+import { useMapCard } from './useMapCard'
 import { logEvent } from '../log'
 import { useSheetGeometryLog } from './useSheetGeometryLog'
 import { useHeadingLog } from './useHeadingLog'
@@ -86,34 +81,23 @@ export function MapScreen() {
   const stream = useRecordingStore((s) => s.stream)
   const pill = pillContent({ mode, health: recordingHealthFor({ phase, locationAvailable, stream }), trail, activity })
   const [pillMeasure, setPillMeasure] = useState<PillMeasure | null>(null)
-  const rest = sheetRest({
+  const { rest, head, details } = useMapCard({
     mode,
-    graphHeight: display && elevationGraph.height,
-    navRowHeight: SHEET_NAV_ROW_HEIGHT,
+    trail,
+    activity,
+    recordingSport,
+    display,
+    puck,
     systemInset: insets.bottom,
+    onSelectActivity: (id) => select('activity', id),
+    onViewLinkedTrail: (id) => select('trail', id),
+    onRemoveTrail: clearSelection,
   })
   const camera = cameraPadding({
     topInset: insets.top,
     pill: { kind: pill.kind, measured: pillMeasure },
     sheet: rest,
   })
-
-  // One sheet instance for the life of the screen, its content switched by mode. Three sheets that
-  // mounted and unmounted as the mode changed could hand over mid-animation: the outgoing one left
-  // its last position in sheetTop and the incoming one never reached its snap point, so a recording
-  // resumed on launch showed no sheet at all until the app was restarted (FIELD-2).
-  const sheetContent =
-    mode === 'trail' && trail ? (
-      <TrailInfoSheet trail={trail} onSelectActivity={(id) => select('activity', id)} />
-    ) : mode === 'activity' && activity ? (
-      <ActivityInfoSheet
-        activity={activity}
-        onViewLinkedTrail={(id) => select('trail', id)}
-        onSelectActivity={(id) => select('activity', id)}
-      />
-    ) : mode === 'recording' && recordingSport ? (
-      <RecordingInfoSheet sport={recordingSport} trail={trail} display={display} puck={puck} onRemoveTrail={clearSelection} />
-    ) : null
 
   useEffect(() => {
     logEvent('info', 'map', 'map mode', { mode })
@@ -157,15 +141,17 @@ export function MapScreen() {
             onMeasure={(bottom) => setPillMeasure({ kind: pill.kind, bottom })}
           />
         )}
+        {/* One sheet instance for the life of the screen, its content switched by mode. A sheet per mode
+            could hand over mid-animation: the outgoing one leaves its last position in sheetTop and the
+            incoming one never reaches its snap point, so no sheet shows (FIELD-2). */}
         <MapInfoSheet
           mode={mode}
           rest={rest}
-          display={display}
-          puck={puck}
+          head={head}
           animatedPosition={sheetTop}
           onSettled={logSettled}
         >
-          {sheetContent}
+          {details}
         </MapInfoSheet>
       </View>
       <LayersSheet ref={sheetRef} />

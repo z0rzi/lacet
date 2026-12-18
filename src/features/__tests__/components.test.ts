@@ -1,11 +1,15 @@
 // Stand-ins for the components: under test is what the list gives, not what it draws.
 jest.mock('../people/PeoplePage', () => ({ PeoplePage: () => null }))
-jest.mock('../elevation/ElevationGraph', () => ({ ElevationGraph: () => null }))
+jest.mock('../elevation/ElevationSection', () => ({ ElevationSection: () => null }))
+jest.mock('../ahead/AheadSection', () => ({ AheadSection: () => null }))
 
 import { FEATURES } from '..'
-import { elevationGraph, featurePage, hasFeaturePage } from '../components'
-import { ElevationGraph } from '../elevation/ElevationGraph'
+import { AheadSection } from '../ahead/AheadSection'
+import { featurePage, featureSections, hasFeaturePage } from '../components'
+import { DescriptionSection } from '../description/DescriptionSection'
+import { ElevationSection } from '../elevation/ElevationSection'
 import { PeoplePage } from '../people/PeoplePage'
+import { PeopleSection } from '../people/PeopleSection'
 
 test("People's code gives its page, titled People, with its feature", () => {
   const found = featurePage('people')
@@ -23,9 +27,14 @@ test("Elevation's code opens no page, though the feature has a component", () =>
   expect(featurePage('elevation')).toBeNull()
 })
 
-test("the list gives Elevation's graph and its height, 62 dp", () => {
-  expect(elevationGraph.component).toBe(ElevationGraph)
-  expect(elevationGraph.height).toBe(62)
+test('every section a feature declares has its component, and no component is of a section not declared', () => {
+  expect(FEATURES.flatMap((f) => f.sections.map((section) => section.code)).sort()).toEqual(Object.keys(featureSections).sort())
+  expect(featureSections).toEqual({
+    'elevation-graph': ElevationSection,
+    ahead: AheadSection,
+    description: DescriptionSection,
+    people: PeopleSection,
+  })
 })
 
 test('People is the one feature that has a page', () => {
