@@ -5,7 +5,7 @@ triage: needs-grilling
 priority: next
 origin: agent
 filed: 2026-11-28
-blocked_by: []
+blocked_by: [T-137]
 ---
 # T-140: the app's strings are translatable, French first
 
@@ -41,6 +41,10 @@ formatters, the alerts and the two native texts, a few hundred strings in all. T
 activity-sport spec left the sport names' translation here. No other Ticket asks for a language.
 
 **Triage, 2026-12-10.** T-132's notification text is now T-165. T-131 and T-132 added strings: the sport titles, the recording title, the Features page.
+
+**Note, 2026-12-18** (owner, grilling of T-137). It waits for T-137, which renames the app in the same
+texts (the permission string, the recording notification), so that they are translated with "Lacet"
+already in them.
 
 ## Open decisions
 

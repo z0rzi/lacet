@@ -5,9 +5,9 @@ triage: needs-grilling
 priority: next
 origin: agent
 filed: 2026-11-28
-blocked_by: [T-137]
+blocked_by: [T-137, T-141]
 ---
-# T-136: the release build is signed with the debug keystore
+# T-136: the app's permanent id and its own signing key, in one reinstall
 
 Found on 2026-11-28, reading the repo for what separates it from a first publication.
 
@@ -45,13 +45,33 @@ Overlaps found by the scan on 2026-11-28, not ruled by the owner:
 for a release key. Blocked by T-137: its new package id and this new key each force a fresh
 install of the owner's app, so both land at the same moment, after T-137's one-time data copy.
 
+**From T-137's grilling, 2026-12-18** (owner). The permanent app id and the data copy moved here from
+T-137, which keeps the name, the icon, the splash and the link scheme.
+
+- The id is `com.lacetapp`, permanent once on the Play Store. It matches `lacetapp.com`, which the
+  owner bought on 2026-12-18 (GoDaddy, three years).
+- A new id is a new app on the phone: the database, the preferences and the offline maps do not
+  follow. ADR 0004 names the old id, and rejected a second app beside the first: the old app goes
+  once the copy is checked.
+- The id is also written in the device-check toolkit (`APP_PACKAGE` in
+  `tools/device-check/phoneState.ts`, its tests and fixtures), the `CHECK_HOOK` broadcast action of
+  `modules/check-hooks`, the Gradle groups of both modules, and the device-check skill.
+- What the code gives for the copy: the `snapshot` check hook takes the database and the stored
+  preferences out, without the map's last camera. Nothing puts them in, and the release build is not
+  debuggable, so adb alone cannot write them into the new app.
+- It waits for T-141, and both reach the owner's phone in the same install: each of them loses the
+  offline maps, so they are downloaded again once. T-141 installed first on its own would cost a
+  second download.
+
 ## Open decisions
 
-Settled, 2026-12-07 (owner): the key changes together with T-137's package id, one fresh install
-for both.
+Settled (owner, 2026-12-07 and 2026-12-18): the key and the id `com.lacetapp` change together, in one
+fresh install, the same one as T-141's; the database and the preferences are copied once from the old
+app; the offline maps are downloaded again.
 
 Still open:
 
+- How the data gets into the new app (a one-time import hook, or another way), how the copy is checked, and when the old app is removed: *fine for grilling*
 - Where the key lives and signs: a local upload keystore wired by a config plugin, or EAS Build
   with its managed credentials: *worth more brainstorming*
 - Whether agent builds for the owner's phone sign with the upload key, or a separate debug-keyed

@@ -27,6 +27,10 @@ Wanted first, a static page:
 
 Later, the site's second job, T-135: a walker's hikes on a computer, sent from the phone.
 
+**Note, 2026-12-18** (owner, grilling of T-137). The owner bought `lacetapp.com` on GoDaddy, for three
+years. The logo is the orange lace, its drawings in the sibling repo `../on-foot-logos`, folder
+`lacet/`. The app itself carries no slogan: the pitch here is the first place to write one.
+
 ## Open decisions
 
 Settled, 2026-12-07 (owner): `lacetapp.com`; a static landing page before publication; the viewer of T-135 later.
