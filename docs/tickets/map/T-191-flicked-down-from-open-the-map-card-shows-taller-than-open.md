@@ -1,7 +1,7 @@
 ---
 category: bug
 size:
-triage: needs-investigation
+triage: needs-grilling
 priority:
 origin: owner
 filed: 2026-12-18
@@ -45,3 +45,43 @@ white area under the search pill).
 
 T-192 is the other release-time symptom of the same recording, the card stopping for a few frames
 mid-collapse; they may share a cause.
+
+## Investigation (2026-12-18)
+
+**Cause found.** Diagnosed by an agent with `[DEBUG-flick]` logs on gorhom's `animatedPosition`, the
+release animation's `startTime` and each frame's timestamp, over two captures of the owner's
+flicks (video plus `getevent` trace). The instrumented build is gone; the phone runs a clean one.
+The sheet's own position steps back on release in 24 of 31 of the owner's releases, e.g. `196.1 |
+209.5 → 161.0 → 356.3` dp, one of them to 51.6 dp with the open detent at 160. On a card tall enough
+to reach the open cap (7 linked activities), 13 of the owner's 29 falls dipped, 6 above open.
+
+- On Android, gorhom animates every move with `withTiming`, 250 ms, `Easing.out(Easing.exp)`
+  (`node_modules/@gorhom/bottom-sheet/src/constants.ts:68-75`).
+- `handleOnEnd` calls `animateToPosition` from the gesture's end event, outside any frame callback,
+  so Reanimated takes the start time as `global.__frameTimestamp || global._getAnimationTimestamp()`,
+  the current time (`node_modules/react-native-reanimated/src/valueSetter.ts:48-50`).
+- The next frame steps the animation with that frame's vsync timestamp, which can be **earlier**
+  than the start time. `timing()` does not clamp the negative runtime
+  (`node_modules/react-native-reanimated/src/animation/timing.ts:104-114`), and
+  `Easing.out(Easing.exp)` of a negative time is `1 − 2^(−10t)`, below zero and growing
+  exponentially: the card moves away from its destination, up. One release, measured: start at
+  …793.0 ms, next frame at …790.6, so t = −2.4/250 and progress −0.069; the logged position matches.
+  About 9 ms early throws the card up by about 140 dp.
+- A finger lifts just after a vsync, so it hits the window. `input swipe` lifts 9–13 ms after one, so
+  scripted flicks (3 step-backs in 31) rarely do. That is why `devcheck flick` doesn't reproduce it.
+- A smaller version of the same effect makes the first frame after release repeat the last drag
+  position, which looks like a one-frame hold.
+
+Ruled out: the patched `handleOnEnd` (`patches/@gorhom+bottom-sheet+5.2.14.patch`) and the snap-point
+swap in `SheetMotion`. Evidence: `.scratch/device-checks/2026-12-18/` (videos), and the owner captures
+and logs in the session scratchpad (`owner3.mp4`, `owner3.touch`, `owner3.log`, `probe-*.log`), not
+kept.
+
+Every gorhom animation started outside a frame callback is exposed the same way, not only the
+release: a tap on the pip, a snap point change.
+
+## Open decisions
+
+- Where the fix lands: an easing given to the map card's sheet through gorhom's `animationConfigs` that treats a negative time as zero (project code, no patch), a patch of Reanimated's `timing()` that clamps the runtime at zero (every `withTiming` in the app), or a patch of gorhom that starts its animations on the next frame: *fine for grilling*
+- Whether the other gorhom sheets (`ModalSheet`, the layers sheet) take the same fix in the same change: *fine for grilling*
+- Whether to report it upstream, to Reanimated or gorhom: *fine for grilling*
