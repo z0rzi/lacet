@@ -1,4 +1,4 @@
-import { parseCommand, startsTheRecorder, UsageError } from '../commandLine'
+import { parseCommand, parseVideo, startsTheRecorder, UsageError } from '../commandLine'
 
 describe('startsTheRecorder', () => {
   it.each([['build-has', 'OnFootLog'], ['labels'], ['log'], ['walk', 'to', 'end', '--pace', 'walk']])(
@@ -207,6 +207,26 @@ describe('drag', () => {
     [['drag', 'scrub', '200,1800', '800,1790', '--hold', '0.5'], '--hold must be a whole number of milliseconds from 0 to 10000'],
   ])('refuses %j', (argv, message) => {
     const parse = () => parseCommand(argv)
+    expect(parse).toThrow(UsageError)
+    expect(parse).toThrow(message)
+  })
+})
+
+describe('parseVideo', () => {
+  it('reads the name, the steps and the default tail', () => {
+    expect(parseVideo(['flick-card', 'labels', 'flick 540,1300 540,2100'])).toEqual({ name: 'flick-card', tailMs: 1000, steps: ['labels', 'flick 540,1300 540,2100'] })
+  })
+
+  it('reads a tail given', () => {
+    expect(parseVideo(['flick-card', '--tail', '0', 'labels']).tailMs).toBe(0)
+  })
+
+  it.each([
+    [[], /expected video <name>/],
+    [['flick-card'], /expected video <name>/],
+    [['flick-card', '--tail', '20000', 'labels'], /--tail must be a whole number of milliseconds from 0 to 10000/],
+  ])('refuses %j', (argv, message) => {
+    const parse = () => parseVideo(argv)
     expect(parse).toThrow(UsageError)
     expect(parse).toThrow(message)
   })

@@ -1,6 +1,7 @@
 import { rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { adbBuffer, sleep, TIMEOUT } from './adb'
+import { seconds } from './duration'
 import { evidenceDir, nextShotBase } from './evidence'
 import { ffmpeg } from './ffmpeg'
 import { checkBurst, frameFile, stripArgs } from './framesPlan'
@@ -35,6 +36,6 @@ export async function frames(name: string, count: number, everyMs: number): Prom
   const failure = ffmpeg(stripArgs(files, strip))
   return [
     failure ? `no strip (${failure}); frames: ${files.join(' ')}` : `read: ${strip}`,
-    `frames at ${times.map((t) => `${(t / 1000).toFixed(2)} s`).join(', ')} (${count} in ${join(dir, `${base}.frame-NN.png`)})`,
+    `frames at ${times.map(seconds).join(', ')} (${count} in ${join(dir, `${base}.frame-NN.png`)})`,
   ].join('\n')
 }

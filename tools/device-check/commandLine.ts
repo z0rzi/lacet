@@ -5,6 +5,8 @@ import { errorMessage } from './errorMessage'
 import { devcheckName } from './devcheckData'
 import { drag } from './drag'
 import { checkHold } from './dragPlan'
+import { flick } from './flick'
+import { checkFlickMs, DEFAULT_FLICK_MS } from './flickPlan'
 import { frames } from './frames'
 import { listReport, recordReport, stateReport } from './hookReply'
 import { hookData } from './hookData'
@@ -20,6 +22,7 @@ import type { Point } from './screenPoint'
 import { clearSnapshots, snapshot } from './snapshot'
 import { clearStaged, stageGpx } from './stage'
 import { typingScript } from './typing'
+import { checkTail, DEFAULT_TAIL_MS } from './videoPlan'
 import { walkJump, walkStatus, walkStop, walkTo, type MoveOptions } from './walk'
 import { cleanup, deleteItem, importGpx } from './writeHooks'
 import { zoom } from './zoom'
@@ -425,6 +428,23 @@ const COMMANDS = {
     step: true,
     startsTheRecorder: true,
   }),
+  flick: entry({
+    usage: 'flick <X,Y> <X,Y> [--ms MS]',
+    help: [
+      'one quick swipe from the first point to the second in MS ms (80 by default, 10 to',
+      '500), lifted at speed so the app reads a fling',
+    ],
+    parse: (args: string[]) => {
+      const { values, positionals } = options(args, { ms: { type: 'string' } })
+      const [from, to] = exactly(positionals, 2, 'flick <X,Y> <X,Y>').map((end) => screenPoint(end, 'a point'))
+      const ms = num(values.ms, 'ms') ?? DEFAULT_FLICK_MS
+      usage(() => checkFlickMs(ms))
+      return { from, to, ms }
+    },
+    run: (c) => flick(c.from, c.to, c.ms),
+    step: true,
+    startsTheRecorder: true,
+  }),
   back: entry({
     usage: 'back',
     help: [
@@ -657,12 +677,33 @@ const DO = {
   refused: 'a step list cannot hold another list',
 }
 
+// `video` runs a list of steps as `do` does, recording the screen at up to 60 fps meanwhile.
+const VIDEO = {
+  usage: 'video <name> [--tail MS] <step>...',
+  help: [
+    'record the screen with scrcpy to NN-name.mp4 while the steps run as in do, then',
+    "MS more (1000 by default, 0 to 10000); prints each step's start in the video,",
+    'then its path, frames and length; needs scrcpy on PATH (nix-shell -p scrcpy)',
+  ],
+  refused: 'a recording runs its own list: run it on its own',
+}
+
+export function parseVideo(args: string[]): { name: string; tailMs: number; steps: string[] } {
+  const { values, positionals } = options(args, { tail: { type: 'string' } })
+  const [name, ...steps] = positionals
+  if (name === undefined || steps.length === 0) throw new UsageError(`expected ${VIDEO.usage}`)
+  const tailMs = num(values.tail, 'tail') ?? DEFAULT_TAIL_MS
+  usage(() => checkTail(tailMs))
+  return { name, tailMs, steps }
+}
+
 export const REFUSED: Record<string, string> = {
   ...Object.fromEntries(NAMED.flatMap(({ kind, words }) => {
     const { step } = REGISTRY[kind]
     return step === true ? [] : [[words[0], step.refused]]
   })),
   do: DO.refused,
+  video: VIDEO.refused,
 }
 
 const HELP_COLUMN = 34
@@ -673,7 +714,7 @@ function usageLines({ usage, help: [first, ...more] }: { usage: string; help: st
   return [...head, ...more.map((line) => `${indent}${line}`)]
 }
 
-export const USAGE = ['devcheck <command>', '', ...[...Object.values(REGISTRY), DO].flatMap(usageLines)].join('\n')
+export const USAGE = ['devcheck <command>', '', ...[...Object.values(REGISTRY), DO, VIDEO].flatMap(usageLines)].join('\n')
 
 export const startsTheRecorder = ({ command }: Command) => REGISTRY[command].startsTheRecorder
 

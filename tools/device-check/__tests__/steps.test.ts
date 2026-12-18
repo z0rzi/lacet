@@ -76,8 +76,13 @@ describe('parseSteps', () => {
     ["build-has 'x'", /step 1 .*build-has.*background/],
     ['build', /step 1 .*build.*background/],
     ['do labels', /step 1 .*do.*another list/],
+    ['video flick labels', /step 1 .*video.*a recording/],
   ])('refuses %s as a step, with the reason', (refused, message) => {
     expect(() => parseSteps([refused, 'labels'])).toThrow(message)
+  })
+
+  it('reads a flick, its duration defaulted', () => {
+    expect(parseSteps(['flick 540,1300 540,2100'])[0].command).toEqual({ command: 'flick', from: { x: 540, y: 1300 }, to: { x: 540, y: 2100 }, ms: 80 })
   })
 
   it('refuses an empty list', () => {

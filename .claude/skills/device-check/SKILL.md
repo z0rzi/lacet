@@ -118,7 +118,7 @@ Report those as `owner to verify` and never claim them.
   Mark the checks left `blocked`, say early in your reply that the phone dropped off so the owner
   can replug it, and report that the phone may still stand on the mock until `walk stop` runs.
 - **The owner's other apps stay out.** Every command that looks or touches (`labels`, `shot`,
-  `frames`, `tap`, `zoom`, `scroll`, `drag`, `wait-for`, `back`, `type`, `clear`, `enter`) refuses when
+  `frames`, `video`, `tap`, `zoom`, `scroll`, `drag`, `flick`, `wait-for`, `back`, `type`, `clear`, `enter`) refuses when
   another app is in front (a system picker or share sheet your check opened is fine), and `frames` deletes a
   burst that ends on another app. Screenshots, gestures, keys and text go through those commands, so
   each one is checked; raw `input` is only for the app switcher and waking the screen (Looking and
@@ -186,6 +186,7 @@ Report those as `owner to verify` and never claim them.
 | `tap <label> [--hold MS] [--until <label> \| --until-gone <label>] [--timeout S]` | taps (or long-presses) by accessibility label or text once it stands still, then waits for the label to appear or go (default 10 s) or, with none named, for the screen to settle; prints what it caused and the labels on screen |
 | `scroll up\|down` | drags the largest list on screen by a third of its height, inside it and above an open keyboard (`down` brings the rows below), then waits for it to settle; prints what it caused and the labels on screen |
 | `drag <name> <X,Y> <X,Y> --hold MS` | one finger down at the first point, along a straight line to the second, held there MS (10000 at most), then a `shot` under it, whose files and labels line it prints; then it lifts, also when the shot fails; refuses, sending no gesture, a point off the screen |
+| `flick <X,Y> <X,Y> [--ms MS]` | one quick swipe from the first point to the second in MS ms (80 by default, 10 to 500), lifted at speed, so the app reads a fling; refuses, sending no gesture, a point off the screen |
 | `back` | presses the back key, then waits for the screen to settle as a tap does; prints what it caused and the labels on screen |
 | `type '<text>'` | types into the focused text field (tap it first), spaces as they are; reads the screen first and refuses, sending no key, when nothing has focus (`nothing has focus`) or the focus is on a control that is not a text field, named by its label or class; printable ASCII only, another character is refused by name |
 | `clear` | empties the focused text field, whatever it holds and wherever its cursor stands, so that `type` then replaces its text (the save form's default name); reads the screen first and refuses, sending no key, as `type` does; returns once the keys are sent, without a read after |
@@ -196,7 +197,8 @@ Report those as `owner to verify` and never claim them.
 | `build-has <string>` / `build-has --commit <rev>` | whether the installed JS bundle holds the string, for a build older than identities / whether the installed build holds the commit, from the identity `state` gives, or on a build without hooks the capture's last launch |
 | `log [--area AREA]...` | the debug log's entries recorded since the check's first command, every process, oldest first, a header line opening each process and the gaps in place, then the capture's path; `--area` keeps one area (repeat it) |
 | `native-errors` | Mapbox source/layer, `ReactNativeJS` and FATAL lines since the app's process started, positions redacted; exits 1 on any |
-| `do '<step>'...` | runs steps in order in one command, each a quoted command line (`state`, `list`, `select`, `clear-selection`, `snapshot`, `tap`, `wait-for`, `labels`, `shot`, `frames`, `crop`, `zoom`, `scroll`, `drag`, `back`, `type`, `clear`, `enter`, `log`), each under a `[n/N]` header; every step is checked before the first runs, and the first failure ends the list with that step's exit code and the count not run |
+| `do '<step>'...` | runs steps in order in one command, each a quoted command line (`state`, `list`, `select`, `clear-selection`, `snapshot`, `tap`, `wait-for`, `labels`, `shot`, `frames`, `crop`, `zoom`, `scroll`, `drag`, `flick`, `back`, `type`, `clear`, `enter`, `log`), each under a `[n/N]` header; every step is checked before the first runs, and the first failure ends the list with that step's exit code and the count not run |
+| `video <name> [--tail MS] '<step>'...` | records the screen with scrcpy, from the PC, at up to 60 fps (a frame only when the screen changes) to `NN-name.mp4` while the steps run as `do` runs them, then MS more (1000 by default); prints each step's start in seconds into the video, then the video's path, frame count and length; keeps the video when a step fails, deletes it when it ends on another app; needs `scrcpy` on PATH (`nix-shell -p scrcpy`) |
 
 Evidence lands in `.scratch/device-checks/<YYYY-MM-DD>/`, numbered in order.
 
@@ -262,6 +264,12 @@ label, named.
   `--every`, say when each frame was taken. A camera ease shows in no label, so where the camera
   ends (a fit after a selection) is the last frame of a strip taken across it: the ease is over
   when the last frames agree.
+- **What moves faster than a strip is a `video`**: a glitch of a frame or two (a card after a
+  `flick`, a jump at the end of an animation) falls between `frames`' screencaps, about 380 ms
+  apart. `video flick-card 'flick 540,1300 540,2100'` records the steps at up to 60 fps; the step
+  times it prints place each step in the video. Split it with `ffmpeg -i <video> -fps_mode
+  passthrough <dir>/%04d.png` and read the frames around a step, or measure them with a script.
+  What it shows is evidence; how the gesture feels stays the owner's.
 - **Pinch through `zoom`.** `zoom in --at 540,1200` writes two fingers to the touchscreen it
   finds in `getevent -pl`, scaled to that panel's own ranges; `--steps` sets how many moves.
 - **Scroll with `scroll down` and `scroll up`**, for a claim about a list's screen or a long read

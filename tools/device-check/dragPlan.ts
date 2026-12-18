@@ -1,3 +1,4 @@
+import { checkWholeMs } from './duration'
 import type { DisplaySize } from './phoneState'
 import { requireOnScreen, type Point } from './screenPoint'
 
@@ -5,7 +6,7 @@ const MOVES = 10
 const MAX_HOLD_MS = 10_000
 
 export function checkHold(holdMs: number): void {
-  if (!Number.isInteger(holdMs) || holdMs < 0 || holdMs > MAX_HOLD_MS) throw new Error(`--hold must be a whole number of milliseconds from 0 to ${MAX_HOLD_MS}`)
+  checkWholeMs('--hold', holdMs, 0, MAX_HOLD_MS)
 }
 
 // The `adb shell` lines of a drag: the first leaves the finger down at its end, the second takes it off.

@@ -1,9 +1,10 @@
 import { lastSerial, PhoneGone, serial } from './adb'
-import { parseCommand, runCommand, startsTheRecorder, USAGE, UsageError, type Command } from './commandLine'
+import { parseCommand, parseVideo, runCommand, startsTheRecorder, USAGE, UsageError, type Command } from './commandLine'
 import { errorMessage } from './errorMessage'
 import { ensureRecorder } from './recorder'
 import { allowedForeground } from './screen'
-import { parseSteps, runSteps } from './steps'
+import { parseSteps, runSteps, type Step } from './steps'
+import { video } from './video'
 import { readMemory } from './phoneStore'
 
 const EXIT = { usage: 2, phoneGone: 3 }
@@ -35,19 +36,31 @@ function reportFailure(error: unknown): number {
   return 1
 }
 
+// A `do` list's steps, each printed under its header, with its time into a recording when there is one.
+function runList(steps: Step[], stepTime?: () => string): Promise<number> {
+  return runSteps(steps, {
+    // Another app brought in front stops the list; a screen between two activities is left to
+    // the step's own guard, which tap and wait-for wait through.
+    run: async (step) => {
+      await allowedForeground()
+      if (stepTime) console.log(`  at ${stepTime()}`)
+      return execute(step)
+    },
+    print: (text) => console.log(text),
+    failed: reportFailure,
+  })
+}
+
 async function main(argv: string[]): Promise<void> {
-  const [command, ...steps] = argv
+  const [command, ...rest] = argv
   if (command === 'do') {
-    process.exitCode = await runSteps(parseSteps(steps), {
-      // Another app brought in front stops the list; a screen between two activities is left to
-      // the step's own guard, which tap and wait-for wait through.
-      run: async (step) => {
-        await allowedForeground()
-        return execute(step)
-      },
-      print: (text) => console.log(text),
-      failed: reportFailure,
-    })
+    process.exitCode = await runList(parseSteps(rest))
+    return
+  }
+  if (command === 'video') {
+    const { name, tailMs, steps: texts } = parseVideo(rest)
+    const steps = parseSteps(texts)
+    process.exitCode = await video(name, tailMs, (stepTime) => runList(steps, stepTime))
     return
   }
   const result = await execute(parseCommand(argv))
