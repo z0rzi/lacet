@@ -1,7 +1,7 @@
 ---
 category: enhancement
 size: S
-triage: ready-to-implement
+triage: needs-human
 priority: next
 origin: owner
 filed: 2026-12-19
@@ -52,3 +52,7 @@ opens nothing.
 
 **Out of scope:**
 - The presets themselves and what smoothing does to outliers: T-173
+
+## Waiting on
+
+Approval of the build: cae82ab4..cae82ab4 on master
