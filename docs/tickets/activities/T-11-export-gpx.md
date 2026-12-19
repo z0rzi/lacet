@@ -2,7 +2,7 @@
 category: enhancement
 size: M
 triage: ready-to-implement
-priority: later
+priority: next
 origin: owner
 filed: 2026-10-26
 blocked_by: []
