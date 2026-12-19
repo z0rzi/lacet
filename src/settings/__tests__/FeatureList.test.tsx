@@ -14,8 +14,9 @@ import { FeatureList } from '../FeatureList'
 
 let root: ReactTestRenderer
 const openPage = jest.fn()
-// People and Tags have a page, the other features none.
-const hasFeaturePage = (code: FeatureCode): code is FeaturePageCode => code === 'people' || code === 'tags'
+// Elevation, People and Tags have a page, the other features none.
+const PAGES: readonly FeatureCode[] = ['elevation', 'people', 'tags']
+const hasFeaturePage = (code: FeatureCode): code is FeaturePageCode => PAGES.includes(code)
 
 beforeEach(() => {
   mockScheme = 'light'
@@ -49,6 +50,7 @@ test('the features are listed in order, each with its icon, its name and its des
     'footsteps-outline',
     'speedometer-outline',
     'trending-up-outline',
+    'chevron-forward',
     'flag-outline',
     'barbell-outline',
     'star-outline',
@@ -168,6 +170,23 @@ test('the Tags row opens its page from "Open Tags", with Tags off as it starts, 
     pressable('Open Tags')[0].props.onPress()
   })
   expect(openPage).toHaveBeenCalledTimes(2)
+})
+
+test('the Elevation row opens its page from "Open Elevation", with Elevation on as it starts and with it off', () => {
+  expect(switchStates()).toContainEqual(['Elevation', true])
+  act(() => {
+    pressable('Open Elevation')[0].props.onPress()
+  })
+  expect(openPage).toHaveBeenLastCalledWith('elevation')
+  act(() => {
+    usePreferencesStore.getState().setFeatureOn('elevation', false)
+  })
+  expect(switchStates()).toContainEqual(['Elevation', false])
+  act(() => {
+    pressable('Open Elevation')[0].props.onPress()
+  })
+  expect(openPage).toHaveBeenCalledTimes(2)
+  expect(openPage).toHaveBeenLastCalledWith('elevation')
 })
 
 test('a feature with no page opens nothing', () => {

@@ -64,5 +64,5 @@ export const storedUnswitchableCode: FeatureSwitches = { time: false }
 
 export const pageCode: FeaturePageCode = 'people'
 
-// @ts-expect-error Elevation has a component, and no page
-export const codeWithoutPage: FeaturePageCode = 'elevation'
+// @ts-expect-error Ahead has a component, and no page
+export const codeWithoutPage: FeaturePageCode = 'ahead'
