@@ -1,8 +1,8 @@
 ---
 category: bug
-size:
+size: S
 triage: needs-grilling
-priority:
+priority: now
 origin: owner
 filed: 2026-12-18
 blocked_by: []
@@ -82,6 +82,8 @@ release: a tap on the pip, a snap point change.
 
 ## Open decisions
 
-- Where the fix lands: an easing given to the map card's sheet through gorhom's `animationConfigs` that treats a negative time as zero (project code, no patch), a patch of Reanimated's `timing()` that clamps the runtime at zero (every `withTiming` in the app), or a patch of gorhom that starts its animations on the next frame: *fine for grilling*
-- Whether the other gorhom sheets (`ModalSheet`, the layers sheet) take the same fix in the same change: *fine for grilling*
-- Whether to report it upstream, to Reanimated or gorhom: *fine for grilling*
+- Settled (owner, 2026-12-19): the fix lands in Reanimated, as a patch of how a `withTiming` animation meets a frame earlier than its start, so every `withTiming` in the app and every gorhom sheet takes it in the same change.
+- Settled (owner, 2026-12-19): the expected behaviour is the card going on down from where the finger left it, with no frame skipped; turning the jump into a one-frame hold (runtime clamped at zero) falls short of it.
+- How the patch starts an animation begun between frames: from the frame's own timestamp (the release frame shows the card where the finger left it, then falls), from the last frame's timestamp bounded by one frame interval (the release frame already shows one frame of fall), or from the touch-up's own event time carried from gesture-handler through gorhom (exact, the largest change): *worth more brainstorming*
+- Whether gorhom's Android animation, a timing that ignores the release velocity, should match the flick's speed at release (a spring given the velocity, as on iOS), so the fall starts at the finger's speed: *fine for grilling*
+- Whether to report it upstream, after checking whether a Reanimated newer than 4.5.1 already handles it: *fine for grilling*
