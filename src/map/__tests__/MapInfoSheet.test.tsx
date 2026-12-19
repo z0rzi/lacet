@@ -17,9 +17,11 @@ jest.mock('../../recording/appActivity', () => ({
 jest.mock('../useSheetOpen', () => ({ useSheetOpen: () => mockPhone.open }))
 jest.mock('../CardFrame', () => ({ CardFrame: ({ children }: { children: React.ReactNode }) => children }))
 
+import BottomSheet from '@gorhom/bottom-sheet'
 import { Profiler } from 'react'
 import { Text } from 'react-native'
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
+import { SHEET_SPRING } from '../../components/sheetSpring'
 import { activitiesRepository } from '../../data/activities'
 import type { TrackPoint } from '../../data/activities/types'
 import { routeDisplay } from '../../elevation'
@@ -91,6 +93,10 @@ beforeEach(async () => {
 afterEach(() => {
   act(() => root.unmount())
   jest.mocked(logEvent).mockClear()
+})
+
+test('the card moves on the spring every sheet shares', () => {
+  expect(root.root.findByType(BottomSheet).props.animationConfigs).toBe(SHEET_SPRING)
 })
 
 describe("the walker's outings behind the card of a recording", () => {

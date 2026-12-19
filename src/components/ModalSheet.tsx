@@ -8,6 +8,7 @@ import {
 } from '@gorhom/bottom-sheet'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTheme } from '../theme/useTheme'
+import { SHEET_SPRING } from './sheetSpring'
 import { useSheetBackDismiss } from './useSheetBackDismiss'
 
 // A modal sheet over the screen, as tall as its content, which scrolls past the room the screen
@@ -41,6 +42,7 @@ export function ModalSheet({
     <BottomSheetModal
       ref={ref}
       topInset={insets.top}
+      animationConfigs={SHEET_SPRING}
       backdropComponent={renderBackdrop}
       onChange={onChange}
       onDismiss={onDismiss}

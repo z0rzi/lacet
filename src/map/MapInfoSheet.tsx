@@ -4,6 +4,7 @@ import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet'
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated'
 import { useIsFocused, useRouter, type Href } from 'expo-router'
 import { MapTokens } from '../theme/tokens'
+import { SHEET_SPRING } from '../components/sheetSpring'
 import { useBackDismiss } from '../components/useBackDismiss'
 import { CoveredTopContext } from '../card/coveredTop'
 import { PartShownContext } from '../card/partShown'
@@ -105,6 +106,7 @@ export function MapInfoSheet({
       ref={sheetRef}
       index={COLLAPSED}
       snapPoints={snapPoints}
+      animationConfigs={SHEET_SPRING}
       // The snap points above are the whole contract; dynamic sizing (on by default in v5) would add
       // one of its own, uncapped and taken up under a finger too.
       enableDynamicSizing={false}

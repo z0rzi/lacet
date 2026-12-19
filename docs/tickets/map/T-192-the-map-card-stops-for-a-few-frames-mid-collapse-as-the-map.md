@@ -63,7 +63,8 @@ Found by a second agent with an atrace recorded beside a `devcheck video`. Every
 for different reasons, and counting "falls with any hold" hid the second:
 
 - **Early hold**, on the release frame near the top of the path: the small form of T-191's cause
-  (the release animation started after the frame that steps it). Left to T-191.
+  (the release animation started after the frame that steps it). Left to T-191. Its spring may leave a
+  hold of one frame there, which the owner did not feel and accepts (2026-12-19).
 - **Late hold**, mid-fall near 1580 px of 2400, the frame the map controls come back in: this
   Ticket. Counted apart, the "commit removed" probe above already showed it, 1 late hold in 8 falls
   against 4/4 and 6/8 on the runs beside it.
