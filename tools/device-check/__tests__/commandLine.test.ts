@@ -1,4 +1,7 @@
-import { parseCommand, parseVideo, startsTheRecorder, UsageError } from '../commandLine'
+jest.mock('../hookData', () => ({ hookData: jest.fn(async () => ({ sessionId: 42, activityId: 31 })) }))
+
+import { hookData } from '../hookData'
+import { parseCommand, parseVideo, runCommand, startsTheRecorder, USAGE, UsageError } from '../commandLine'
 
 describe('startsTheRecorder', () => {
   it.each([['build-has', 'OnFootLog'], ['labels'], ['log'], ['walk', 'to', 'end', '--pace', 'walk']])(
@@ -115,14 +118,14 @@ describe('record', () => {
       command: 'record-save',
       name: 'DEVCHECK climb',
       effort: 'hard',
-      people: [],
+      names: { people: [], tags: [] },
     })
     expect(parseCommand(['record', 'save', 'DEVCHECK climb'])).toStrictEqual({
       command: 'record-save',
       name: 'DEVCHECK climb',
       effort: undefined,
       sport: undefined,
-      people: [],
+      names: { people: [], tags: [] },
     })
   })
 
@@ -130,8 +133,32 @@ describe('record', () => {
     expect(parseCommand(['record', 'save', 'climb', '--with', 'Ana', '--with', 'DEVCHECK Ben'])).toMatchObject({
       command: 'record-save',
       name: 'DEVCHECK climb',
-      people: ['DEVCHECK Ana', 'DEVCHECK Ben'],
+      names: { people: ['DEVCHECK Ana', 'DEVCHECK Ben'], tags: [] },
     })
+  })
+
+  it('saves with each tag --tag names, under its DEVCHECK name', () => {
+    expect(parseCommand(['record', 'save', 'climb', '--tag', 'snow', '--tag', 'DEVCHECK dawn'])).toMatchObject({
+      command: 'record-save',
+      names: { people: [], tags: ['DEVCHECK snow', 'DEVCHECK dawn'] },
+    })
+  })
+
+  it('sends the companions and the tags to the save hook, none when none is given', async () => {
+    await expect(runCommand(parseCommand(['record', 'save', 'climb', '--with', 'Ana', '--tag', 'snow', '--tag', 'dawn']))).resolves.toBe(
+      'agent session 42 saved as activity 31',
+    )
+    expect(hookData).toHaveBeenLastCalledWith('record-save', expect.objectContaining({ name: 'DEVCHECK climb', people: ['DEVCHECK Ana'], tags: ['DEVCHECK snow', 'DEVCHECK dawn'] }))
+    await runCommand(parseCommand(['record', 'save', 'climb']))
+    expect(hookData).toHaveBeenLastCalledWith('record-save', expect.objectContaining({ people: [], tags: [] }))
+  })
+
+  it('shows --tag in its usage line and its help', () => {
+    const lines = USAGE.split('\n')
+    const at = lines.findIndex((line) => line.trim().startsWith('record save '))
+    expect(lines[at]).toContain('[--tag <name>]...')
+    const help = lines.slice(at + 1, lines.findIndex((line, i) => i > at && /^ {2}[a-z]/.test(line))).join(' ')
+    expect(help).toMatch(/the tag DEVCHECK <name> of\s+each --tag/)
   })
 
   it("saves with the sport given, the recording's when none is", () => {
@@ -139,9 +166,9 @@ describe('record', () => {
       command: 'record-save',
       name: 'DEVCHECK climb',
       sport: 'ride',
-      people: [],
+      names: { people: [], tags: [] },
     })
-    expect(parseCommand(['record', 'save', 'climb'])).toEqual({ command: 'record-save', name: 'DEVCHECK climb', sport: undefined, people: [] })
+    expect(parseCommand(['record', 'save', 'climb'])).toEqual({ command: 'record-save', name: 'DEVCHECK climb', sport: undefined, names: { people: [], tags: [] } })
   })
 
   it.each([

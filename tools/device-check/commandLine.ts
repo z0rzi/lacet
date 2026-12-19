@@ -266,29 +266,32 @@ const COMMANDS = {
   'record-resume': recordAction('resume', ['resume the agent session; refused, never prompting, as record start is']),
   'record-discard': recordAction('discard', ['discard the agent session; refused on a recording a hook did not start']),
   'record-save': entry({
-    usage: `record save <name> [--effort Easy|Moderate|Hard|Max] [--sport ${SPORTS.join('|')}] [--with <name>]...`,
+    usage: `record save <name> [--effort Easy|Moderate|Hard|Max] [--sport ${SPORTS.join('|')}] [--with <name>]... [--tag <name>]...`,
     help: [
       'save the paused agent session as the activity DEVCHECK <name>, linked to',
       "the trail shown, with the recording's sport unless --sport says otherwise,",
-      'no effort unless --effort gives one, and the companion DEVCHECK <name> of',
-      'each --with (repeat it)',
+      'no effort unless --effort gives one, the companion DEVCHECK <name> of',
+      'each --with and the tag DEVCHECK <name> of each --tag (repeat either)',
     ],
     parse: (args: string[]) => {
       const { values, positionals } = options(args, {
         effort: { type: 'string' },
         sport: { type: 'string' },
         with: { type: 'string', multiple: true, default: [] },
+        tag: { type: 'string', multiple: true, default: [] },
       })
       const name = devcheckName(exactly(positionals, 1, 'record save <name>')[0])
       return {
         name,
         effort: values.effort === undefined ? undefined : effortOption(values.effort),
         sport: values.sport === undefined ? undefined : sportOption(values.sport),
-        people: values.with.map(devcheckName),
+        // Each links field's names, under the field's code (src/features/*), as the save hook reads
+        // them; the cross-check test holds the codes to the app's.
+        names: { people: values.with.map(devcheckName), tags: values.tag.map(devcheckName) },
       }
     },
     run: async (c) =>
-      recordReport('record-save', await hookData('record-save', { name: c.name, effort: c.effort, sport: c.sport, people: c.people })),
+      recordReport('record-save', await hookData('record-save', { name: c.name, effort: c.effort, sport: c.sport, ...c.names })),
     step: { refused: AN_AGENT_SESSION },
     startsTheRecorder: true,
   }),
@@ -305,10 +308,10 @@ const COMMANDS = {
     usage: 'cleanup',
     help: [
       'go back to the map, then delete every DEVCHECK activity, then trail, then',
-      'companion, in one check hook; prints what it deleted and what not; unless a walk',
-      'moves, stops the reader and the recorder and copies the capture into the evidence',
-      'folder; deletes the snapshots from the evidence folder, empties the hook folder and',
-      'deletes the staged GPX files, naming those it could not',
+      'companion, then tag, in one check hook; prints what it deleted and what not;',
+      'unless a walk moves, stops the reader and the recorder and copies the capture',
+      'into the evidence folder; deletes the snapshots from the evidence folder, empties',
+      'the hook folder and deletes the staged GPX files, naming those it could not',
     ],
     parse: noArguments('cleanup'),
     run: async () => {

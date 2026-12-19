@@ -5,7 +5,7 @@ triage: needs-triage
 priority:
 origin: owner
 filed: 2026-12-19
-blocked_by: [T-159]
+blocked_by: []
 ---
 # T-196: a long-press on a tag or a person on the save screen renames it
 

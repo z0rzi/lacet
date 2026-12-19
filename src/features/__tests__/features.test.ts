@@ -3,7 +3,7 @@ import { FEATURES, featureIsOn, showsSwitch } from '..'
 
 const feature = (code: string) => FEATURES.find((f) => f.code === code)!
 
-test('the list holds the ten features in order, each with its name', () => {
+test('the list holds the eleven features in order, each with its name', () => {
   expect(FEATURES.map((f) => [f.code, f.name])).toEqual([
     ['time', 'Time'],
     ['distance', 'Distance'],
@@ -15,6 +15,7 @@ test('the list holds the ten features in order, each with its name', () => {
     ['weather', 'Weather'],
     ['description', 'Description'],
     ['people', 'People'],
+    ['tags', 'Tags'],
   ])
 })
 
@@ -30,13 +31,18 @@ test('codes are unique', () => {
   expect(new Set(FEATURES.map((f) => f.code)).size).toBe(FEATURES.length)
 })
 
-test('time and distance have no switch, every feature but Weather starts on', () => {
+test('time and distance have no switch, every feature but Weather and Tags starts on', () => {
   expect(FEATURES.filter((f) => !f.hasSwitch).map((f) => f.code)).toEqual(['time', 'distance'])
-  expect(FEATURES.filter((f) => !f.startsOn).map((f) => f.code)).toEqual(['weather'])
+  expect(FEATURES.filter((f) => !f.startsOn).map((f) => f.code)).toEqual(['weather', 'tags'])
 })
 
 test('people declares the people field', () => {
   expect(feature('people').fields.map((f) => f.code)).toEqual(['people'])
+})
+
+test('tags declares the tags field, on the tags pair, and the tags section', () => {
+  expect(feature('tags').fields).toEqual([expect.objectContaining({ code: 'tags', storage: 'links', pair: 'tags', label: 'Tags' })])
+  expect(feature('tags').sections.map((section) => section.code)).toEqual(['tags'])
 })
 
 describe('whether a feature is on', () => {
@@ -51,6 +57,7 @@ describe('whether a feature is on', () => {
     expect(featureIsOn('people', {})).toBe(true)
     expect(featureIsOn('rating', {})).toBe(true)
     expect(featureIsOn('weather', {})).toBe(false)
+    expect(featureIsOn('tags', {})).toBe(false)
   })
 
   test('a stored choice wins over the default', () => {
@@ -59,6 +66,7 @@ describe('whether a feature is on', () => {
     expect(featureIsOn('people', { people: false })).toBe(false)
     expect(featureIsOn('rating', { rating: false })).toBe(false)
     expect(featureIsOn('weather', { weather: true })).toBe(true)
+    expect(featureIsOn('tags', { tags: true })).toBe(true)
   })
 })
 
@@ -83,5 +91,6 @@ describe('whether a row shows a switch', () => {
     expect(showsSwitch(feature('people'))).toBe(true)
     expect(showsSwitch(feature('rating'))).toBe(true)
     expect(showsSwitch(feature('weather'))).toBe(true)
+    expect(showsSwitch(feature('tags'))).toBe(true)
   })
 })

@@ -64,6 +64,12 @@ describe.each(SPORT_CODES)('the sections of a card under its title, for the spor
   test('an activity with a linked trail: Stats, its description, who was there, the linked activities', () => {
     expect(shown(activityCard(sport))).toEqual(['stats', 'description', 'people', 'linked-activities'])
   })
+
+  test('with Tags on, an activity has its tags after who was there, and a trail and a recording never', () => {
+    expect(shown(activityCard(sport), { tags: true })).toEqual(['stats', 'description', 'people', 'tags', 'linked-activities'])
+    expect(shown(trailCard(sport), { tags: true })).toEqual(['stats', 'description', 'linked-activities'])
+    expect(shown(recordingCard(sport, climb), { tags: true })).toEqual(['ahead', 'description'])
+  })
 })
 
 describe.each(SPORT_CODES)('the head of a card, for the sport %s', (sport) => {
@@ -197,6 +203,16 @@ describe('a feature turned off has its sections in no card', () => {
       ['ahead', 'description'],
       ['stats', 'description', 'linked-activities'],
     ])
+  })
+
+  test('Tags, off at the start', () => {
+    for (const switches of [{}, { tags: false }]) {
+      expect(cards().map((card) => shown(card, switches))).toEqual([
+        ['stats', 'description', 'linked-activities'],
+        ['ahead', 'description'],
+        ['stats', 'description', 'people', 'linked-activities'],
+      ])
+    }
   })
 
   test('and has them back in their place once on again', () => {

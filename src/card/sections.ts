@@ -34,7 +34,7 @@ interface CardLayout {
 const LAYOUTS: Record<Card, CardLayout> = {
   trail: { head: 'elevation-graph', sections: ['stats', 'description', 'linked-activities'] },
   recording: { head: 'elevation-graph', sections: ['ahead', 'description'] },
-  activity: { head: 'elevation-graph', sections: ['stats', 'description', 'people', 'linked-activities'] },
+  activity: { head: 'elevation-graph', sections: ['stats', 'description', 'people', 'tags', 'linked-activities'] },
 }
 
 // How a sport's card is laid out. Every sport has the same.

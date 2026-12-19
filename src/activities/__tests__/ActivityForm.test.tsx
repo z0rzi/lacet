@@ -1,5 +1,5 @@
 jest.mock('../../log', () => ({ ...jest.requireActual('../../log/errorClass'), logEvent: jest.fn() }))
-jest.mock('../../data/companions', () => ({ companionsRepository: { listCompanions: jest.fn(async () => []) } }))
+jest.mock('../../data/namedLinks', () => ({ namesRepository: () => ({ list: jest.fn(async () => []) }) }))
 jest.mock('../../data/activities', () => ({ activitiesRepository: {} }))
 jest.mock('react-native-keyboard-controller', () => ({ KeyboardAwareScrollView: jest.requireActual('react-native').View }))
 // The header's right side, rendered where the form declares it.
@@ -18,7 +18,7 @@ import { IconButton } from '../../components/IconButton'
 import type { ActivityFormFields } from '../../data/activities/types'
 import { usePreferencesStore } from '../../settings/preferencesStore'
 import { lightColors } from '../../theme/colors'
-import { useCompanionsStore } from '../../store/companionsStore'
+import { NAMES_STORES } from '../../store/namesStore'
 import type { Sport } from '../../sport/sport'
 import { ActivityForm } from '../ActivityForm'
 
@@ -43,7 +43,8 @@ const DAY = 86_400_000
 
 beforeEach(() => {
   usePreferencesStore.setState({ featureSwitches: {} })
-  useCompanionsStore.setState({ companions: [] })
+  NAMES_STORES.companions.setState({ names: [] })
+  NAMES_STORES.tags.setState({ names: [] })
 })
 
 afterEach(() => act(() => root.unmount()))
@@ -177,7 +178,7 @@ test('a tap on the save icon saves with the form values', async () => {
   await act(async () => {
     await saveIcon(root).props.onPress()
   })
-  expect(onSave).toHaveBeenCalledWith({ name: 'Morning loop', sport: 'hike', effort: 'hard', rating: null, weather: null, comments: 'Windy', people: [] })
+  expect(onSave).toHaveBeenCalledWith({ name: 'Morning loop', sport: 'hike', effort: 'hard', rating: null, weather: null, comments: 'Windy', people: [], tags: [] })
 })
 
 test('a save in flight disables the icon and the button', async () => {
@@ -207,7 +208,7 @@ test('Save with a name and no effort gives no effort', async () => {
   await act(async () => {
     await saveButton(root).props.onPress()
   })
-  expect(onSave).toHaveBeenCalledWith({ name: 'Hike along Ridge', sport: 'hike', effort: null, rating: null, weather: null, comments: null, people: [] })
+  expect(onSave).toHaveBeenCalledWith({ name: 'Hike along Ridge', sport: 'hike', effort: null, rating: null, weather: null, comments: null, people: [], tags: [] })
 })
 
 test('Save gives the effort chosen and the trimmed description', async () => {
@@ -293,7 +294,7 @@ test('with Effort off, no effort chip is asked and Save gives no effort', async 
   await act(async () => {
     await saveButton(root).props.onPress()
   })
-  expect(onSave).toHaveBeenCalledWith({ name: 'Hike along Ridge', sport: 'hike', effort: null, rating: null, weather: null, comments: 'Windy', people: [] })
+  expect(onSave).toHaveBeenCalledWith({ name: 'Hike along Ridge', sport: 'hike', effort: null, rating: null, weather: null, comments: 'Windy', people: [], tags: [] })
 })
 
 test('with Description off, no description is asked and Save gives none', async () => {
@@ -306,7 +307,7 @@ test('with Description off, no description is asked and Save gives none', async 
   await act(async () => {
     await saveButton(root).props.onPress()
   })
-  expect(onSave).toHaveBeenCalledWith({ name: 'Hike along Ridge', sport: 'hike', effort: null, rating: null, weather: null, comments: null, people: [] })
+  expect(onSave).toHaveBeenCalledWith({ name: 'Hike along Ridge', sport: 'hike', effort: null, rating: null, weather: null, comments: null, people: [], tags: [] })
 })
 
 test('with Weather on, its chips are asked after the rating, each with its icon, and Save gives the weather picked', async () => {
@@ -331,7 +332,7 @@ test('with Weather on, its chips are asked after the rating, each with its icon,
   await act(async () => {
     await saveButton(root).props.onPress()
   })
-  expect(onSave).toHaveBeenCalledWith({ name: 'Hike along Ridge', sport: 'hike', effort: null, rating: null, weather: 'rain', comments: null, people: [] })
+  expect(onSave).toHaveBeenCalledWith({ name: 'Hike along Ridge', sport: 'hike', effort: null, rating: null, weather: 'rain', comments: null, people: [], tags: [] })
 })
 
 describe('the rating', () => {
@@ -415,21 +416,22 @@ describe('the rating', () => {
 })
 
 test('with every switchable feature off, the form is the sport, the name, Save and Discard', () => {
-  usePreferencesStore.setState({ featureSwitches: { effort: false, rating: false, weather: false, description: false, people: false } })
+  usePreferencesStore.setState({ featureSwitches: { effort: false, rating: false, weather: false, description: false, people: false, tags: false } })
   act(() => {
     root = create(form('hike'))
   })
   expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Save activity', 'Discard activity'])
 })
 
-describe('who was there', () => {
+// A names field's chips on the form, by the field's label and what one of its names is called.
+function namesField(label: string, noun: string) {
   // The pressables labelled as a chip of the names, or as "+", in the order they show.
   const nameChips = (root: ReactTestRenderer) =>
     root.root.findAll(
       (node) =>
         typeof node.type !== 'string' &&
         node.props.onPress !== undefined &&
-        (String(node.props.accessibilityLabel).startsWith('Who was there ') || node.props.accessibilityLabel === 'Add a name'),
+        (String(node.props.accessibilityLabel).startsWith(`${label} `) || node.props.accessibilityLabel === `Add a ${noun}`),
       { deep: false },
     )
 
@@ -438,13 +440,36 @@ describe('who was there', () => {
   const selectedNames = (root: ReactTestRenderer) =>
     nameChips(root).filter((chip) => chip.props.accessibilityState.selected).map((chip) => chip.props.accessibilityLabel)
 
-  const tapChip = (root: ReactTestRenderer, label: string) =>
+  const tapChip = (root: ReactTestRenderer, chipLabel: string) =>
     act(() => {
-      nameChips(root).find((chip) => chip.props.accessibilityLabel === label)!.props.onPress()
+      nameChips(root).find((chip) => chip.props.accessibilityLabel === chipLabel)!.props.onPress()
     })
 
   const newNameBox = (root: ReactTestRenderer) =>
-    root.root.findAllByType(TextInput).find((box) => box.props.accessibilityLabel === 'New name')
+    root.root.findAllByType(TextInput).find((box) => box.props.accessibilityLabel === `New ${noun}`)
+
+  function typeAndEnter(root: ReactTestRenderer, typed: string) {
+    tapChip(root, `Add a ${noun}`)
+    act(() => {
+      newNameBox(root)!.props.onChangeText(typed)
+    })
+    act(() => {
+      newNameBox(root)!.props.onSubmitEditing({ nativeEvent: { text: typed } })
+    })
+  }
+
+  return { chipLabels, selectedNames, tapChip, newNameBox, typeAndEnter }
+}
+
+// A known name, used on an activity each number of days ago.
+const known = (id: number, name: string, ...daysAgo: number[]) => ({
+  id,
+  name,
+  activityStarts: daysAgo.map((days) => Date.now() - days * DAY),
+})
+
+describe('who was there', () => {
+  const { chipLabels, selectedNames, tapChip, newNameBox, typeAndEnter } = namesField('Who was there', 'companion')
 
   const suggested = (root: ReactTestRenderer) =>
     root.root
@@ -454,22 +479,6 @@ describe('who was there', () => {
       )
       .map((node) => node.props.accessibilityLabel)
 
-  function typeAndEnter(root: ReactTestRenderer, typed: string) {
-    tapChip(root, 'Add a name')
-    act(() => {
-      newNameBox(root)!.props.onChangeText(typed)
-    })
-    act(() => {
-      newNameBox(root)!.props.onSubmitEditing({ nativeEvent: { text: typed } })
-    })
-  }
-
-  const companion = (id: number, name: string, ...daysAgo: number[]) => ({
-    id,
-    name,
-    activityStarts: daysAgo.map((days) => Date.now() - days * DAY),
-  })
-
   async function savedPeople(root: ReactTestRenderer, onSave: jest.Mock): Promise<string[]> {
     await act(async () => {
       await saveButton(root).props.onPress()
@@ -478,23 +487,23 @@ describe('who was there', () => {
   }
 
   beforeEach(() => {
-    useCompanionsStore.setState({ companions: [companion(1, 'Ana', 3, 10), companion(2, 'Anouk', 20), companion(3, 'Ben', 1)] })
+    NAMES_STORES.companions.setState({ names: [known(1, 'Ana', 3, 10), known(2, 'Anouk', 20), known(3, 'Ben', 1)] })
   })
 
   test('the known names render as chips, the usual company first, then "+"', () => {
     act(() => {
       root = create(form('hike'))
     })
-    expect(chipLabels(root)).toEqual(['Who was there Ben', 'Who was there Ana', 'Who was there Anouk', 'Add a name'])
+    expect(chipLabels(root)).toEqual(['Who was there Ben', 'Who was there Ana', 'Who was there Anouk', 'Add a companion'])
     expect(selectedNames(root)).toEqual([])
   })
 
   test('with no companion yet, "+" alone', () => {
-    useCompanionsStore.setState({ companions: [] })
+    NAMES_STORES.companions.setState({ names: [] })
     act(() => {
       root = create(form('hike'))
     })
-    expect(chipLabels(root)).toEqual(['Add a name'])
+    expect(chipLabels(root)).toEqual(['Add a companion'])
   })
 
   test('a tap selects a chip, another unselects it', () => {
@@ -511,8 +520,8 @@ describe('who was there', () => {
     act(() => {
       root = create(form('hike'))
     })
-    tapChip(root, 'Add a name')
-    expect(chipLabels(root)).not.toContain('Add a name')
+    tapChip(root, 'Add a companion')
+    expect(chipLabels(root)).not.toContain('Add a companion')
     expect(newNameBox(root)!.props.autoFocus).toBe(true)
     act(() => {
       newNameBox(root)!.props.onChangeText('an')
@@ -524,7 +533,7 @@ describe('who was there', () => {
     act(() => {
       root = create(form('hike'))
     })
-    tapChip(root, 'Add a name')
+    tapChip(root, 'Add a companion')
     act(() => {
       newNameBox(root)!.props.onChangeText('ano')
     })
@@ -540,7 +549,7 @@ describe('who was there', () => {
       root = create(form('hike'))
     })
     typeAndEnter(root, ' Zoé ')
-    expect(chipLabels(root)).toEqual(['Who was there Ben', 'Who was there Ana', 'Who was there Anouk', 'Who was there Zoé', 'Add a name'])
+    expect(chipLabels(root)).toEqual(['Who was there Ben', 'Who was there Ana', 'Who was there Anouk', 'Who was there Zoé', 'Add a companion'])
     expect(selectedNames(root)).toEqual(['Who was there Zoé'])
     expect(newNameBox(root)).toBeUndefined()
   })
@@ -550,7 +559,7 @@ describe('who was there', () => {
       root = create(form('hike'))
     })
     typeAndEnter(root, 'ana')
-    expect(chipLabels(root)).toEqual(['Who was there Ben', 'Who was there Ana', 'Who was there Anouk', 'Add a name'])
+    expect(chipLabels(root)).toEqual(['Who was there Ben', 'Who was there Ana', 'Who was there Anouk', 'Add a companion'])
     expect(selectedNames(root)).toEqual(['Who was there Ana'])
   })
 
@@ -569,7 +578,7 @@ describe('who was there', () => {
       root = create(form('hike'))
     })
     typeAndEnter(root, '   ')
-    expect(chipLabels(root)).toEqual(['Who was there Ben', 'Who was there Ana', 'Who was there Anouk', 'Add a name'])
+    expect(chipLabels(root)).toEqual(['Who was there Ben', 'Who was there Ana', 'Who was there Anouk', 'Add a companion'])
     expect(selectedNames(root)).toEqual([])
   })
 
@@ -577,27 +586,27 @@ describe('who was there', () => {
     act(() => {
       root = create(form('hike'))
     })
-    tapChip(root, 'Add a name')
+    tapChip(root, 'Add a companion')
     act(() => {
       newNameBox(root)!.props.onChangeText('Zoé')
     })
     act(() => {
       newNameBox(root)!.props.onBlur()
     })
-    expect(chipLabels(root)).toEqual(['Who was there Ben', 'Who was there Ana', 'Who was there Anouk', 'Add a name'])
+    expect(chipLabels(root)).toEqual(['Who was there Ben', 'Who was there Ana', 'Who was there Anouk', 'Add a companion'])
   })
 
   test('a tap on a chip while the box is open selects it, drops the text and turns the box back into "+"', () => {
     act(() => {
       root = create(form('hike'))
     })
-    tapChip(root, 'Add a name')
+    tapChip(root, 'Add a companion')
     act(() => {
       newNameBox(root)!.props.onChangeText('Zoé')
     })
     tapChip(root, 'Who was there Ben')
     expect(selectedNames(root)).toEqual(['Who was there Ben'])
-    expect(chipLabels(root)).toEqual(['Who was there Ben', 'Who was there Ana', 'Who was there Anouk', 'Add a name'])
+    expect(chipLabels(root)).toEqual(['Who was there Ben', 'Who was there Ana', 'Who was there Anouk', 'Add a companion'])
   })
 
   describe('with the keyboard open', () => {
@@ -622,7 +631,7 @@ describe('who was there', () => {
         root = create(form('hike'))
       })
       expect(roomKept(root)).toBe(16)
-      tapChip(root, 'Add a name')
+      tapChip(root, 'Add a companion')
       act(() => {
         newNameBox(root)!.props.onChangeText('an')
       })
@@ -639,7 +648,7 @@ describe('who was there', () => {
       act(() => {
         root = create(form('hike'))
       })
-      tapChip(root, 'Add a name')
+      tapChip(root, 'Add a companion')
       act(() => {
         newNameBox(root)!.props.onChangeText('an')
       })
@@ -680,5 +689,126 @@ describe('who was there', () => {
     expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Effort', 'Rating', 'Description', 'Save activity', 'Discard activity'])
     expect(chipLabels(root)).toEqual([])
     expect(await savedPeople(root, onSave)).toEqual([])
+  })
+})
+
+describe('the tags', () => {
+  const tags = namesField('Tags', 'tag')
+  const people = namesField('Who was there', 'companion')
+  const TAGS_ON = { tags: true }
+
+  async function saved(root: ReactTestRenderer, onSave: jest.Mock): Promise<ActivityFormFields> {
+    await act(async () => {
+      await saveButton(root).props.onPress()
+    })
+    return onSave.mock.calls[0][0]
+  }
+
+  beforeEach(() => {
+    NAMES_STORES.tags.setState({ names: [known(1, 'snow', 30, 40), known(2, 'sunrise', 50), known(3, 'Training', 20, 25)] })
+  })
+
+  test('with Tags on, they are asked last, as chips then "Add a tag"', () => {
+    usePreferencesStore.setState({ featureSwitches: TAGS_ON })
+    act(() => {
+      root = create(form('hike'))
+    })
+    expect(partsTopToBottom(root)).toEqual([
+      'Sport *', 'Name *', 'Effort', 'Rating', 'Description', 'Who was there', 'Tags', 'Save activity', 'Discard activity',
+    ])
+    expect(tags.chipLabels(root)).toEqual(['Tags Training', 'Tags snow', 'Tags sunrise', 'Add a tag'])
+    expect(tags.selectedNames(root)).toEqual([])
+  })
+
+  test('with no tag yet, "Add a tag" alone', () => {
+    usePreferencesStore.setState({ featureSwitches: TAGS_ON })
+    NAMES_STORES.tags.setState({ names: [] })
+    act(() => {
+      root = create(form('hike'))
+    })
+    expect(tags.chipLabels(root)).toEqual(['Add a tag'])
+  })
+
+  test('a tap selects a tag, another unselects it', () => {
+    usePreferencesStore.setState({ featureSwitches: TAGS_ON })
+    act(() => {
+      root = create(form('hike'))
+    })
+    tags.tapChip(root, 'Tags snow')
+    expect(tags.selectedNames(root)).toEqual(['Tags snow'])
+    tags.tapChip(root, 'Tags snow')
+    expect(tags.selectedNames(root)).toEqual([])
+  })
+
+  test('a new tag is added selected; a known one typed in another case selects the known chip', () => {
+    usePreferencesStore.setState({ featureSwitches: TAGS_ON })
+    act(() => {
+      root = create(form('hike'))
+    })
+    tags.typeAndEnter(root, ' with the dog ')
+    tags.typeAndEnter(root, 'SNOW')
+    expect(tags.chipLabels(root)).toEqual(['Tags Training', 'Tags snow', 'Tags sunrise', 'Tags with the dog', 'Add a tag'])
+    expect(tags.selectedNames(root)).toEqual(['Tags snow', 'Tags with the dog'])
+    expect(tags.newNameBox(root)).toBeUndefined()
+  })
+
+  test('a tag used on the last activity is among the first three chips', () => {
+    usePreferencesStore.setState({ featureSwitches: TAGS_ON })
+    NAMES_STORES.tags.setState({
+      names: [known(1, 'snow', 5, 6, 7, 8), known(2, 'sunrise', 9, 10, 11), known(3, 'Training', 12, 13), known(4, 'dog', 0.5)],
+    })
+    act(() => {
+      root = create(form('hike'))
+    })
+    expect(tags.chipLabels(root).slice(0, 3)).toContain('Tags dog')
+  })
+
+  test('with People on too, each "+" adds to its own field, and the save gives both', async () => {
+    usePreferencesStore.setState({ featureSwitches: TAGS_ON })
+    NAMES_STORES.companions.setState({ names: [known(1, 'Ana', 3)] })
+    const onSave = jest.fn(async () => {})
+    act(() => {
+      root = create(form('hike', onSave))
+    })
+    people.typeAndEnter(root, 'Snow')
+    tags.typeAndEnter(root, 'snow')
+    tags.typeAndEnter(root, 'dusk')
+    people.tapChip(root, 'Who was there Ana')
+    expect(people.selectedNames(root)).toEqual(['Who was there Ana', 'Who was there Snow'])
+    expect(tags.selectedNames(root)).toEqual(['Tags snow', 'Tags dusk'])
+    expect(await saved(root, onSave)).toMatchObject({ people: ['Snow', 'Ana'], tags: ['snow', 'dusk'] })
+  })
+
+  test('with People on too, opening one box closes the other, whatever blur comes after', () => {
+    usePreferencesStore.setState({ featureSwitches: TAGS_ON })
+    act(() => {
+      root = create(form('hike'))
+    })
+    people.tapChip(root, 'Add a companion')
+    act(() => {
+      people.newNameBox(root)!.props.onChangeText('Zo')
+    })
+    const companionBoxBlurred: () => void = people.newNameBox(root)!.props.onBlur
+    tags.tapChip(root, 'Add a tag')
+    expect(tags.newNameBox(root)).toBeDefined()
+    expect(people.newNameBox(root)).toBeUndefined()
+    expect(people.chipLabels(root)).toContain('Add a companion')
+    act(() => {
+      companionBoxBlurred()
+    })
+    expect(tags.newNameBox(root)).toBeDefined()
+    people.tapChip(root, 'Add a companion')
+    expect(people.newNameBox(root)!.props.value).toBe('')
+    expect(tags.newNameBox(root)).toBeUndefined()
+  })
+
+  test('with Tags off, the default, no tag chip is asked and the save gives no tag', async () => {
+    const onSave = jest.fn(async () => {})
+    act(() => {
+      root = create(form('hike', onSave))
+    })
+    expect(partsTopToBottom(root)).not.toContain('Tags')
+    expect(tags.chipLabels(root)).toEqual([])
+    expect(await saved(root, onSave)).toMatchObject({ tags: [] })
   })
 })

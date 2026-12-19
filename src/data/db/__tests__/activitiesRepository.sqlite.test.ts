@@ -8,8 +8,12 @@ jest.mock('../client', () => ({
   },
 }))
 
+import { usePreferencesStore } from '../../../settings/preferencesStore'
+import { useActivitiesStore } from '../../../store/activitiesStore'
 import { sqliteActivitiesRepository as repository } from '../activitiesRepository'
-import { sqliteCompanionsRepository as companions } from '../companionsRepository'
+import { sqliteNamesRepository } from '../namesRepository'
+
+const companions = sqliteNamesRepository('companions')
 
 const POINTS: TrackPoint[] = [
   { lat: 45.98, lng: 6.89, ele: 1460, t: 1787400001000 },
@@ -17,7 +21,7 @@ const POINTS: TrackPoint[] = [
 ]
 
 const INPUT: NewActivityInput = {
-  name: 'Ridge walk', effort: 'moderate', rating: null, weather: null, sport: 'hike', comments: 'Windy', people: [], linkedTrailId: null,
+  name: 'Ridge walk', effort: 'moderate', rating: null, weather: null, sport: 'hike', comments: 'Windy', people: [], tags: [], linkedTrailId: null,
   geometry: { segments: [POINTS] },
   metrics: { distanceMeters: 140, durationSeconds: 5, elevationGainMeters: null, elevationLossMeters: null },
   startedAt: 1787400001000, endedAt: 1787400006000,
@@ -37,7 +41,7 @@ async function savedWith(people: string[], startedAt = INPUT.startedAt): Promise
 const refuseDeletesOn = (table: string) =>
   mockDatabase.sqlite.exec(`CREATE TRIGGER refuse_${table}_delete BEFORE DELETE ON ${table} BEGIN SELECT RAISE(ABORT, 'refused'); END`)
 
-const companionsAsListed = async () => (await companions.listCompanions()).map(({ name, activityStarts }) => ({ name, activityStarts }))
+const companionsAsListed = async () => (await companions.list()).map(({ name, activityStarts }) => ({ name, activityStarts }))
 
 beforeEach(() => {
   mockDatabase = openRealDatabase()
@@ -98,8 +102,8 @@ describe('an activity saved with names', () => {
   test('a save with no names stores the activity and no companion', async () => {
     const id = await savedWith([])
 
-    await expect(repository.getActivity(id)).resolves.toMatchObject({ id, people: [] })
-    await expect(companions.listCompanions()).resolves.toEqual([])
+    await expect(repository.getActivity(id)).resolves.toMatchObject({ id, people: [], tags: [] })
+    await expect(companions.list()).resolves.toEqual([])
   })
 
   test('a save that throws after its links stores no companion and no link', async () => {
@@ -149,5 +153,17 @@ describe('deleting an activity with names', () => {
     await expect(repository.deleteActivity(id)).rejects.toThrow()
 
     await expect(repository.getActivity(id)).resolves.toMatchObject({ people: ['Ana'] })
+  })
+})
+
+describe('with Tags off', () => {
+  test("an activity's stored tags are still read, by the activities' load and by the activity itself", async () => {
+    usePreferencesStore.setState({ featureSwitches: { tags: false } })
+    const id = await repository.saveActivity(await recordedSession(), { ...INPUT, people: ['Ana'], tags: ['snow', 'sunrise'] })
+
+    await useActivitiesStore.getState().loadActivities()
+
+    expect(useActivitiesStore.getState().activities.map(({ id, tags }) => ({ id, tags }))).toEqual([{ id, tags: ['snow', 'sunrise'] }])
+    await expect(repository.getActivity(id)).resolves.toMatchObject({ people: ['Ana'], tags: ['snow', 'sunrise'] })
   })
 })

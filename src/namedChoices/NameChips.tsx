@@ -8,37 +8,49 @@ import { isNameSelected } from './selection'
 
 // Names to tap as chips, then "+", which turns into a text box in place: Enter, or a tap on a name
 // suggested under it, adds the typed name. The box turns back into "+" then, and when it is left
-// for another chip or another field, its text dropped. A form keeps the suggestions above the
-// keyboard with the box.
+// for another chip or another field, its text dropped. Whether the box is open is the form's, so
+// that a form opens one box at a time. A form keeps the suggestions above the keyboard with the box.
 export function NameChips({
   label,
+  noun,
   names,
   selected,
   suggestionsFor,
   onToggle,
   onAdd,
+  open,
+  onOpen,
+  onClose,
 }: {
   // What the names are, which each chip's accessibility label starts with.
   label: string
+  // What one name is, lower-case, which "+" and its box are labelled by: "companion".
+  noun: string
   names: readonly string[]
   selected: readonly string[]
   suggestionsFor: (typed: string) => readonly string[]
   onToggle: (name: string) => void
   onAdd: (typed: string) => void
+  // Whether the text box stands in for "+".
+  open: boolean
+  onOpen: () => void
+  onClose: () => void
 }) {
   const c = useTheme()
-  // The text box's text while it stands in for "+".
-  const [typed, setTyped] = useState<string | null>(null)
-  const close = () => setTyped(null)
+  const [typed, setTyped] = useState('')
+  const openBox = () => {
+    setTyped('')
+    onOpen()
+  }
   const add = (name: string) => {
     onAdd(name)
-    close()
+    onClose()
   }
   const toggle = (name: string) => {
     onToggle(name)
-    close()
+    onClose()
   }
-  const suggestions = typed === null ? [] : suggestionsFor(typed)
+  const suggestions = open ? suggestionsFor(typed) : []
 
   return (
     <View style={styles.block}>
@@ -53,25 +65,25 @@ export function NameChips({
             onPress={() => toggle(name)}
           />
         ))}
-        {typed === null ? (
-          <ChipBody
-            label="+"
-            color={c.controlAccent}
-            accessibilityLabel="Add a name"
-            accessibilityState={{ selected: false }}
-            onPress={() => setTyped('')}
-          />
-        ) : (
+        {open ? (
           <TextInput
-            accessibilityLabel="New name"
+            accessibilityLabel={`New ${noun}`}
             autoFocus
             value={typed}
             onChangeText={setTyped}
             onSubmitEditing={() => add(typed)}
-            onBlur={close}
+            onBlur={onClose}
             placeholder="Name"
             placeholderTextColor={c.onSurfaceVariant}
             style={[styles.box, { color: c.onSurface, borderColor: c.controlAccent }]}
+          />
+        ) : (
+          <ChipBody
+            label="+"
+            color={c.controlAccent}
+            accessibilityLabel={`Add a ${noun}`}
+            accessibilityState={{ selected: false }}
+            onPress={openBox}
           />
         )}
       </ChipRow>

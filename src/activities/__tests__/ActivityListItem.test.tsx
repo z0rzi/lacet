@@ -8,8 +8,8 @@ import { ActivityListItem } from '../ActivityListItem'
 
 const DESCRIPTION = 'Fog until the col, then sun on the ridge'
 
-const activity = (comments: string | null, people: string[] = []): ActivitySummary => ({
-  id: 7, name: 'Ridge loop', effort: 'moderate', rating: null, weather: null, sport: 'hike', comments, people,
+const activity = (comments: string | null, people: string[] = [], tags: string[] = []): ActivitySummary => ({
+  id: 7, name: 'Ridge loop', effort: 'moderate', rating: null, weather: null, sport: 'hike', comments, people, tags,
   metrics: { distanceMeters: 8000, durationSeconds: 7200, elevationGainMeters: 600, elevationLossMeters: 600 },
   linkedTrailId: 3, startedAt: 0, createdAt: 0,
 })
@@ -19,11 +19,11 @@ let root: ReactTestRenderer
 function row(
   comments: string | null,
   inFamily: boolean,
-  { onSelect = () => {}, people = [] }: { onSelect?: (id: number) => void; people?: string[] } = {},
+  { onSelect = () => {}, people = [], tags = [] }: { onSelect?: (id: number) => void; people?: string[]; tags?: string[] } = {},
 ) {
   act(() => {
     root = create(
-      <ActivityListItem activity={activity(comments, people)} onSelect={onSelect} variant="compact" inFamily={inFamily} />,
+      <ActivityListItem activity={activity(comments, people, tags)} onSelect={onSelect} variant="compact" inFamily={inFamily} />,
     )
   })
 }
@@ -98,6 +98,19 @@ describe('who was there', () => {
     usePreferencesStore.setState({ featureSwitches: { people: false } })
     row(null, false, { people: ['Ana', 'Ben'] })
     expect(words()).toEqual(withNobody)
+    expect(withLines()).toEqual([])
+  })
+
+  test.each([false, true])('with Tags on, a row with tags shows the same texts as one without, its line naming people only (in a family: %s)', (inFamily) => {
+    usePreferencesStore.setState({ featureSwitches: { tags: true } })
+    row(null, inFamily, { people: ['Ana'] })
+    const withoutTags = words()
+    act(() => root.unmount())
+    row(null, inFamily, { people: ['Ana'], tags: ['sunrise', 'snow'] })
+    expect(words()).toEqual(withoutTags)
+    expect(withLines()).toEqual(['with Ana'])
+    act(() => root.unmount())
+    row(null, inFamily, { tags: ['sunrise'] })
     expect(withLines()).toEqual([])
   })
 })

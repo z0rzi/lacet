@@ -26,8 +26,10 @@ import { EFFORTS as APP_EFFORTS } from '../../../src/features/effort/effort'
 import { DIFFICULTIES as APP_DIFFICULTIES } from '../../../src/trails/difficulty'
 import { isDevcheckName as appIsDevcheckName } from '../../../src/checkHooks/hook'
 import { DEFAULT_SPORT as APP_DEFAULT_SPORT, SPORT_CODES as APP_SPORTS } from '../../../src/sport/sport'
-import { DEFAULT_SPORT, DIFFICULTIES, EFFORTS, SPORTS } from '../commandLine'
+import { DEFAULT_SPORT, DIFFICULTIES, EFFORTS, parseCommand, SPORTS } from '../commandLine'
 import { devcheckName, isDevcheckName } from '../devcheckData'
+import { NAME_NOUNS } from '../confirmRefusal'
+import { LINKS_FIELDS } from '../../../src/fields/storedFields'
 
 // A walked route through the app's own pipeline: the location service's distance interval, the fix
 // gate, then trail matching. If a change to either makes a planned walk record as something else
@@ -177,7 +179,7 @@ describe("the toolkit's reading of a check hook's reply", () => {
     return {
       readState: () => ({ selection: { kind: 'activity', id: 12 }, mapMode: 'activity', followMode: 'off', recording, build }),
       recordingPhase: () => recording,
-      listed: (kind) => ({ trail: trails, activity: [{ id: 12, name: 'Sunday walk' }], companion: [{ id: 4, name: 'DEVCHECK Ana' }] })[kind],
+      listed: (kind) => ({ trail: trails, activity: [{ id: 12, name: 'Sunday walk' }], companion: [{ id: 4, name: 'DEVCHECK Ana' }], tag: [{ id: 6, name: 'DEVCHECK snow' }] })[kind],
       showTrail: () => ({ kind: 'shown' }),
       showActivity: () => ({ kind: 'shown' }),
       clearSelection: () => undefined,
@@ -229,7 +231,7 @@ describe("the toolkit's reading of a check hook's reply", () => {
   it("prints the app's cleanup answer, what it could not delete apart", async () => {
     expect(cleanupReport(await dataOf('cleanup'))).toEqual({
       report: [
-        'deleted 2: trail 5 "DEVCHECK "quoted" climb", companion 4 "DEVCHECK Ana"',
+        'deleted 3: trail 5 "DEVCHECK "quoted" climb", companion 4 "DEVCHECK Ana", tag 6 "DEVCHECK snow"',
         'could not delete:',
         '  trail 9 "DEVCHECK flat": database is locked',
       ].join('\n'),
@@ -265,6 +267,7 @@ describe("the toolkit's reading of a check hook's reply", () => {
     ['record-save', 'paused', { name: 'DEVCHECK climb' }, 'agent session 42 saved as activity 31'],
     ['record-save', 'paused', { name: 'DEVCHECK climb', effort: 'easy', sport: 'ride' }, 'agent session 42 saved as activity 31'],
     ['record-save', 'paused', { name: 'DEVCHECK climb', people: ['DEVCHECK Ana'] }, 'agent session 42 saved as activity 31'],
+    ['record-save', 'paused', { name: 'DEVCHECK climb', people: ['DEVCHECK Ana'], tags: ['DEVCHECK snow'] }, 'agent session 42 saved as activity 31'],
   ] as const)("prints the app's %s answer", async (hook, recording, args, printedAnswer) => {
     expect(recordReport(hook, await answered(appWith(recording), hook, args))).toBe(printedAnswer)
   })
@@ -291,6 +294,16 @@ describe("the toolkit's copies of the app's values", () => {
       expect(isDevcheckName(name)).toBe(appIsDevcheckName(name))
     },
   )
+
+  it("guards the confirmations of every kind of name the app's links fields declare", () => {
+    expect([...NAME_NOUNS].sort()).toEqual(LINKS_FIELDS.map((field) => field.noun.one).sort())
+  })
+
+  it("gives record save the names of every links field of the app, by the field's code", () => {
+    expect(parseCommand(['record', 'save', 'climb'])).toEqual(
+      expect.objectContaining({ names: Object.fromEntries(LINKS_FIELDS.map((field) => [field.code, []])) }),
+    )
+  })
 
   it('names what it creates so that the app writes it', () => {
     expect(appIsDevcheckName(devcheckName('hooks'))).toBe(true)

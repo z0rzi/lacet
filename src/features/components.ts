@@ -7,6 +7,7 @@ import { elevationComponents } from './elevation/components'
 import type { FeatureDeclaration, FeaturePageProps } from './feature'
 import type { FeatureComponents } from './featureComponents'
 import { peopleComponents } from './people/components'
+import { tagsComponents } from './tags/components'
 
 type WithSections = Extract<Feature, { sections: readonly [unknown, ...unknown[]] }>
 
@@ -22,6 +23,7 @@ const COMPONENTS = {
   ahead: aheadComponents,
   description: descriptionComponents,
   people: peopleComponents,
+  tags: tagsComponents,
 } satisfies ComponentsByCode
 
 type Components = typeof COMPONENTS

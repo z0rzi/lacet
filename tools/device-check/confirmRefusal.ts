@@ -2,16 +2,22 @@ import { isDevcheckName } from './devcheckData'
 import { sameBounds } from './settled'
 import { isEditable, labelsOf, type Bounds, type UiNode } from './uiDump'
 
+// What one name of each links field of the app is called (src/features/*, a field's `noun`); the
+// cross-check test holds the two together, so no kind of name goes unguarded.
+export const NAME_NOUNS = ['companion', 'tag']
+
 // The app's confirmations of a write to a named item, as a dump shows them: the title, each item
 // named between double quotes, and the button that confirms it. The Alerts of useDeleteTrail,
-// useDeleteActivity and the page of names, whose button Material may capitalise; and the page's
+// useDeleteActivity and the pages of names, whose button Material may capitalise; and a page's
 // rename sheet, whose text box holds the new name.
 const CONFIRMATIONS = [
   { title: 'Delete trail', confirm: 'delete', typed: false },
   { title: 'Delete activity', confirm: 'delete', typed: false },
-  { title: 'Delete companion', confirm: 'delete', typed: false },
-  { title: 'Merge companion', confirm: 'merge', typed: false },
-  { title: 'Rename companion', confirm: 'rename', typed: true },
+  ...NAME_NOUNS.flatMap((noun) => [
+    { title: `Delete ${noun}`, confirm: 'delete', typed: false },
+    { title: `Merge ${noun}`, confirm: 'merge', typed: false },
+    { title: `Rename ${noun}`, confirm: 'rename', typed: true },
+  ]),
 ]
 
 const labelled = (node: UiNode, word: string) => labelsOf(node).some((label) => label.toLowerCase() === word)

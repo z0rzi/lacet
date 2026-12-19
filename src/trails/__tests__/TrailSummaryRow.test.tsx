@@ -15,7 +15,7 @@ const TRAIL: TrailSummary = {
 }
 
 const outing = (id: number, linkedTrailId: number | null, rating: number | null): ActivityOverviewRow => ({
-  id, name: `Outing ${id}`, effort: null, rating, weather: null, sport: 'hike', comments: null, people: [],
+  id, name: `Outing ${id}`, effort: null, rating, weather: null, sport: 'hike', comments: null, people: [], tags: [],
   metrics: { distanceMeters: 8000, durationSeconds: 7200, elevationGainMeters: 600, elevationLossMeters: 600 },
   linkedTrailId, startedAt: id, createdAt: id, overviewGeometry: null, start: null,
 })

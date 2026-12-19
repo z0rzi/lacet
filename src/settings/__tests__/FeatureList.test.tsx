@@ -14,8 +14,8 @@ import { FeatureList } from '../FeatureList'
 
 let root: ReactTestRenderer
 const openPage = jest.fn()
-// People has a page, the other features none.
-const hasFeaturePage = (code: FeatureCode): code is FeaturePageCode => code === 'people'
+// People and Tags have a page, the other features none.
+const hasFeaturePage = (code: FeatureCode): code is FeaturePageCode => code === 'people' || code === 'tags'
 
 beforeEach(() => {
   mockScheme = 'light'
@@ -41,7 +41,7 @@ test('a line at the top says the cards and the pill are arranged from the card\'
 })
 
 test('the features are listed in order, each with its icon, its name and its description', () => {
-  const names = ['Time', 'Distance', 'Pace', 'Elevation', 'Ahead', 'Effort', 'Rating', 'Weather', 'Description', 'People']
+  const names = ['Time', 'Distance', 'Pace', 'Elevation', 'Ahead', 'Effort', 'Rating', 'Weather', 'Description', 'People', 'Tags']
   expect(texts().filter((text) => names.includes(text))).toEqual(names)
   expect(texts()).toContain('How hard an outing felt, asked when you save it.')
   expect(root.root.findAllByType(Ionicons).map((icon) => icon.props.name)).toEqual([
@@ -56,10 +56,12 @@ test('the features are listed in order, each with its icon, its name and its des
     'reader-outline',
     'people-outline',
     'chevron-forward',
+    'pricetag-outline',
+    'chevron-forward',
   ])
 })
 
-test('Elevation, Ahead, Effort, Rating, Weather, Description and People carry a switch, labelled by the feature, Weather off by default, and Pace none', () => {
+test('Elevation, Ahead, Effort, Rating, Weather, Description, People and Tags carry a switch, labelled by the feature, Weather and Tags off by default, and Pace none', () => {
   expect(switchStates()).toEqual([
     ['Elevation', true],
     ['Ahead', true],
@@ -68,6 +70,7 @@ test('Elevation, Ahead, Effort, Rating, Weather, Description and People carry a 
     ['Weather', false],
     ['Description', true],
     ['People', true],
+    ['Tags', false],
   ])
 })
 
@@ -84,6 +87,7 @@ test('a switch turns its feature off and on again, at once', () => {
     ['Weather', false],
     ['Description', true],
     ['People', true],
+    ['Tags', false],
   ])
   act(() => {
     effortSwitch().props.onValueChange(true)
@@ -146,6 +150,24 @@ test('the People row opens its page with People off too, and its switch still tu
     switches().find((node) => node.props.accessibilityLabel === 'People')!.props.onValueChange(true)
   })
   expect(usePreferencesStore.getState().featureSwitches).toEqual({})
+})
+
+test('the Tags row opens its page from "Open Tags", with Tags off as it starts, and its switch turns it on', () => {
+  expect(switchStates()).toContainEqual(['Tags', false])
+  const [open] = pressable('Open Tags')
+  expect(open.findAllByType(Switch)).toEqual([])
+  act(() => {
+    open.props.onPress()
+  })
+  expect(openPage).toHaveBeenCalledWith('tags')
+  act(() => {
+    switches().find((node) => node.props.accessibilityLabel === 'Tags')!.props.onValueChange(true)
+  })
+  expect(usePreferencesStore.getState().featureSwitches).toEqual({ tags: true })
+  act(() => {
+    pressable('Open Tags')[0].props.onPress()
+  })
+  expect(openPage).toHaveBeenCalledTimes(2)
 })
 
 test('a feature with no page opens nothing', () => {

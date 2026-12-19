@@ -32,7 +32,7 @@ export function ActivityListItem({
   const lines: [string, ...string[]] = inFamily
     ? [`${date} · ${formatDuration(activity.metrics.durationSeconds)}`]
     : [formatActivitySummary(activity.metrics), date]
-  if (shows.withLine !== null) lines.push(shows.withLine)
+  if (shows.namesLine !== null) lines.push(shows.namesLine)
   return (
     <EntityListItem
       variant={variant}

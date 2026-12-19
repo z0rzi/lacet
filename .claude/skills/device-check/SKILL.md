@@ -93,8 +93,8 @@ Report those as `owner to verify` and never claim them.
 4. **Clean up.** End every recording you started: `record discard` (or `record save`) for an
    agent session, the screen for one started with the record button (Test data). Then
    `devcheck cleanup`, once every check is done. It presses back until the map is in front,
-   deletes every `DEVCHECK` activity, then trail, then companion, in one hook, and names any it could not (delete
-   those with `delete`, Test data). Unless a walk moves, it then stops the reader and the recorder
+   deletes every `DEVCHECK` activity, then trail, then companion, then tag, in one hook, and names
+   any it could not (delete those with `delete`, Test data). Unless a walk moves, it then stops the reader and the recorder
    (The toolkit) and copies the capture into the evidence folder as `NN-app-log.txt`. It deletes
    every snapshot from the evidence folder, empties the hook folder on the phone and deletes every
    GPX `stage-gpx` put in the Download folder, and says each. Then `devcheck walk stop`
@@ -124,28 +124,29 @@ Report those as `owner to verify` and never claim them.
   each one is checked; raw `input` is only for the app switcher and waking the screen (Looking and
   driving).
 - **Test data: this skill's rules hold over any brief that dispatches you.** The owner has
-  approved creating `DEVCHECK` trails, activities and companions for a check and deleting them in
-  clean-up; no brief needs to grant it again. Everything you create is named with the `DEVCHECK `
-  prefix, and only `DEVCHECK ` items are edited or deleted. All other trails, activities and
-  companions are the owner's real data: open and read only. A companion you add with the save
-  form's "+" is `DEVCHECK `-named too, and a rename on the People page goes from one `DEVCHECK `
-  name to another, never to a name `cleanup` could not find. A name the form opens on, as the save
+  approved creating `DEVCHECK` trails, activities, companions and tags for a check and deleting them
+  in clean-up; no brief needs to grant it again. Everything you create is named with the `DEVCHECK `
+  prefix, and only `DEVCHECK ` items are edited or deleted. All other trails, activities, companions
+  and tags are the owner's real data: open and read only. A companion or a tag you add with the save
+  form's "+" is `DEVCHECK `-named too, and a rename on the People or the Tags page goes from one
+  `DEVCHECK ` name to another, never to a name `cleanup` could not find. A name the form opens on, as the save
   form's default name, is replaced with `clear` then `type`. `route`, `import-gpx`, `stage-gpx`,
   `record save`, `delete` and `cleanup` enforce the prefix, the hooks in the app itself, and `tap` refuses the
   Delete or Merge button of a delete or merge dialog naming an item without it (a merge names both
-  companions) and the Rename button of the rename sheet when the name it quotes or the name in its
-  box lacks it.
+  companions, or both tags) and the Rename button of the rename sheet when the name it quotes or the
+  name in its box lacks it.
 - **The owner's recording is theirs.** A recording a hook did not start may be the owner's hike:
   every hook refuses to touch it or to write while it runs. A check about the record button
   starts its own with `tap` and ends it through the screen.
 - **Positions in reports and evidence are fake ones** (walk coordinates) or none. Strip real
   coordinates from logcat or `dumpsys location` before quoting them.
-- **The owner's trail, activity and companion names stay out of reports.** `list` keeps them in the
-  app; a labels line of a list, the map or a save form carries them, so quote from it the labels a
-  verdict rests on. A companion is a real person's name.
-- **A snapshot holds the owner's routes and names, their companions' among them.** Quote from it
-  only `DEVCHECK` rows, counts, and of the owner's rows the columns that are not positions or names
-  (no latitude, longitude, point or geometry; no `name` or `name_key` of `companions`). Never copy its files out of the evidence folder; `cleanup` deletes them.
+- **The owner's trail, activity, companion and tag names stay out of reports.** `list` keeps them in
+  the app; a labels line of a list, the map or a save form carries them, so quote from it the labels
+  a verdict rests on. A companion is a real person's name; a tag is something the owner wrote.
+- **A snapshot holds the owner's routes and names, their companions and tags among them.** Quote
+  from it only `DEVCHECK` rows, counts, and of the owner's rows the columns that are not positions or
+  names (no latitude, longitude, point or geometry; no `name` or `name_key` of `companions` or
+  `tags`). Never copy its files out of the evidence folder; `cleanup` deletes them.
 - Leave the package and the phone intact: no `pm clear`, uninstall, permission changes, or other
   apps' data. The three Appium packages (`io.appium.settings`, `io.appium.uiautomator2.server`,
   `io.appium.uiautomator2.server.test`) are the toolkit's own: they may be started and
@@ -172,9 +173,9 @@ Report those as `owner to verify` and never claim them.
 | `import-gpx <file> [--difficulty Easy\|Medium\|Hard] [--sport walk\|hike\|run\|trail-run\|ride]` | hook: pushes the GPX into the hook folder and imports it, named by its title, which must start with `DEVCHECK `, for the sport given (hike by default); prints the new trail's id; refused unless the map is in front, and during a recording a hook did not start |
 | `stage-gpx <file>` | pushes a GPX titled `DEVCHECK ` into the phone's shared Download folder as `/sdcard/Download/DEVCHECK-<title>.gpx` (the title made safe, as `route` names its file), where the system picker lists it at once under Downloads, for an import through Trails → **Add a GPX file** (Test data); refused unless the GPX's own title starts with `DEVCHECK ` (an untitled GPX would name its trail after the file); `cleanup` deletes it |
 | `record start [--sport walk\|hike\|run\|trail-run\|ride]` / `record pause` / `record resume` / `record discard` | hooks: drive an **agent session**, a recording a hook started; print its id. `start` records the sport given (hike by default) and leaves the last sport used as it is: only the app's screens store it (**Start now**, a change of sport, the save form). All refuse unless the map is in front; `start` and `resume` refuse, never prompting, when a permission is missing, location is off or the app is behind (`start`: or a recording is live); the others refuse a recording a hook did not start |
-| `record save <name> [--effort Easy\|Moderate\|Hard\|Max] [--sport walk\|hike\|run\|trail-run\|ride] [--with <name>]...` | hook: saves the paused agent session as `DEVCHECK <name>` (no effort unless `--effort` gives one), with the recording's sport unless `--sport` replaces it, with the companion `DEVCHECK <name>` of each `--with` (none without), linked to the trail shown, and shows it on the map; prints the new activity's id; leaves the last sport used as it is, as `start` does; refused like the other `record` commands, and unless paused |
+| `record save <name> [--effort Easy\|Moderate\|Hard\|Max] [--sport walk\|hike\|run\|trail-run\|ride] [--with <name>]... [--tag <name>]...` | hook: saves the paused agent session as `DEVCHECK <name>` (no effort unless `--effort` gives one), with the recording's sport unless `--sport` replaces it, with the companion `DEVCHECK <name>` of each `--with` and the tag `DEVCHECK <name>` of each `--tag` (none without), linked to the trail shown, and shows it on the map; prints the new activity's id; leaves the last sport used as it is, as `start` does; refused like the other `record` commands, and unless paused |
 | `delete trail\|activity <id>` | hook: deletes one `DEVCHECK ` item by the id `list` gives, a trail with its offline map and its activities kept; refused like `import-gpx`, and on an item not named `DEVCHECK ` |
-| `cleanup` | presses back to the map (reading the route through `state`), then a hook deletes every `DEVCHECK ` activity, then trail, then companion; prints what it deleted and what it could not; stops the reader and the recorder and keeps the capture; deletes the snapshots, empties the hook folder and deletes every staged GPX from the Download folder, naming any it could not (Clean up) |
+| `cleanup` | presses back to the map (reading the route through `state`), then a hook deletes every `DEVCHECK ` activity, then trail, then companion, then tag; prints what it deleted and what it could not; stops the reader and the recorder and keeps the capture; deletes the snapshots, empties the hook folder and deletes every staged GPX from the Download folder, naming any it could not (Clean up) |
 | `state` | hook: one reading a line: the screen in front (its route, `/` for the map), the selection, the map and follow modes, the recording phase and whether it is an agent session, the build's identity; launches On Foot and waits until it has loaded when no hook answers |
 | `list trails\|activities` | hook: each `DEVCHECK ` trail (or activity) as its id and name, then only a count of the others, whose names never leave the app; answered on any screen and while recording |
 | `select trail\|activity <id>` / `clear-selection` | hook: shows the trail or activity on the map as its list row does / shows nothing; refused while recording or paused, and on an id the list does not hold |
@@ -348,7 +349,9 @@ Create trails and activities whenever a behaviour needs one, through hooks, with
      `recording: paused, agent session`; the session stays an agent session across a relaunch.
   3. `devcheck record save '<what it tests>'` saves it as `DEVCHECK <what it tests>` with no
      effort (`--effort` to give one), the recording's sport (`--sport` to replace it) and no
-     companion (`--with Ana --with Ben` for `DEVCHECK Ana` and `DEVCHECK Ben`), linked to the trail shown, and prints `… saved as activity <id>`; or
+     companion (`--with Ana --with Ben` for `DEVCHECK Ana` and `DEVCHECK Ben`) and no tag
+     (`--tag snow` for `DEVCHECK snow`), linked to the trail shown, and prints
+     `… saved as activity <id>`; or
      `devcheck record discard` when the check needs no saved activity.
 - **A list of what you made**: `devcheck list trails` (or `activities`) gives each `DEVCHECK` item's
   id.

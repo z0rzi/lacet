@@ -48,8 +48,8 @@ const phone: ToMapIo = {
   now: Date.now,
 }
 
-// Back to the map, every DEVCHECK activity, trail and companion deleted in one hook, then the reader
-// and the recorder stopped unless a walk moves. True when nothing was left behind.
+// Back to the map, every DEVCHECK activity, trail, companion and tag deleted in one hook, then the
+// reader and the recorder stopped unless a walk moves. True when nothing was left behind.
 export async function cleanup(): Promise<boolean> {
   const id = await serial()
   await backToMap(phone)

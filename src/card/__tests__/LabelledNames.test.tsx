@@ -1,6 +1,6 @@
 import { Text } from 'react-native'
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
-import { WhoWasThere } from '../WhoWasThere'
+import { LabelledNames } from '../LabelledNames'
 
 let root: ReactTestRenderer
 
@@ -12,7 +12,7 @@ const texts = () =>
 
 test('lists the names under the label and beside the icon it is given', () => {
   act(() => {
-    root = create(<WhoWasThere label="Who was there" icon="people-outline" names={['Ana', 'Ben', 'Cleo']} />)
+    root = create(<LabelledNames label="Who was there" icon="people-outline" names={['Ana', 'Ben', 'Cleo']} />)
   })
   expect(texts()).toEqual(['Who was there', 'Ana, Ben, Cleo'])
   expect(root.root.findAll((node) => node.props.name === 'people-outline', { deep: false })).toHaveLength(1)

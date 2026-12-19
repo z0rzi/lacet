@@ -3,6 +3,7 @@ jest.mock('../../data/activities', () => ({ activitiesRepository: {} }))
 jest.mock('../../data/trails', () => ({ trailsRepository: {} }))
 jest.mock('@gorhom/bottom-sheet', () => ({ __esModule: true, ...jest.requireActual('@gorhom/bottom-sheet/mock') }))
 jest.mock('../../features/people/PeoplePage', () => ({ PeoplePage: () => null }))
+jest.mock('../../features/tags/TagsPage', () => ({ TagsPage: () => null }))
 jest.mock('../../recording/SportSheet', () => ({ SportSheet: () => null }))
 jest.mock('../../trails/TrailActions', () => ({ TrailActions: () => null }))
 jest.mock('../../activities/ActivityActions', () => ({ ActivityActions: () => null }))
@@ -41,7 +42,7 @@ let mockOpen = false
 const segments = [walk([{ meters: 2000 }, { meters: 1000, grade: 0.15 }])]
 const noAltitude = segments.map((segment) => segment.map((point) => ({ ...point, ele: null })))
 const trail: Trail = { ...savedTrail(4, segments), description: 'Along the river' }
-const activity: Activity = { ...saved(1, 1), name: 'Sunday', linkedTrailId: 4, comments: 'Windy', people: ['Ana', 'Ben'] }
+const activity: Activity = { ...saved(1, 1), name: 'Sunday', linkedTrailId: 4, comments: 'Windy', people: ['Ana', 'Ben'], tags: ['snow', 'sunrise'] }
 // Another outing of the trail's family, which its list shows.
 const relative: Activity = { ...saved(2, 1), name: 'Monday', linkedTrailId: 4, comments: 'Cold' }
 
@@ -103,6 +104,7 @@ const MARKS: [string, RegExp][] = [
   ['ahead', /^Trail end/],
   ['description', /^(Along the river|Windy)$/],
   ['people', /^Ana, Ben$/],
+  ['tags', /^snow, sunrise$/],
   ['linked trail', /^View linked trail: Trail 4$/],
   ['family', /^Completed 1×$/],
 ]
@@ -194,6 +196,31 @@ describe('the sections under the title', () => {
     expect(sections()).toEqual(['title', 'stats', 'description', 'people', 'linked trail', 'family'])
   })
 
+  test('of an activity with Tags on, its tags under their label after who was there', () => {
+    usePreferencesStore.setState({ featureSwitches: { tags: true } })
+    show(activityCard(activity))
+    expect(sections()).toEqual(['title', 'stats', 'description', 'people', 'tags', 'linked trail', 'family'])
+    expect(words()).toContain('Tags')
+  })
+
+  test('the tags leave with Tags and come back in place, as they were', () => {
+    usePreferencesStore.setState({ featureSwitches: { tags: true } })
+    show(activityCard(activity))
+    turn({})
+    expect(sections()).toEqual(['title', 'stats', 'description', 'people', 'linked trail', 'family'])
+    expect(words()).not.toContain('Tags')
+    turn({ tags: true })
+    expect(sections()).toEqual(['title', 'stats', 'description', 'people', 'tags', 'linked trail', 'family'])
+  })
+
+  test('a trail and a recording along it have no tags with Tags on', () => {
+    usePreferencesStore.setState({ featureSwitches: { tags: true } })
+    show(trailCard(trail))
+    expect(sections()).toEqual(['title', 'stats', 'description', 'family'])
+    show(recordingCard(trail))
+    expect(sections()).toEqual(['title', 'ahead', 'description'])
+  })
+
   test("a trail's description leaves with Description, on its card and while recording along it", () => {
     usePreferencesStore.setState({ featureSwitches: { description: false } })
     show(trailCard(trail))
@@ -221,6 +248,13 @@ describe('an empty section draws nothing and leaves no gap', () => {
 
   test('on an activity with no description, nobody and no linked trail: the same three', () => {
     show(activityCard({ ...activity, comments: null, people: [] }, null))
+    expect(sections()).toEqual(['title', 'stats'])
+    expect(blocks()).toBe(3)
+  })
+
+  test('on an activity with no tag, with Tags on: no tags block and no gap', () => {
+    usePreferencesStore.setState({ featureSwitches: { tags: true } })
+    show(activityCard({ ...activity, comments: null, people: [], tags: [] }, null))
     expect(sections()).toEqual(['title', 'stats'])
     expect(blocks()).toBe(3)
   })

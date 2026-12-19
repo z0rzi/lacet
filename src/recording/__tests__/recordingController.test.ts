@@ -801,7 +801,7 @@ describe('finishRecording', () => {
     weather: null,
     sport: 'hike',
     comments: null,
-    people: [],
+    people: [], tags: [],
     linkedTrailId: null,
     geometry: { segments: [] },
     metrics: { distanceMeters: 0, durationSeconds: 0, elevationGainMeters: 0, elevationLossMeters: 0 },

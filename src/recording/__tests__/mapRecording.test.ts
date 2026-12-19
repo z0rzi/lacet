@@ -269,13 +269,13 @@ describe('saveRecording', () => {
   })
 
   it('saves the activity built from the session, ending when it paused', async () => {
-    await saveRecording({ session: paused, segments }, { name: 'Morning', effort: 'hard', rating: null, weather: null, sport: 'ride', comments: 'windy', people: [] })
+    await saveRecording({ session: paused, segments }, { name: 'Morning', effort: 'hard', rating: null, weather: null, sport: 'ride', comments: 'windy', people: [], tags: [] })
     expect(mockSaveActivity).toHaveBeenCalledWith(7, expect.objectContaining({
       name: 'Morning',
       effort: 'hard',
       sport: 'ride',
       comments: 'windy',
-      people: [],
+      people: [], tags: [],
       linkedTrailId: 3,
       geometry: { segments },
       startedAt: 1000,
@@ -284,19 +284,19 @@ describe('saveRecording', () => {
   })
 
   it('finishes the recording and shows the new activity, answering its id', async () => {
-    await expect(saveRecording({ session: paused, segments }, { name: 'Morning', effort: 'easy', rating: null, weather: null, sport: 'hike', comments: null, people: [] })).resolves.toBe(99)
+    await expect(saveRecording({ session: paused, segments }, { name: 'Morning', effort: 'easy', rating: null, weather: null, sport: 'hike', comments: null, people: [], tags: [] })).resolves.toBe(99)
     expect(useRecordingStore.getState().session).toBeNull()
     expect(selection()).toEqual({ kind: 'activity', id: 99 })
   })
 
   it('leaves the last sport used as it is, as a check hook saves', async () => {
     usePreferencesStore.setState({ lastSport: 'walk' })
-    await saveRecording({ session: paused, segments }, { name: 'Morning', effort: 'easy', rating: null, weather: null, sport: 'ride', comments: null, people: [] })
+    await saveRecording({ session: paused, segments }, { name: 'Morning', effort: 'easy', rating: null, weather: null, sport: 'ride', comments: null, people: [], tags: [] })
     expect(usePreferencesStore.getState().lastSport).toBe('walk')
   })
 
   it("logs the sport saved and the recording's, as the form and a check hook save", async () => {
-    await saveRecording({ session: paused, segments }, { name: 'Morning', effort: 'easy', rating: null, weather: null, sport: 'ride', comments: null, people: [] })
+    await saveRecording({ session: paused, segments }, { name: 'Morning', effort: 'easy', rating: null, weather: null, sport: 'ride', comments: null, people: [], tags: [] })
     const finished = jest.mocked(logEvent).mock.calls.filter((call) => call[2] === 'finished')
     expect(finished).toEqual([['info', 'recording', 'finished', { sessionId: 7, sport: 'ride', from: 'hike' }]])
   })
@@ -312,14 +312,14 @@ describe('saveFromForm', () => {
   })
 
   it('saves the activity and makes its sport the last sport used', async () => {
-    await expect(saveFromForm({ session: paused, segments }, { name: 'Morning', effort: 'easy', rating: null, weather: null, sport: 'ride', comments: null, people: [] })).resolves.toBe(99)
+    await expect(saveFromForm({ session: paused, segments }, { name: 'Morning', effort: 'easy', rating: null, weather: null, sport: 'ride', comments: null, people: [], tags: [] })).resolves.toBe(99)
     expect(mockSaveActivity).toHaveBeenCalledWith(7, expect.objectContaining({ sport: 'ride' }))
     expect(usePreferencesStore.getState().lastSport).toBe('ride')
   })
 
   it('leaves the last sport used when the save fails', async () => {
     mockSaveActivity.mockRejectedValueOnce(new Error('disk full'))
-    await expect(saveFromForm({ session: paused, segments }, { name: 'Morning', effort: 'easy', rating: null, weather: null, sport: 'ride', comments: null, people: [] })).rejects.toThrow('disk full')
+    await expect(saveFromForm({ session: paused, segments }, { name: 'Morning', effort: 'easy', rating: null, weather: null, sport: 'ride', comments: null, people: [], tags: [] })).rejects.toThrow('disk full')
     expect(usePreferencesStore.getState().lastSport).toBe('walk')
   })
 })

@@ -40,34 +40,51 @@ export const activities = sqliteTable('activities', {
   createdAt: integer('created_at').notNull(),
 })
 
-// A named-links pair: a names table and its join table to activities. Every pair names its columns
-// alike (`nameKey`, `nameId`), so the link operations (./namedLinks.ts) take any pair. A name's key
-// (src/data/namedLinks/nameKey.ts) is computed in the app, SQLite folding ASCII alone. The join table
-// has no id, so links copy from one name to another with an insert ... select, which drizzle takes
-// only when the selected columns are the table's.
-export const companions = sqliteTable(
-  'companions',
-  {
-    id: integer('id').primaryKey({ autoIncrement: true }),
-    name: text('name').notNull(),
-    nameKey: text('name_key').notNull(),
-  },
-  (table) => ({
-    nameKeyUnique: uniqueIndex('companions_name_key_unique').on(table.nameKey),
-  }),
-)
+// A named-links pair: a names table and its join table to activities, each declared by its function
+// below, so every pair names its columns alike (`nameKey`, `nameId`) and the link operations
+// (./namedLinks.ts) take any pair. A name's key (src/data/namedLinks/nameKey.ts) is computed in the
+// app, SQLite folding ASCII alone. The join table has no id, so links copy from one name to another
+// with an insert ... select, which drizzle takes only when the selected columns are the table's.
+function namesTable(name: string) {
+  return sqliteTable(
+    name,
+    {
+      id: integer('id').primaryKey({ autoIncrement: true }),
+      name: text('name').notNull(),
+      nameKey: text('name_key').notNull(),
+    },
+    (table) => ({
+      nameKeyUnique: uniqueIndex(`${name}_name_key_unique`).on(table.nameKey),
+    }),
+  )
+}
 
-export const activityCompanions = sqliteTable(
-  'activity_companions',
-  {
-    activityId: integer('activity_id').notNull(),
-    nameId: integer('companion_id').notNull(),
-  },
-  (table) => ({
-    pairUnique: uniqueIndex('activity_companions_pair_unique').on(table.activityId, table.nameId),
-    nameIndex: index('activity_companions_companion_idx').on(table.nameId),
-  }),
-)
+// `name` is what one row of the names table is, which its column and its index are named by.
+function linksTable(table: string, name: string) {
+  return sqliteTable(
+    table,
+    {
+      activityId: integer('activity_id').notNull(),
+      nameId: integer(`${name}_id`).notNull(),
+    },
+    (columns) => ({
+      pairUnique: uniqueIndex(`${table}_pair_unique`).on(columns.activityId, columns.nameId),
+      nameIndex: index(`${table}_${name}_idx`).on(columns.nameId),
+    }),
+  )
+}
+
+export type NamesTable = ReturnType<typeof namesTable>
+
+export type LinksTable = ReturnType<typeof linksTable>
+
+export const companions = namesTable('companions')
+
+export const activityCompanions = linksTable('activity_companions', 'companion')
+
+export const tags = namesTable('tags')
+
+export const activityTags = linksTable('activity_tags', 'tag')
 
 // The singleton column carries a constant 1 and is uniquely indexed, so at most one
 // recording session can ever exist — the durable "an unfinished activity exists" invariant

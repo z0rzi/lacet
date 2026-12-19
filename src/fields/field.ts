@@ -31,7 +31,9 @@ interface IntegerColumn {
 
 type LinksInput = { kind: 'names' }
 
-type LinksDisplay = { kind: 'names' }
+// The names under the field's label on the card and, after the word that opens it, in one line of a
+// row; a field with no word has no line.
+type LinksDisplay = { kind: 'names'; rowWord: string | null }
 
 export type ColumnFieldDeclaration = {
   code: string
@@ -45,6 +47,8 @@ interface LinksFieldDeclaration {
   storage: 'links'
   pair: string
   label: string
+  // What one name is called, lower-case, one and several: "companion", "companions".
+  noun: { one: string; several: string }
   input: LinksInput
   display: LinksDisplay
 }

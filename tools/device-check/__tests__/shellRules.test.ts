@@ -170,6 +170,44 @@ describe('tapTarget on a delete, merge or rename confirmation', () => {
     expect(still('MERGE', mergeDialog('Anna', 'DEVCHECK Ana'))?.kind).toBe('refused')
   })
 
+  describe.each([
+    ['companion', 'Ana', 'DEVCHECK Ana'],
+    ['tag', 'snow', 'DEVCHECK snow'],
+  ])('a %s, through the page of names', (noun, owners, checks) => {
+    const deleting = (name: string) => dialog(`Delete ${noun}`, `Delete "${name}"? "${name}" is removed from 4 activities. The activities are kept.`)
+    const merging = (from: string, into: string) =>
+      dialog(`Merge ${noun}`, `Merge "${from}" into "${into}"? Every activity with "${from}" will list "${into}".`, 'MERGE')
+    const sheet = readFileSync(join(__dirname, '..', 'fixtures', 'server-rename-companion-sheet.xml'), 'utf8')
+    const Noun = `${noun[0].toUpperCase()}${noun.slice(1)}`
+    const renaming = (from: string, to: string) =>
+      parseUiDump(
+        sheet
+          .replace('text="Rename companion"', `text="Rename ${noun}"`)
+          .replace(`text='"DEVCHECK Zed"'`, `text='"${from}"'`)
+          .replace('text="DEVCHECK Zed" content-desc="Companion name"', `text="${to}" content-desc="${Noun} name"`),
+      )
+
+    it('confirms a delete, a merge and a rename when every name is DEVCHECK', () => {
+      expect(still('DELETE', deleting(checks))?.kind).toBe('still')
+      expect(still('MERGE', merging(`${checks}2`, checks))?.kind).toBe('still')
+      expect(still('Rename', renaming(checks, `${checks}2`))?.kind).toBe('still')
+    })
+
+    it('refuses a delete, a merge and a rename naming one that is not', () => {
+      expect(still('DELETE', deleting(owners))).toEqual({
+        kind: 'refused',
+        reason: `refused: the dialog deletes "${owners}", not a DEVCHECK item; only DEVCHECK items are deleted`,
+      })
+      expect(still('MERGE', merging(checks, owners))?.kind).toBe('refused')
+      expect(still('MERGE', merging(owners, checks))?.kind).toBe('refused')
+      expect(still('Rename', renaming(owners, checks))?.kind).toBe('refused')
+      expect(still('Rename', renaming(checks, owners))).toEqual({
+        kind: 'refused',
+        reason: `refused: the new name "${owners}" is not a DEVCHECK name; only DEVCHECK items are renamed`,
+      })
+    })
+  })
+
   describe('the rename sheet', () => {
     // The sheet as the phone dumped it, renaming "DEVCHECK Zed" with its box focused and the
     // keyboard open; the quoted name and the box's are set per test.

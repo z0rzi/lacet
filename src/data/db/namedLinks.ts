@@ -4,16 +4,17 @@ import { distinctNames, nameKey } from '../namedLinks/nameKey'
 import { namedUses, namesByActivity } from '../namedLinks/mapping'
 import type { NamedUses, RenameOutcome } from '../namedLinks/types'
 import { db } from './client'
-import { activities, activityCompanions, companions } from './schema'
+import { activities, activityCompanions, activityTags, companions, tags, type LinksTable, type NamesTable } from './schema'
 
 // A names table and its join table to activities; the link operations below work on any pair.
 interface NamedLinksPair {
-  names: typeof companions
-  links: typeof activityCompanions
+  names: NamesTable
+  links: LinksTable
 }
 
 export const NAMED_LINKS_PAIRS: Record<NamedLinksPairCode, NamedLinksPair> = {
   companions: { names: companions, links: activityCompanions },
+  tags: { names: tags, links: activityTags },
 }
 
 // The transaction of the activity's own write, which the links' writes join.

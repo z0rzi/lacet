@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
+import { LINKS_FIELDS } from '../fields/storedFields'
 import { errorClass, logEvent } from '../log'
 import { useActivitiesStore } from './activitiesStore'
-import { useCompanionsStore } from './companionsStore'
+import { NAMES_STORES } from './namesStore'
 import { useTrailsStore } from './trailsStore'
 
 const logFailure = (message: string) => (error: unknown) =>
@@ -12,7 +13,9 @@ export async function loadStoresAtLaunch(): Promise<void> {
   await Promise.all([
     useTrailsStore.getState().loadTrails().catch(logFailure('loading the trails at launch failed')),
     useActivitiesStore.getState().loadActivities().catch(logFailure('loading the activities at launch failed')),
-    useCompanionsStore.getState().loadCompanions().catch(logFailure('loading the companions at launch failed')),
+    ...LINKS_FIELDS.map((field) =>
+      NAMES_STORES[field.pair].getState().loadNames().catch(logFailure(`loading the ${field.noun.several} at launch failed`)),
+    ),
   ])
 }
 

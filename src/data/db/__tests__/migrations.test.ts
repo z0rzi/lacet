@@ -1,7 +1,7 @@
 import { DatabaseSync, type SQLInputValue, type SQLOutputValue } from 'node:sqlite'
 import { is } from 'drizzle-orm'
 import { SQLiteTable, getTableConfig } from 'drizzle-orm/sqlite-core'
-import { COLUMN_FIELDS } from '../../../fields/storedFields'
+import { COLUMN_FIELDS, type NamedLinksPairCode } from '../../../fields/storedFields'
 import bundle from '../migrations/migrations'
 import * as schema from '../schema'
 import { migratedDatabase, replay, type MigrationBundle } from './support/migrations'
@@ -25,6 +25,8 @@ function readAll(db: DatabaseSync, table: string): Record<string, SQLOutputValue
 const TRAILS_CREATED = '0000_dazzling_randall_flagg'
 const ACTIVITIES_CREATED = '0002_short_cannonball'
 const BEFORE_ACTIVITIES_REBUILD = '0010_sport'
+const BEFORE_TAGS = '0014_rating'
+const TAGS_ADDED = '0015_tags'
 
 const TRAIL: Row = {
   id: 3, name: 'Lac Blanc', difficulty: 'hard', distance_meters: 11800.5, elevation_gain_meters: 870,
@@ -72,6 +74,17 @@ const ACTIVITIES_BEFORE_REBUILD: Row[] = [
   },
 ]
 
+const COMPANIONS: Row[] = [
+  { id: 4, name: 'Zoé', name_key: 'zoé' },
+  { id: 6, name: 'Ben', name_key: 'ben' },
+]
+
+const COMPANION_LINKS: Row[] = [
+  { activity_id: 2, companion_id: 4 },
+  { activity_id: 7, companion_id: 4 },
+  { activity_id: 7, companion_id: 6 },
+]
+
 const SESSION: Row = { id: 1, started_at: 1787400000000, ended_at: null, linked_trail_id: 3 }
 
 const POINTS: Row[] = [
@@ -89,7 +102,10 @@ function migratedWithFixtures(): DatabaseSync {
   for (const point of POINTS) insert(db, 'recording_points', point)
   replay(db, { after: ACTIVITIES_CREATED, through: BEFORE_ACTIVITIES_REBUILD })
   for (const activity of ACTIVITIES_BEFORE_REBUILD) insert(db, 'activities', activity)
-  replay(db, { after: BEFORE_ACTIVITIES_REBUILD })
+  replay(db, { after: BEFORE_ACTIVITIES_REBUILD, through: BEFORE_TAGS })
+  for (const companion of COMPANIONS) insert(db, 'companions', companion)
+  for (const link of COMPANION_LINKS) insert(db, 'activity_companions', link)
+  replay(db, { after: BEFORE_TAGS })
   return db
 }
 
@@ -152,6 +168,12 @@ describe('rows stored before the later migrations', () => {
     const db = migratedWithFixtures()
     expect(readAll(db, 'trails')).toEqual([{ ...TRAIL, ...addedByLaterMigrations }])
     expect(db.prepare('SELECT linked_trail_id FROM activities WHERE id = 2').get()).toEqual({ linked_trail_id: 3 })
+  })
+
+  test('the companions and their links to activities come through', () => {
+    const db = migratedWithFixtures()
+    expect(readAll(db, 'companions')).toEqual(COMPANIONS)
+    expect(db.prepare('SELECT * FROM activity_companions ORDER BY activity_id, companion_id').all().map((row) => ({ ...row }))).toEqual(COMPANION_LINKS)
   })
 
   test('the recording session and its points come through', () => {
@@ -225,35 +247,62 @@ describe('the migrated tables against the schema', () => {
   )
 })
 
-describe('the companions and their links to activities', () => {
+describe('the update that brings tags', () => {
+  const objects = (db: DatabaseSync) =>
+    new Map(
+      db.prepare("SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'").all()
+        .map((row) => [String(row.name), `${String(row.type)}: ${String(row.sql)}`]),
+    )
+
+  test('adds the tags and their links to activities, with their three indexes, and changes no other table or index', () => {
+    const db = new DatabaseSync(':memory:')
+    replay(db, { through: BEFORE_TAGS })
+    const before = objects(db)
+    replay(db, { after: BEFORE_TAGS, through: TAGS_ADDED })
+    const after = objects(db)
+    for (const [name, sql] of before) expect([name, after.get(name)]).toEqual([name, sql])
+    expect([...after.keys()].filter((name) => !before.has(name)).sort()).toEqual([
+      'activity_tags', 'activity_tags_pair_unique', 'activity_tags_tag_idx', 'tags', 'tags_name_key_unique',
+    ])
+  })
+})
+
+// Each named-links pair's tables, by its code: the names table, its join table and the join table's
+// column of the name.
+const PAIR_TABLES: Record<NamedLinksPairCode, { names: string; links: string; nameColumn: string }> = {
+  companions: { names: 'companions', links: 'activity_companions', nameColumn: 'companion_id' },
+  tags: { names: 'tags', links: 'activity_tags', nameColumn: 'tag_id' },
+}
+
+describe.each(Object.entries(PAIR_TABLES))('the %s and their links to activities', (_, { names, links, nameColumn }) => {
   const indexes = (db: DatabaseSync, table: string) =>
     db.prepare(`PRAGMA index_list(\`${table}\`)`).all().map((index) => ({
       columns: db.prepare(`PRAGMA index_info(\`${String(index.name)}\`)`).all().map((column) => column.name),
       unique: index.unique === 1,
     }))
 
-  test('a companion\'s key is unique', () => {
-    expect(indexes(migratedDatabase(), 'companions')).toEqual([{ columns: ['name_key'], unique: true }])
+  test("a name's key is unique", () => {
+    expect(indexes(migratedDatabase(), names)).toEqual([{ columns: ['name_key'], unique: true }])
   })
 
-  test('a link is unique per activity and companion, and the links are indexed by companion', () => {
-    expect(indexes(migratedDatabase(), 'activity_companions')).toEqual(expect.arrayContaining([
-      { columns: ['activity_id', 'companion_id'], unique: true },
-      { columns: ['companion_id'], unique: false },
+  test('a link is unique per activity and name, and the links are indexed by name', () => {
+    expect(indexes(migratedDatabase(), links)).toEqual(expect.arrayContaining([
+      { columns: ['activity_id', nameColumn], unique: true },
+      { columns: [nameColumn], unique: false },
     ]))
-    expect(indexes(migratedDatabase(), 'activity_companions')).toHaveLength(2)
+    expect(indexes(migratedDatabase(), links)).toHaveLength(2)
   })
 
-  test('a second companion with the same key is refused', () => {
+  test('a second name with the same key is refused', () => {
     const db = migratedWithFixtures()
-    insert(db, 'companions', { id: 1, name: 'Ana', name_key: 'ana' })
-    expect(() => insert(db, 'companions', { id: 2, name: 'ANA', name_key: 'ana' })).toThrow(/UNIQUE/)
+    insert(db, names, { id: 1, name: 'Ana', name_key: 'ana' })
+    expect(() => insert(db, names, { id: 2, name: 'ANA', name_key: 'ana' })).toThrow(/UNIQUE/)
   })
 
-  test('a second link between the same activity and companion is refused', () => {
+  test('a second link between the same activity and name is refused', () => {
     const db = migratedWithFixtures()
-    insert(db, 'companions', { id: 1, name: 'Ana', name_key: 'ana' })
-    insert(db, 'activity_companions', { activity_id: 2, companion_id: 1 })
-    expect(() => insert(db, 'activity_companions', { activity_id: 2, companion_id: 1 })).toThrow(/UNIQUE/)
+    insert(db, names, { id: 1, name: 'Ana', name_key: 'ana' })
+    insert(db, links, { activity_id: 2, [nameColumn]: 1 })
+    expect(() => insert(db, links, { activity_id: 2, [nameColumn]: 1 })).toThrow(/UNIQUE/)
   })
 })

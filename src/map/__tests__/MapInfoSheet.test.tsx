@@ -6,6 +6,7 @@ jest.mock('../../data/activities', () => ({
 jest.mock('../../data/trails', () => ({ trailsRepository: { getTrail: jest.fn() } }))
 jest.mock('@gorhom/bottom-sheet', () => ({ __esModule: true, ...jest.requireActual('@gorhom/bottom-sheet/mock') }))
 jest.mock('../../features/people/PeoplePage', () => ({ PeoplePage: () => null }))
+jest.mock('../../features/tags/TagsPage', () => ({ TagsPage: () => null }))
 jest.mock('../../recording/SportSheet', () => ({ SportSheet: () => null }))
 jest.mock('expo-router', () => ({ useIsFocused: () => mockPhone.focused, useRouter: () => ({ push: jest.fn() }) }))
 jest.mock('../../recording/appActivity', () => ({

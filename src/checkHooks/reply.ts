@@ -1,5 +1,8 @@
-// What the app is still loading at launch, each named as the toolkit prints it.
-export type Loading = 'launch' | 'trails' | 'activities' | 'companions' | 'offline packs' | 'recording'
+import type { LinksField } from '../fields/storedFields'
+
+// What the app is still loading at launch, each named as the toolkit prints it; a links field's
+// names as the field calls them.
+export type Loading = 'launch' | 'trails' | 'activities' | LinksField['noun']['several'] | 'offline packs' | 'recording'
 
 // A hook's one answer: done with its data, refused with the reason, or not yet loaded.
 export type HookReply =

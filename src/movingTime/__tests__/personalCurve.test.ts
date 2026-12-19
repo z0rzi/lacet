@@ -414,7 +414,7 @@ describe('the outings read', () => {
     weather: null,
     sport,
     comments: null,
-    people: [],
+    people: [], tags: [],
     metrics: { distanceMeters: meters, durationSeconds: 3600, elevationGainMeters: 100, elevationLossMeters: 100 },
     linkedTrailId: null,
     startedAt: NOW - daysAgo * DAY,

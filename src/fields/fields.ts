@@ -17,28 +17,29 @@ export function fieldsOn(switches: FeatureSwitches): Field[] {
 interface ActivityShows {
   badges: Badge[]
   description: string | null
-  // Who was there in one line of a row: two names at most, then the count of the others.
-  withLine: string | null
+  // A names field's line on a row, opened by the word its display declares: two names at most, then
+  // the count of the others. "with Ana, Ben +2" is People's.
+  namesLine: string | null
 }
 
 const LINE_NAMES = 2
 
-function withLine(names: readonly string[]): string {
+function namesLine(word: string, names: readonly string[]): string {
   const others = names.length - LINE_NAMES
-  return `with ${names.slice(0, LINE_NAMES).join(', ')}${others > 0 ? ` +${others}` : ''}`
+  return `${word} ${names.slice(0, LINE_NAMES).join(', ')}${others > 0 ? ` +${others}` : ''}`
 }
 
 // What an activity shows of its field values: a field whose feature is off, without a value, or
 // whose stored value its field does not read, gives nothing.
 export function activityShows(values: StoredFields & LinksValues, switches: FeatureSwitches): ActivityShows {
-  const shows: ActivityShows = { badges: [], description: null, withLine: null }
+  const shows: ActivityShows = { badges: [], description: null, namesLine: null }
   for (const field of fieldsOn(switches)) {
     if (field.storage === 'links') {
       const names = values[field.code]
       if (names.length === 0) continue
       switch (field.display.kind) {
         case 'names':
-          shows.withLine = withLine(names)
+          if (field.display.rowWord !== null) shows.namesLine = namesLine(field.display.rowWord, names)
           break
       }
       continue

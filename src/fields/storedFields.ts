@@ -17,7 +17,7 @@ export const FIELDS: readonly Field[] = FEATURES.flatMap(fieldsOf)
 
 export type ColumnField = Extract<Field, { storage: 'column' }>
 
-type LinksField = Extract<Field, { storage: 'links' }>
+export type LinksField = Extract<Field, { storage: 'links' }>
 
 type FieldColumn = ColumnField['column']
 
@@ -66,6 +66,15 @@ export function fieldColumnsOf<T extends Record<FieldColumn, unknown>>(table: T)
   // Each field's own column of the table, which tsc cannot follow through byColumn.
   return byColumn((field) => table[field.column]) as Pick<T, FieldColumn>
 }
+
+// The links field each named-links pair stores, which declares what one of its names is called.
+export const LINKS_FIELD_OF_PAIR: Record<NamedLinksPairCode, LinksField> = keyed(LINKS_FIELDS, (field) => field.pair, (field) => field)
+
+// What one name of a links field is called: "companion", "tag".
+export type NameNoun = LinksField['noun']['one']
+
+// The links field each word for one name calls its names by.
+export const LINKS_FIELD_OF_NOUN: Record<NameNoun, LinksField> = keyed(LINKS_FIELDS, (field) => field.noun.one, (field) => field)
 
 // One value per links field, under its code.
 export function byLinks<V>(valueOf: (field: LinksField) => V): Record<LinksFieldCode, V> {

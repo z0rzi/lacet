@@ -9,7 +9,7 @@ import { FormField, FormScreen, FormTextInput, SubmitButton } from '../component
 import { sportField, type Sport } from '../sport/sport'
 import { readEnumValue } from '../fields/enumValue'
 import { fieldsOn, savedFieldValues, type EnteredValues } from '../fields/fields'
-import type { Field } from '../fields/storedFields'
+import type { Field, LinksField } from '../fields/storedFields'
 import { usePreferencesStore } from '../settings/preferencesStore'
 import { saveFormName } from './defaultName'
 import { activityMetricTiles } from './format'
@@ -38,6 +38,8 @@ export function ActivityForm({
   const sport = chosenSport ?? initialSport
   const [typedName, setTypedName] = useState<string | null>(null)
   const [entered, setEntered] = useState<EnteredValues>({})
+  // The names field whose "+" is a text box: one at a time.
+  const [openNames, setOpenNames] = useState<LinksField['code'] | null>(null)
   const [busy, setBusy] = useState(false)
   const switches = usePreferencesStore((s) => s.featureSwitches)
   const name = saveFormName(typedName, sport, linkedTrailName, startedAt)
@@ -51,9 +53,20 @@ export function ActivityForm({
   const fieldControl = (field: Field) => {
     if (field.storage === 'links') {
       const onChange = (names: readonly string[]) => setEntered((prev) => ({ ...prev, [field.code]: names }))
+      // A box closing only closes its own, as its blur can come after another opened.
+      const onClose = () => setOpenNames((open) => (open === field.code ? null : open))
       switch (field.input.kind) {
         case 'names':
-          return <NamesInput pair={field.pair} label={field.label} value={entered[field.code] ?? []} onChange={onChange} />
+          return (
+            <NamesInput
+              field={field}
+              value={entered[field.code] ?? []}
+              onChange={onChange}
+              open={openNames === field.code}
+              onOpen={() => setOpenNames(field.code)}
+              onClose={onClose}
+            />
+          )
       }
     }
     if (field.columnType === 'integer') {

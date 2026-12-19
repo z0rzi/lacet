@@ -17,7 +17,9 @@ Each feature lives in `src/features/<code>/`, the folder named by its code (`eff
 - **A field** is declared with its storage and its presentation in one entry (the shape is in
   `src/fields/field.ts`): a column field names the activity row's property, its column type, the
   value it holds (an enum's codes, free text or a count of stars), and a column input and display;
-  a links field names its named-links pair and takes a links input and display. A field cannot be
+  a links field names its named-links pair, says what one of its names is called, one and several
+  (`noun`: "companion", "companions"), and takes a links input and display, the display giving the
+  word that opens its line on a row (`rowWord`: People's "with"), or none for no line (Tags'). A field cannot be
   asked without being stored, tsc refuses a column field with a links display, and a kind its
   column type cannot hold (stars in a text column).
 - **Its components**, one file each beside the declaration, are gathered by the folder's
@@ -25,7 +27,7 @@ Each feature lives in `src/features/<code>/`, the folder named by its code (`eff
   feature declares, by the section's code (`ahead/components.ts`). The file is typed
   `satisfies FeatureComponents<typeof ahead>`, its own declaration: tsc refuses a section declared
   with no component, and a component of no section declared. A feature with no component of its own
-  has no components file: today, every feature but Elevation, Ahead, Description and People.
+  has no components file: today, every feature but Elevation, Ahead, Description, People and Tags.
 - **A section** is declared with its code, what its subject must have for it to ever hold data, and
   its fixed height as a card's head, by the font scale, if it can be one ([Sections](#sections)).
 - **Anything else of the feature's own**, what no other code uses, sits in the folder too.
@@ -81,7 +83,8 @@ What each feature's outputs are built from, in the feature list's order:
 | Rating | its stored field; a trail's average rating is `src/fields/`'s (`starsValue.ts`) |
 | Weather | only its stored field |
 | Description | only its stored field |
-| People | the companions data: `src/data/companions/` for the known names, and the links each activity is read with (`src/data/db/activitiesRepository.ts`) |
+| People | its named-links pair, `companions`: the names repository (`src/data/namedLinks/`) for the known names, and the links each activity is read with (`src/data/db/activitiesRepository.ts`) |
+| Tags | its named-links pair, `tags`, the same way as People |
 
 ## A feature's folder is closed
 
@@ -97,7 +100,7 @@ import of them is below. Everyone else goes another way:
 - **What two declarations share** goes to a shared type leaf. A declaration never takes it from the
   feature list: that closes a loop, which the cycle gate refuses.
 - **What gets a second user** leaves the folder (rule 3) for the store or module it belongs with, as
-  the companions' rename, merge and delete sit beside their store.
+  a pair's logged rename, merge and delete sit beside the names stores.
 
 The feature-folder gate (`src/architecture/featureFolders.ts`, described in [`seams.md`](seams.md))
 goes red on any other import, with the file, the file it imports and the way to go instead. It reads
@@ -216,13 +219,14 @@ seen: the ahead lines read the Personal curve and the Form unless it is `none`.
 | Ahead lines | `ahead` | Ahead | `trail-ahead`: a recording along a trail with elevation | yes, its first line |
 | Description | `description` | Description | nothing | no |
 | Who was there | `people` | People | `saved-activity` | no |
+| Tags | `tags` | Tags | `saved-activity` | no |
 | Linked activities | `linked-activities` | none | `family`: a trail, or a saved activity with a linked trail | no |
 
 | Card | Head | Under the title |
 |---|---|---|
 | Trail | elevation graph | Stats, description, linked activities |
 | Recording | elevation graph | ahead lines, description |
-| Activity | elevation graph | Stats, description, who was there, linked activities |
+| Activity | elevation graph | Stats, description, who was there, tags, linked activities |
 
 Description is one section on the three cards, so its switch hides a trail's description too, on the
 trail's card and while recording along it.
@@ -242,9 +246,14 @@ is on or off. A new page touches nothing under `app/`.
 
 What several features use lives outside every feature folder:
 
-- the names kind: the names input (`src/activities/NamesInput.tsx`), the "who was there" display
-  (`src/activities/WhoWasThere.tsx`), which People's section draws, and the names kit (`src/namedChoices/`), for Tags (T-159) to
-  reuse;
+- the names kind, which a feature stored as names takes given its pair or its field: the names input
+  (`src/activities/NamesInput.tsx`), its "+" and its box labelled by the field's noun ("Add a
+  companion", "New companion"), the save form holding which field's box is open, one at a time; the card's section of a links field (`NamesSection`,
+  `src/card/NamesSection.tsx`), which reads the field's names from the card's subject in the section's props and draws them
+  under its label with `LabelledNames` (`src/card/LabelledNames.tsx`), and nothing when there is
+  none; the page of a pair's names (`PairNamesPage`, `src/namedChoices/PairNamesPage.tsx`), given the
+  feature, the pair and the empty message, which wires the pair's names, their counts and its logged
+  changes to the names kit's page (`NamesPage`); and the rest of the names kit (`src/namedChoices/`);
 - the enum field and its controls: `src/components/enumField.ts`, `EnumSelector` and
   `src/fields/enumValue.ts`;
 - the stars kind: `StarsInput` and `src/fields/starsValue.ts`;
@@ -253,12 +262,17 @@ What several features use lives outside every feature folder:
 - the badge: its data and the helper per display kind that makes one (`src/fields/badge.ts`, an
   enum value's `enumBadge`, a rating's `starsBadge` and a trail's average rating's
   `averageStarsBadge`), and `BadgeText`, which the card's badge row and `EntitySummary` draw;
-- the stores (`src/store/`, the companions store included), the logged rename, merge and delete of a
-  companion (`src/store/companionChanges.ts`), which the People page and the check hooks both take,
-  the uses registry (`src/store/namedUses.ts`), which reads one store per named-links pair, and the
-  launch loader (`src/store/loadStoresAtLaunch.ts`): the stores load together at launch;
-- the companions repository (`src/data/companions/`, `src/data/db/companionsRepository.ts`), inside
-  the database seam.
+- the stores (`src/store/`), among them the names stores: one factory gives a named-links pair's
+  store, and `NAMES_STORES` (`src/store/namesStore.ts`) holds them by pair code, typed so that a pair
+  without its store does not compile. The logged rename, merge and delete of a pair's names
+  (`loggedNameChanges`, `src/store/loggedNameChanges.ts`), which a feature's page and the check hooks
+  both take, the uses registry (`src/store/namedUses.ts`), which a names input reads its pair's store
+  through, and the launch loader (`src/store/loadStoresAtLaunch.ts`), which loads every pair's store
+  with the others, all read that record; the log lines name the names by the field's noun;
+- the names repository, one interface given its pair (`src/data/namedLinks/`,
+  `src/data/db/namesRepository.ts`), inside the database seam, over the link operations
+  (`src/data/db/namedLinks.ts`), and the two functions of the schema that declare a names table and
+  its join table (`namesTable` and `linksTable`, `src/data/db/schema.ts`).
 
 ## What a new feature touches
 
@@ -268,7 +282,7 @@ By its shape. Removing a feature undoes its row.
 |---|---|
 | Reuses an existing kind, stored in a column (Weather) | its folder; a line in `FEATURES`; its column on `activities` in `src/data/db/schema.ts`; a generated migration |
 | Needs a new kind of input or display (Rating's stars) | the above; the kind's member in `src/fields/field.ts`, under its column type (a new column type is a `ColumnTypes` entry and its own member, as `integer` is); reading and writing it (`readValue` in `src/fields/storedFields.ts`); the kind's shared component; the save form's kind switch (`fieldControl` in `src/activities/ActivityForm.tsx`, `enteredValue` in `src/fields/fields.ts`); the card's kind switch (`activityShows` in `src/fields/fields.ts`) and the badge helper of its display kind in `src/fields/badge.ts`; if a trail shows it of its family, a case in what a trail shows (`trailShows` in `src/fields/fields.ts`) and the display kind's badge helper for a trail |
-| Stored as names (Tags) | its folder; a line in `FEATURES`; its names and links tables in the schema and a migration; its named-links pair (`NAMED_LINKS_PAIRS` in `src/data/db/namedLinks.ts`, whose `NamedLinksPair` is typed by the companions' tables today and widens for a second pair); a repository and a store for it, the companions' generalized to the pair rather than copied; its entry in the uses registry; its load in the launch loader; to show on the card, a section (below) drawing `WhoWasThere`, as People's does |
+| Stored as names (Tags) | its folder, its links field declaring its pair, its noun and its row's word or none; a line in `FEATURES`; its names and links tables in the schema, each made by its function, and a migration; its named-links pair (`NAMED_LINKS_PAIRS` in `src/data/db/namedLinks.ts`); its store in `NAMES_STORES`, made by the factory. tsc refuses a pair missing from either record. The repository, the logged changes, the uses registry, the launch loader and the names input take the pair as they are. To have a page, its page is `PairNamesPage` with its pair and its empty message; to show on the card, a section (below) is `NamesSection` with its field and its icon, as People's are. The device-check toolkit: its noun in `NAME_NOUNS` (`tools/device-check/confirmRefusal.ts`), so the toolkit refuses to confirm its dialogs on a real name, and a `record save` option filling its code in `names` (`tools/device-check/commandLine.ts`); the cross-check test (`tools/device-check/__tests__/appCrossCheck.test.ts`) goes red when either is missing |
 | Has its own settings (Kcal) | the above for its shape; its values in the preferences store (`src/settings/preferencesStore.ts`), persisted only if they must survive a restart |
 | Has a page | the above for its shape; the component in its folder; its folder's `components.ts`; a line in `COMPONENTS` |
 | Has a section (the ahead lines) | the above for its shape; the section in its declaration's `sections`; the component in its folder, taking `SectionProps`; its folder's `components.ts`; a line in `COMPONENTS`; its place in the layouts (`LAYOUTS` in `src/card/sections.ts`); if it can be a head, its height in the declaration and its crop (above). A need no fact states yet is a `SubjectFact` and its case in `cardSubject`. No card's own file |

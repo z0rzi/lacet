@@ -470,3 +470,24 @@ prefix (`IDEA-18` is `T-18`).
   Owed, the owner's: how opening and closing a card whose head grows feels; the scrub and the vertical
   drag on the graph; the look of the cropped Stats, the single ahead line and the empty graph, in light
   and dark themes.
+
+- **activity-tags, an activity carries tags picked from chips** (T-159, spec `activity-tags`) was checked
+  on the device on 2026-12-19: the "before" on the installed build of `4d2a47d`, then the release build of
+  `4897c60`, on the owner's data. Confirmed: the update kept 25 activities, 2 companions and their 6 links,
+  applied migration 0015 and left `tags` and `activity_tags` empty with their three indexes; Tags is off
+  after the update and the save form then asks no tags; companions as before ("Who was there" on the card,
+  "with DEVCHECK Ana" on the row); with Tags on, `record save --tag` stores `DEVCHECK` tags, the card lists
+  them under "Tags" after "Who was there" and before the linked trail, and the row still names people only;
+  the save form asks Tags last, offers the last activity's tags, and "Add a companion" then "Add a tag"
+  leaves only the "New tag" box open; a tag typed and entered is selected among the tags only, and a
+  discarded form stores none; the Tags page's rename ("Rename tag", "Tag renamed"), the merge it asks for
+  ("Merge tag" quoting both names) and the delete ("Delete tag", the count, "The activities are kept"),
+  the card following each and the activity kept, then "No tags yet. Add tags when you save an activity.";
+  Tags off hides the card's block and the page still opens, on again shows it without a restart; `cleanup`
+  deletes the `DEVCHECK` tags last and leaves no `DEVCHECK` row or orphan link; the log holds `tag renamed`,
+  `tags merged` and `tag deleted` with ids and counts only, and no `error` line. Seen: cleanup deleting the
+  activity shown on the map logs `warn error activity not found` (T-119); a `tap` reached the owner's
+  dictation bubble drawn over the form (T-198). Unobserved: the two boxes' order with the keyboard up
+  between the taps (it was closed between them); the toolkit's refusal to confirm a dialog on a real tag or
+  companion, since none was acted on. Owed, the owner's: whether the save form reads well with People and
+  Tags both on, and adding a tag with "+" with the phone's keyboard.

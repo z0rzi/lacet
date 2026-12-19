@@ -1,10 +1,12 @@
+import { LINKS_FIELDS, type NamedLinksPairCode } from '../fields/storedFields'
 import type { Loading } from './reply'
 
 interface LaunchSteps {
   launchResolved: boolean
   trails: boolean
   activities: boolean
-  companions: boolean
+  // Whether a named-links pair's names have loaded.
+  namesLoaded(pair: NamedLinksPairCode): boolean
   offlinePacks: boolean
   resumeSettled: boolean
 }
@@ -15,7 +17,7 @@ export function stillLoading(steps: LaunchSteps): Loading[] {
     [steps.launchResolved, 'launch'],
     [steps.trails, 'trails'],
     [steps.activities, 'activities'],
-    [steps.companions, 'companions'],
+    ...LINKS_FIELDS.map((field): [boolean, Loading] => [steps.namesLoaded(field.pair), field.noun.several]),
     [steps.offlinePacks, 'offline packs'],
     [steps.resumeSettled, 'recording'],
   ]

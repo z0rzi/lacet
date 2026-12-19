@@ -3,9 +3,9 @@ import { Ionicons } from '@expo/vector-icons'
 import type { FeatureIcon } from '../features/feature'
 import { useTheme } from '../theme/useTheme'
 
-// Who was there on an activity, as its card shows it: the names under their own label, so they are
-// not read as part of the description.
-export function WhoWasThere({ label, icon, names }: { label: string; icon: FeatureIcon; names: readonly string[] }) {
+// A links field's names on an activity, as its card shows them: under their own label and icon, so
+// they are not read as part of the description, nor as another field's names.
+export function LabelledNames({ label, icon, names }: { label: string; icon: FeatureIcon; names: readonly string[] }) {
   const c = useTheme()
   return (
     <View style={styles.block}>

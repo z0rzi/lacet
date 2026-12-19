@@ -15,7 +15,7 @@ export const saved = (id: number, factor: number, sport: Sport = 'hike'): Activi
   weather: null,
   sport,
   comments: null,
-  people: [],
+  people: [], tags: [],
   linkedTrailId: null,
   metrics: { distanceMeters: 3000, durationSeconds: 3600, elevationGainMeters: 0, elevationLossMeters: 0 },
   geometry: { segments: [walk([{ meters: 3000, factor }])] },

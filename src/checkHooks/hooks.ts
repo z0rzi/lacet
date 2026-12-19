@@ -2,7 +2,7 @@ import type { ShowActivityOutcome } from '../activities/showActivity'
 import type { ActivityFormFields } from '../data/activities/types'
 import type { Difficulty } from '../data/trails/types'
 import { EFFORTS, type Effort } from '../features'
-import { readFieldValues } from '../fields/storedFields'
+import { byLinks, LINKS_FIELDS, readFieldValues, type LinksValues, type NameNoun } from '../fields/storedFields'
 import type { FollowMode } from '../map/followCamera'
 import type { MapMode } from '../map/mapMode'
 import type { LoadedRecording } from '../recording/mapRecording'
@@ -45,8 +45,9 @@ type CaptureCheckRefusal = Exclude<CaptureCheck, 'ready'>
 
 type Kind = Selection['kind']
 
-// What the hooks list and delete: a trail, an activity, or a companion saved with one.
-type ItemKind = Kind | 'companion'
+// What the hooks list and delete: a trail, an activity, or a name saved with one (a companion, a tag),
+// by what its field calls one.
+type ItemKind = Kind | NameNoun
 
 // A trail or an activity, by its id.
 type ItemRef = { kind: Kind; id: number }
@@ -74,7 +75,7 @@ interface HookFolderImport {
 export interface Cores {
   readState(): StateRead
   recordingPhase(): RecordingPhase
-  // The trails, the activities or the companions, as their screen shows them.
+  // The trails, the activities or a links field's names, as their screen shows them.
   listed(kind: ItemKind): Listed[]
   showTrail(id: number): ShowTrailOutcome
   showActivity(id: number): ShowActivityOutcome
@@ -82,7 +83,7 @@ export interface Cores {
   // The database's consistent copy and the preferences without the last camera, in the hook folder.
   takeSnapshot(): Promise<SnapshotFiles>
   // As the screen's delete does: a trail goes with its offline map, its activities unlinked; a
-  // companion goes with its links, its activities kept.
+  // name goes with its links, its activities kept.
   deleteItem(kind: ItemKind, id: number): Promise<void>
   importTrail(request: HookFolderImport): Promise<{ ok: true; id: number } | { ok: false; failure: GpxImportFailure }>
   liveSession(): LiveSession | null
@@ -157,8 +158,9 @@ function sportOrDefault(value: unknown): Sport {
 }
 
 // What a request carries besides the arguments its hook reads.
-function noOtherArguments(rest: Record<string, unknown>): void {
-  if (Object.keys(rest).length > 0) throw new Error(`unknown arguments: ${Object.keys(rest).join(', ')}`)
+function noOtherArguments(rest: Record<string, unknown>, allowed: string[] = []): void {
+  const unknown = Object.keys(rest).filter((key) => !allowed.includes(key))
+  if (unknown.length > 0) throw new Error(`unknown arguments: ${unknown.join(', ')}`)
 }
 
 function importArguments(args: Record<string, unknown>): HookFolderImport {
@@ -167,9 +169,9 @@ function importArguments(args: Record<string, unknown>): HookFolderImport {
   return { file: hookFolderFile(file), name: trailName(name), difficulty: difficulty(level), sport: sportOrDefault(chosen) }
 }
 
-// Activities first, so a trail's delete has no DEVCHECK activity left to unlink, and a
-// companion's none left to leave.
-const CLEANUP_ORDER: ItemKind[] = ['activity', 'trail', 'companion']
+// Activities first, so a trail's delete has no DEVCHECK activity left to unlink, and a name's none
+// left to leave; the names in the feature list's order.
+const CLEANUP_ORDER: ItemKind[] = ['activity', 'trail', ...LINKS_FIELDS.map((field) => field.noun.one)]
 
 // Every DEVCHECK item, each delete apart: one that fails is named and the rest still go.
 async function deleteEveryDevcheckItem(cores: Cores) {
@@ -214,10 +216,10 @@ function startArguments(args: Record<string, unknown>): { sport: Sport } {
   return { sport: sportOrDefault(chosen) }
 }
 
-// The companions a request names, none when it names none.
-function givenPeople(value: unknown): string[] {
+// The names a request gives a links field, by the field's code, none when it gives none.
+function givenNames(value: unknown, code: string): string[] {
   if (value === undefined) return []
-  if (!Array.isArray(value) || !value.every((name) => typeof name === 'string')) throw new Error('people must be a list of names')
+  if (!Array.isArray(value) || !value.every((name) => typeof name === 'string')) throw new Error(`${code} must be a list of names`)
   return value
 }
 
@@ -227,14 +229,17 @@ interface SaveArguments {
   effort: Effort | null
   // The sport that replaces the recording's; the recording's when absent.
   sport: Sport | undefined
-  people: string[]
+  // Each links field's names, by the field's code.
+  links: LinksValues
 }
 
+// A links field's names are given under the field's code: `people`, `tags`.
 function saveArguments(args: Record<string, unknown>): SaveArguments {
-  const { name, effort, sport: chosen, people, ...rest } = args
-  noOtherArguments(rest)
+  const { name, effort, sport: chosen, ...rest } = args
+  noOtherArguments(rest, LINKS_FIELDS.map((field) => field.code))
   if (typeof name !== 'string') throw new Error('name must be a string')
-  return { name, effort: givenEffort(effort), sport: givenSport(chosen), people: givenPeople(people) }
+  const links = byLinks((field) => givenNames(rest[field.code], field.code))
+  return { name, effort: givenEffort(effort), sport: givenSport(chosen), links }
 }
 
 // Every hook the app answers, by the name the toolkit sends.
@@ -286,13 +291,13 @@ export const HOOKS: Record<string, Hook<Cores>> = {
   }),
   'record-save': hook<SaveArguments, Cores>({
     parse: saveArguments,
-    guards: [mapInFront, agentSessionOnly, pausedOnly, devcheckOnly(({ name, people }) => [name, ...people])],
-    run: async ({ name, effort, sport, people }, cores) => {
+    guards: [mapInFront, agentSessionOnly, pausedOnly, devcheckOnly(({ name, links }) => [name, ...Object.values(links).flat()])],
+    run: async ({ name, effort, sport, links }, cores) => {
       const sessionId = agentSessionId(cores)
       await cores.stopForSave()
       const recording = await cores.loadRecording()
       if (!recording || recording.session.id !== sessionId) throw new Error('the agent session ended before its save')
-      const fields = readFieldValues({ effort }, { people })
+      const fields = readFieldValues({ effort }, links)
       const activityId = await cores.saveRecording(recording, { name, sport: sport ?? recording.session.sport, ...fields })
       await cores.agentSession.drop()
       return ok({ sessionId, activityId })

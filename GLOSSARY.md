@@ -35,7 +35,7 @@ _Avoid_: group, siblings (as the whole), linked set
 
 **Pin**:
 The mark at the start of a trail or activity in the overview: a teardrop whose tip is on the start
-point, with a tag beside it that gives the distance. With trails shown, a family has one pin, its
+point, with a plate beside it that gives the distance. With trails shown, a family has one pin, its
 trail's.
 _Avoid_: marker, flag, annotation
 
@@ -158,6 +158,12 @@ _Avoid_: attribute, property, column
 Someone who was on an outing with the walker, chosen on the save form. A group that always goes
 together, such as a club, may be one companion.
 _Avoid_: person, friend, participant, member
+
+**Tag**:
+A word of the walker's own given to an activity on the save form, such as "sunrise" or "with the
+dog": what kind of outing it was, as opposed to a companion, who is someone. The plate beside a
+pin, which gives the distance, is not one.
+_Avoid_: label, category, keyword
 
 **Intended sport**:
 The sport a trail is meant for, asked when the trail is added. It is the sport a recording started
