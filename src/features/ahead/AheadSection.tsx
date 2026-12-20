@@ -3,7 +3,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useCroppedAccessibility, usePartShown } from '../../card/partShown'
 import type { SectionProps } from '../../card/sectionProps'
 import { trailAhead, type RouteDisplay } from '../../elevation'
-import { movingTimes } from '../../movingTime/personalCurve'
+import { movingTimes } from '../../movingTime/movingTimes'
 import { useCurveAndForm } from '../../recording/useCurveAndForm'
 import type { Sport } from '../../sport/sport'
 import { useTheme } from '../../theme/useTheme'
@@ -24,7 +24,7 @@ export function AheadSection(props: SectionProps) {
   return <AheadLines sport={props.sport} display={props.display} puck={props.puck} />
 }
 
-// Laid out while nothing of them is shown too, on the curve and the Form then held: the curve is asked
+// Laid out while nothing of them is shown too, on the curves and the Form then held: the curves are asked
 // for and the Form measured only while they are. As the head of the collapsed card the first line alone
 // shows, so when it wraps its icon stays beside its first words, and the others are kept from a screen
 // reader.
@@ -33,8 +33,8 @@ function AheadLines({ sport, display, puck }: { sport: Sport; display: RouteDisp
   const seen = usePartShown() !== 'none'
   const lineAccessibility = useCroppedAccessibility()
   const iconRow = { height: aheadLineHeight(useWindowDimensions().fontScale) }
-  const { curve, form } = useCurveAndForm(sport, display.profile, seen)
-  const times = movingTimes(curve, form)
+  const { curve, form, companionCurves } = useCurveAndForm(sport, display.profile, seen)
+  const times = movingTimes(curve, form, companionCurves)
   return (
     <View style={styles.ahead}>
       {formatTrailAhead(puck === null ? null : trailAhead(display, puck, times)).map((line, index) => (

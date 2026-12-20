@@ -2,7 +2,7 @@ import { applyPause, applyRelaunch, applyResume, fixesInSegment, movingElapsedMs
 import { RecordingSession } from '../../data/activities/types'
 
 const base: RecordingSession = {
-  id: 1, startedAt: 1000, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: 1000, sport: 'hike',
+  id: 1, startedAt: 1000, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: 1000, sport: 'hike', company: [],
 }
 
 describe('movingElapsedMs', () => {

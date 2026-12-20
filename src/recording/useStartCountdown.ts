@@ -13,7 +13,7 @@ interface Run {
 }
 
 // The start sheet's countdown, from its presentation: `onDue` is called once when it is full. A
-// touched sport stops it for good; closing the sheet or the app leaving the foreground cancels it.
+// touched choice stops it for good; closing the sheet or the app leaving the foreground cancels it.
 export function useStartCountdown(onDue: () => void) {
   const [run, setRun] = useState<Run | null>(null)
   const [now, setNow] = useState(0)

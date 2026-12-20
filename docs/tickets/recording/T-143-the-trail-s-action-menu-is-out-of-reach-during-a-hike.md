@@ -29,7 +29,7 @@ Found in the code (2026-12-02):
   summary row and a ✕ (stop recording along this trail), the ahead lines, the description. It
   has no ⋮.
 - Since the activity's sport (2026-12-10 reading): the title row reads "{Sport} along {name}"
-  and carries a pencil (`IconButton`, opens `SportSheet` through `useSportChangeSheet`) before
+  and carries a pencil (`IconButton`, opens `SportSheet` through `useEditSheet`) before
   the ✕. The pencil shows with no trail followed too; the ✕ only along a trail.
 - `ActionsMenu` (`src/components/ActionsMenu.tsx`) draws any `ActionItem[]`, and
   `trailActionItems` (`src/trails/trailActions.ts`) is pure. `TrailActions` holds the hooks and

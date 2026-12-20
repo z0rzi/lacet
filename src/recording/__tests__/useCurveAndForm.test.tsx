@@ -1,16 +1,23 @@
 jest.mock('../../log', () => ({ ...jest.requireActual('../../log/errorClass'), ...jest.requireActual('../../log/decimals'), logEvent: jest.fn() }))
+jest.mock('../../async/nextFrame', () => ({ nextFrame: jest.fn(async () => {}) }))
 jest.mock('../../data/activities', () => ({
-  // No saved outing is ever read: each sport keeps the curve a test gives it.
+  // No saved outing is ever read: each sport keeps the curve a test gives it, unless a test saves one.
   activitiesRepository: { listOverviewRows: jest.fn(() => new Promise(() => {})), getActivity: jest.fn() },
 }))
 jest.mock('../../data/trails', () => ({ trailsRepository: { getTrail: jest.fn() } }))
 
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
-import type { LiveTrackPoint } from '../../data/activities/types'
+import { activitiesRepository } from '../../data/activities'
+import type { LiveTrackPoint, RecordingSession } from '../../data/activities/types'
 import { buildElevationProfile, perBand, type ElevationProfile } from '../../elevation'
+import { changeActivities, saveHistory } from '../../movingTime/__tests__/support/curveStore'
+import { saved } from '../../movingTime/__tests__/support/savedActivities'
 import { walk } from '../../movingTime/__tests__/support/walks'
+import type { CompanionCurve } from '../../movingTime/companionCurve'
 import { useCurveStore } from '../../movingTime/curveStore'
+import { movingTimes } from '../../movingTime/movingTimes'
 import { startingCurve } from '../../movingTime/personalCurve'
+import { usePreferencesStore } from '../../settings/preferencesStore'
 import type { Sport } from '../../sport/sport'
 import { useRecordingStore } from '../recordingStore'
 import { useCurveAndForm } from '../useCurveAndForm'
@@ -37,7 +44,7 @@ const record = (points: ReturnType<typeof walk>) => act(() => useRecordingStore.
 
 beforeEach(() => {
   useRecordingStore.getState().reset()
-  useCurveStore.setState({ curves })
+  useCurveStore.setState({ curves, companionCurves: {} })
   act(() => {
     root = create(<Holder sport="hike" />)
   })
@@ -46,7 +53,7 @@ beforeEach(() => {
 afterEach(() => act(() => root.unmount()))
 
 test('the Form follows the recording', () => {
-  expect(current()).toEqual({ curve: curves.hike, form: 1 })
+  expect(current()).toEqual({ curve: curves.hike, form: 1, companionCurves: [] })
   record(walk([{ meters: 3000, factor: 0.8 }]))
   expect(current().form).toBeCloseTo(0.8, 2)
 })
@@ -61,7 +68,7 @@ test("a change of sport measures the Form of the whole recording against the new
 test('a sport with no curve has none to bend', () => {
   record(walk([{ meters: 3000, factor: 0.8 }]))
   act(() => root.update(<Holder sport="ride" />))
-  expect(current()).toEqual({ curve: null, form: 1 })
+  expect(current()).toEqual({ curve: null, form: 1, companionCurves: [] })
 })
 
 describe('along the trail followed', () => {
@@ -136,5 +143,76 @@ describe('along the trail followed', () => {
     expect(current().form).toBe(1)
     act(() => root.update(<Holder sport="hike" trail={climb} />))
     expect(current().form).toBeCloseTo(0.8, 2)
+  })
+})
+
+describe("the session's company", () => {
+  const companion = (factor: number): CompanionCurve => ({ ...learned(factor), alone: [] })
+  const session: RecordingSession = {
+    id: 7, startedAt: 0, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: 0, sport: 'hike', company: [],
+  }
+  const goWith = (company: string[]) => act(() => useRecordingStore.getState().setSession({ ...session, company }))
+  // The time over flat ground the sport's formula gives 100 s for.
+  const time = () => {
+    const { curve, form, companionCurves } = current()
+    return movingTimes(curve, form, companionCurves)!.over('flat', 100)
+  }
+
+  beforeEach(() => act(() => useCurveStore.setState({
+    companionCurves: { hike: new Map([['ash', companion(1.5)], ['birch', companion(2)]]) },
+  })))
+
+  afterEach(() => usePreferencesStore.setState({ featureSwitches: {} }))
+
+  test('a change of company changes the times with no new fix, and the Form is kept', () => {
+    record(walk([{ meters: 3000, factor: 1.2 }]))
+    const { form } = current()
+    expect(form).toBeCloseTo(1.2, 2)
+    expect(time()).toBeCloseTo(120, 0)
+    goWith(['Ash'])
+    expect(time()).toBeCloseTo(150)
+    goWith(['Ash', 'Birch'])
+    expect(time()).toBeCloseTo(200)
+    expect(current().form).toBe(form)
+    goWith([])
+    expect(time()).toBeCloseTo(120, 0)
+  })
+
+  test('with People off the times keep following it', () => {
+    goWith(['Ash'])
+    act(() => {
+      usePreferencesStore.setState({ featureSwitches: { people: false } })
+    })
+    expect(time()).toBeCloseTo(150)
+    goWith(['Birch'])
+    expect(time()).toBeCloseTo(200)
+  })
+
+  describe('with saved outings', () => {
+    const repo = jest.mocked(activitiesRepository)
+
+    beforeEach(() => {
+      repo.listOverviewRows.mockClear()
+      act(() => useCurveStore.setState({ companionCurves: {} }))
+      saveHistory([saved(1, 1), { ...saved(2, 1.5), people: ['Ash'] }])
+    })
+
+    afterEach(() => repo.listOverviewRows.mockImplementation(() => new Promise(() => {})))
+
+    test('its curves are read only while the times are shown', async () => {
+      act(() => root.update(<Holder sport="hike" shown={false} />))
+      await act(async () => changeActivities())
+      await act(async () => goWith(['Ash']))
+      expect(repo.listOverviewRows).not.toHaveBeenCalled()
+      expect(current().companionCurves).toEqual([])
+      await act(async () => root.update(<Holder sport="hike" />))
+      expect(time()).toBeCloseTo(150, 0)
+    })
+
+    test('a companion added while the times are shown is read at once', async () => {
+      await act(async () => changeActivities())
+      await act(async () => goWith(['Ash']))
+      expect(time()).toBeCloseTo(150, 0)
+    })
   })
 })

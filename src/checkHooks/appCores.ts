@@ -5,7 +5,7 @@ import { installedBuild } from '../log'
 import { useOfflineStore } from '../map/offline/offlineStore'
 import { mapMode } from '../map/mapMode'
 import type { OfflineController } from '../map/provider/types'
-import { loadRecording, saveRecording, startFromMap, stopForSave } from '../recording/mapRecording'
+import { fieldsWithNothingEntered, loadRecording, saveRecording, startFromMap, stopForSave } from '../recording/mapRecording'
 import { checkForCapture, discardRecording, pauseRecording, resumeRecording } from '../recording/recordingController'
 import { currentRecordingPhase, useRecordingStore } from '../recording/recordingStore'
 import { useActivitiesStore } from '../store/activitiesStore'
@@ -76,12 +76,13 @@ export function appCores(controller: OfflineController): Cores {
       importTrail({ uri: fileUri(`${hookFolderPath()}/${file}`), name, difficulty, sport }),
     liveSession,
     agentSession: agentSessionRecord,
-    startRecording: (sport) => startFromMap(checkForCapture, sport, 'check-hook'),
+    startRecording: (sport, company) => startFromMap(checkForCapture, sport, company, 'check-hook'),
     pauseRecording,
     resumeRecording: () => resumeRecording(checkForCapture),
     discardRecording,
     stopForSave,
     loadRecording,
+    fieldsWithNothingEntered,
     saveRecording,
     prepareLaunch,
   }

@@ -161,18 +161,22 @@ export const WRITE_COMMANDS = {
     needs: 'copy',
   }),
   'record-start': entry({
-    usage: `record start [--sport ${SPORTS.join('|')}]`,
+    usage: `record start [--sport ${SPORTS.join('|')}] [--with <name>]...`,
     help: [
-      'start an agent session through a check hook, a hike unless --sport says otherwise;',
+      'start an agent session through a check hook, a hike unless --sport says otherwise,',
+      'with the companion each --with names (repeat it), none without;',
       'refused, never prompting, when a permission is missing, location is off, the app',
       'is behind or a recording is live',
     ],
     parse: (args: string[]) => {
-      const { values, positionals } = options(args, { sport: { type: 'string', default: DEFAULT_SPORT } })
-      exactly(positionals, 0, 'record start [--sport <sport>]')
-      return { sport: sportOption(values.sport) }
+      const { values, positionals } = options(args, {
+        sport: { type: 'string', default: DEFAULT_SPORT },
+        with: { type: 'string', multiple: true, default: [] },
+      })
+      exactly(positionals, 0, 'record start [--sport <sport>] [--with <name>]...')
+      return { sport: sportOption(values.sport), people: values.with }
     },
-    run: async (c) => recordReport('record-start', await hookData('record-start', { sport: c.sport })),
+    run: async (c) => recordReport('record-start', await hookData('record-start', { sport: c.sport, people: c.people })),
     step: { refused: A_RECORDING },
     startsTheRecorder: true,
     needs: 'copy',
@@ -185,23 +189,24 @@ export const WRITE_COMMANDS = {
     help: [
       'save the paused recording as the activity <name>, linked to the trail shown,',
       "with the recording's sport unless --sport says otherwise, no effort unless",
-      '--effort gives one, the companion each --with names and the tag each --tag',
-      'names (repeat either)',
+      "--effort gives one, the recording's company unless --with names another, and",
+      'the tag each --tag names (repeat --with or --tag for more)',
     ],
     parse: (args: string[]) => {
       const { values, positionals } = options(args, {
         effort: { type: 'string' },
         sport: { type: 'string' },
-        with: { type: 'string', multiple: true, default: [] },
-        tag: { type: 'string', multiple: true, default: [] },
+        with: { type: 'string', multiple: true },
+        tag: { type: 'string', multiple: true },
       })
       const [name] = exactly(positionals, 1, 'record save <name>')
       return {
         name,
         effort: values.effort === undefined ? undefined : effortOption(values.effort),
         sport: values.sport === undefined ? undefined : sportOption(values.sport),
-        // Each links field's names, under the field's code (src/features/*), as the save hook reads
-        // them; the cross-check test holds the codes to the app's.
+        // The names given to each links field, under the field's code (src/features/*), as the save
+        // hook reads them, which keeps the recording's where none are given; the cross-check test
+        // holds the codes to the app's.
         names: { people: values.with, tags: values.tag },
       }
     },

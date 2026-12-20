@@ -30,7 +30,7 @@ describe.each(LINKS_FIELDS.map((field) => [field.noun.several, field] as const))
   const table = getTableName(NAMED_LINKS_PAIRS[field.pair].names)
 
   async function savedWith(names: string[], startedAt: number): Promise<number> {
-    return activities.saveActivity(await activities.startSession(startedAt, 'hike'), { ...INPUT, [field.code]: names, startedAt })
+    return activities.saveActivity(await activities.startSession(startedAt, 'hike', []), { ...INPUT, [field.code]: names, startedAt })
   }
 
   const withNames = (names: string[]) => ({ [field.code]: names })
@@ -173,7 +173,7 @@ describe('the companions and the tags side by side', () => {
   const tags = sqliteNamesRepository('tags')
 
   async function savedWith(people: string[], tagged: string[], startedAt: number): Promise<number> {
-    return activities.saveActivity(await activities.startSession(startedAt, 'hike'), { ...INPUT, people, tags: tagged, startedAt })
+    return activities.saveActivity(await activities.startSession(startedAt, 'hike', []), { ...INPUT, people, tags: tagged, startedAt })
   }
 
   const namesOf = async (repository: typeof companions) =>

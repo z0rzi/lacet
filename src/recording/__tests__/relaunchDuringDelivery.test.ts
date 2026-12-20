@@ -32,7 +32,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 it('keeps a delivery stored between the relaunch reading the track and showing it', async () => {
   const now = Date.now()
   const session: RecordingSession = {
-    id: 7, startedAt: now - 60_000, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: now - 60_000, sport: 'hike',
+    id: 7, startedAt: now - 60_000, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: now - 60_000, sport: 'hike', company: [],
   }
   const stored: LiveTrackPoint[] = [{ lat: 45, lng: 6, ele: null, t: now - 5_000, segment: 0 }]
   let releaseRead!: () => void
@@ -70,7 +70,7 @@ it('shows the recording once its wait behind a delivery that never settles passe
     repo.getSessionPoints.mockClear()
     const now = Date.now()
     const session: RecordingSession = {
-      id: 8, startedAt: now - 60_000, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: now - 60_000, sport: 'hike',
+      id: 8, startedAt: now - 60_000, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: now - 60_000, sport: 'hike', company: [],
     }
     const stored: LiveTrackPoint[] = [{ lat: 45, lng: 6, ele: null, t: now - 5_000, segment: 0 }]
     let releaseDelivery!: () => void

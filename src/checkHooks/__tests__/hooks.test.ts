@@ -97,10 +97,11 @@ function fakeCores(recording: RecordingPhase = 'idle') {
     loadRecording: jest.fn<ReturnType<Cores['loadRecording']>, []>(async () => {
       calls.push('load')
       return live && {
-        session: { id: live.id, startedAt: 0, linkedTrailId: null, pausedAt: 1, pausedMs: 0, currentSegment: 0, segmentStartedAt: 0, sport: 'walk' },
+        session: { id: live.id, startedAt: 0, linkedTrailId: null, pausedAt: 1, pausedMs: 0, currentSegment: 0, segmentStartedAt: 0, sport: 'walk', company: ['Zoé'] },
         segments: [],
       }
     }),
+    fieldsWithNothingEntered: (session) => ({ effort: null, rating: null, weather: null, comments: null, people: session.company, tags: [] }),
     saveRecording: jest.fn(async ({ session }: { session: { id: number } }) => {
       calls.push(`save ${session.id}`)
       live = null
@@ -512,14 +513,19 @@ describe('record-start', () => {
     expect(kept).toBe(42)
   })
 
-  it('starts a hike when no sport is given', async () => {
+  it('starts a hike with no company when none is given', async () => {
     await dispatch('record-start')
-    expect(cores.startRecording).toHaveBeenCalledWith('hike')
+    expect(cores.startRecording).toHaveBeenCalledWith('hike', [])
   })
 
   it('starts with the sport given', async () => {
     await expect(dispatch('record-start', { sport: 'trail-run' })).resolves.toMatchObject({ reply: 'ok' })
-    expect(cores.startRecording).toHaveBeenCalledWith('trail-run')
+    expect(cores.startRecording).toHaveBeenCalledWith('trail-run', [])
+  })
+
+  it('starts with the company given', async () => {
+    await expect(dispatch('record-start', { people: ['Ana', 'Ben'] })).resolves.toMatchObject({ reply: 'ok' })
+    expect(cores.startRecording).toHaveBeenCalledWith('hike', ['Ana', 'Ben'])
   })
 
   it.each([
@@ -527,6 +533,9 @@ describe('record-start', () => {
     [{ sport: 'Ride' }, 'sport must be one of walk, hike, run, trail-run, ride'],
     [{ sport: null }, 'sport must be one of walk, hike, run, trail-run, ride'],
     [{ effort: 'easy' }, 'unknown arguments: effort'],
+    [{ people: 'Ana' }, 'people must be a list of names'],
+    [{ people: ['Ana', ' '] }, 'people must be a list of names'],
+    [{ tags: ['snow'] }, 'unknown arguments: tags'],
   ])('refuses the arguments %j', async (args, reason) => {
     await expect(dispatch('record-start', args)).resolves.toEqual({ reply: 'refused', reason })
     expect(cores.startRecording).not.toHaveBeenCalled()
@@ -585,20 +594,20 @@ describe('the hooks on the live recording', () => {
       data: { sessionId: 42, activityId: 31 },
     })
     expect(calls).toEqual(['stop for save', 'load', 'save 42'])
-    expect(cores.saveRecording).toHaveBeenCalledWith(expect.anything(), { name: 'climb', effort: 'hard', rating: null, weather: null, sport: 'walk', comments: null, people: [], tags: [] })
+    expect(cores.saveRecording).toHaveBeenCalledWith(expect.anything(), { name: 'climb', effort: 'hard', rating: null, weather: null, sport: 'walk', comments: null, people: ['Zoé'], tags: [] })
     expect(kept).toBeNull()
   })
 
-  it('saves it with the companions given', async () => {
+  it("saves it with the companions given, in place of the recording's company", async () => {
     anAgentSession(true)
     await expect(dispatch('record-save', { name: 'climb', people: ['Ana', 'Ben'] })).resolves.toMatchObject({ reply: 'ok' })
     expect(cores.saveRecording).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ people: ['Ana', 'Ben'] }))
   })
 
-  it('saves with no companion when none is given', async () => {
+  it("keeps the recording's company when no companion is given", async () => {
     anAgentSession(true)
     await dispatch('record-save', { name: 'climb' })
-    expect(cores.saveRecording).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ people: [] }))
+    expect(cores.saveRecording).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ people: ['Zoé'] }))
   })
 
   it('saves it with the tags given, beside its companions', async () => {

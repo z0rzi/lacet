@@ -203,9 +203,10 @@ describe("the toolkit's reading of a check hook's reply", () => {
       discardRecording: async () => {},
       stopForSave: async () => {},
       loadRecording: async () => ({
-        session: { id: sessionId, startedAt: 0, linkedTrailId: null, pausedAt: 1, pausedMs: 0, currentSegment: 0, segmentStartedAt: 0, sport: 'hike' },
+        session: { id: sessionId, startedAt: 0, linkedTrailId: null, pausedAt: 1, pausedMs: 0, currentSegment: 0, segmentStartedAt: 0, sport: 'hike', company: [] },
         segments: [],
       }),
+      fieldsWithNothingEntered: (session) => ({ effort: null, rating: null, weather: null, comments: null, people: session.company, tags: [] }),
       saveRecording: async () => 31,
       deleteItem: async (_kind, id) => {
         if (id === 9) throw new Error('database is locked')
@@ -292,6 +293,7 @@ describe("the toolkit's reading of a check hook's reply", () => {
   it.each([
     ['record-start', 'idle', {}, 'recording 42 started'],
     ['record-start', 'idle', { sport: 'ride' }, 'recording 42 started'],
+    ['record-start', 'idle', { people: ['Ana'] }, 'recording 42 started'],
     ['record-pause', 'recording', {}, 'recording 42 paused'],
     ['record-resume', 'paused', {}, 'recording 42 resumed'],
     ['record-discard', 'paused', {}, 'recording 42 discarded'],
@@ -386,8 +388,8 @@ describe("the toolkit's copies of the app's values", () => {
   })
 
   it("gives record save the names of every links field of the app, by the field's code", () => {
-    expect(parseCommand(['record', 'save', 'climb'])).toEqual(
-      expect.objectContaining({ names: Object.fromEntries(LINKS_FIELDS.map((field) => [field.code, []])) }),
+    expect(parseCommand(['record', 'save', 'climb', '--with', 'Ana', '--tag', 'Ana'])).toEqual(
+      expect.objectContaining({ names: Object.fromEntries(LINKS_FIELDS.map((field) => [field.code, ['Ana']])) }),
     )
   })
 })

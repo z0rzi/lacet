@@ -1,5 +1,5 @@
 import type { ActivitySummary } from '../data/activities/types'
-import { factorOfFlatKmh, perBand, type BandMultipliers, type MovingTimes, type StretchBand } from '../elevation'
+import { factorOfFlatKmh, perBand, type BandMultipliers, type StretchBand } from '../elevation'
 import { SPORT_CODES, sportInfo, type Sport } from '../sport/sport'
 import { totalWalked, type OutingMeasure, type Walked } from './outingMeasure'
 
@@ -8,10 +8,9 @@ const MAX_OUTINGS = 20
 const MIN_OUTINGS = 5
 const MIN_OUTING_METERS = 2000
 const MIN_BAND_METERS = 500
-const MIN_LEARNED_OUTINGS = 3
 
 // The walker's time over the sport's formula time, per Slope band. The formula time is Tobler's times
-// `formulaFactor`.
+// `formulaFactor`. A Companion curve is the same, of the outings a companion was on.
 export interface PersonalCurve {
   formulaFactor: number
   multipliers: BandMultipliers
@@ -27,17 +26,19 @@ export function curveSeconds(curve: PersonalCurve, band: StretchBand, toblerSeco
   return toblerSeconds * curve.formulaFactor * curve.multipliers[band]
 }
 
-// The walker's moving times: the curve's bent by their Form, none without a curve. They are Rough times
-// when too few outings stand behind it.
-export function movingTimes(curve: PersonalCurve | null, form: number): MovingTimes | null {
-  if (curve === null) return null
-  return {
-    over: (band, toblerSeconds) => form * curveSeconds(curve, band, toblerSeconds),
-    rough: curve.qualified < MIN_LEARNED_OUTINGS,
-  }
+// The curve's time over all the ground measured of an outing.
+export function curveSecondsOver(curve: PersonalCurve, measure: OutingMeasure): number {
+  return Object.values(perBand((band) => curveSeconds(curve, band, measure[band].toblerSeconds)))
+    .reduce((sum, seconds) => sum + seconds)
 }
 
-// The outings a sport's curve is read from, the most recent first.
+// Whether enough ground was measured of an outing for a curve to be learned from it.
+export function qualifies(measure: OutingMeasure): boolean {
+  return totalWalked(Object.values(measure)).meters >= MIN_OUTING_METERS
+}
+
+// The outings a sport's curve is read from, the most recent first: of all the saved ones for the
+// walker's, of those a companion was on for theirs.
 export function outingIds(summaries: ActivitySummary[], sport: Sport, now: number): number[] {
   const outings = summaries
     .filter((a) => a.sport === sport && a.metrics.distanceMeters >= MIN_OUTING_METERS)
@@ -50,8 +51,8 @@ export function outingIds(summaries: ActivitySummary[], sport: Sport, now: numbe
 export function personalCurve(outings: OutingMeasure[], formulaFactor: number): PersonalCurve {
   const timeRatio = (walked: Walked): number => walked.movingSeconds / (walked.toblerSeconds * formulaFactor)
   const qualifying = outings
+    .filter(qualifies)
     .map((bands) => ({ bands, whole: totalWalked(Object.values(bands)) }))
-    .filter(({ whole }) => whole.meters >= MIN_OUTING_METERS)
     .sort((a, b) => timeRatio(a.whole) - timeRatio(b.whole))
   const counted = qualifying.slice(0, Math.max(1, Math.floor(qualifying.length / 2)))
   const wholeFactor = counted.length === 0 ? 1 : timeRatio(totalWalked(counted.map(({ whole }) => whole)))

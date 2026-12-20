@@ -33,7 +33,7 @@ const evenMultipliers = (factor: number) => perBand(() => factor)
 // The formula's own times, whatever the slope.
 const formula = evenMultipliers(1)
 
-// What is ahead for a walker with these multipliers on Tobler's time, none for one with no times.
+// What is ahead on an outing with these multipliers on Tobler's time, none for one with no times.
 const trailAhead = (display: RouteDisplay, at: number, multipliers: BandMultipliers | null) =>
   ahead(display, at, multipliers && { over: (band, seconds) => seconds * multipliers[band], rough: true })
 

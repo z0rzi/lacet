@@ -2,11 +2,9 @@ import { saveFormName } from '../activities/defaultName'
 import { createSerialQueue } from '../async/serialQueue'
 import { activitiesRepository } from '../data/activities'
 import { trailsRepository } from '../data/trails'
-import { savedFieldValues } from '../fields/fields'
 import { errorClass, logEvent } from '../log'
-import { loadRecording, saveRecording, stopForSave } from '../recording/mapRecording'
+import { fieldsWithNothingEntered, loadRecording, saveRecording, stopForSave } from '../recording/mapRecording'
 import { pauseRecording } from '../recording/recordingController'
-import { usePreferencesStore } from '../settings/preferencesStore'
 import { markThrownAwayByOwner, openCopy, throwCopyAway, type ThrownAwayBy } from './checkCopies'
 import { stopFakePosition } from './fakePosition'
 import { messageOf } from './hook'
@@ -22,7 +20,7 @@ async function saveLiveRecording(): Promise<number | null> {
   if (!recording) return null
   const { sport, linkedTrailId, startedAt } = recording.session
   const trailName = linkedTrailId === null ? null : ((await trailsRepository.getTrail(linkedTrailId))?.name ?? null)
-  const fields = savedFieldValues({}, usePreferencesStore.getState().featureSwitches)
+  const fields = fieldsWithNothingEntered(recording.session)
   return saveRecording(recording, { name: saveFormName(null, sport, trailName, startedAt).trim(), sport, ...fields })
 }
 

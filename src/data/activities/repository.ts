@@ -3,7 +3,7 @@ import type { Sport } from '../../sport/sport'
 import { Activity, ActivityOverviewRow, LiveTrackPoint, NewActivityInput, RecordingSession, TrackPoint } from './types'
 
 export interface ActivitiesRepository {
-  startSession(startedAt: number, sport: Sport): Promise<number>
+  startSession(startedAt: number, sport: Sport, company: readonly string[]): Promise<number>
   getActiveSession(): Promise<RecordingSession | null>
   appendPoints(sessionId: number, segment: number, points: TrackPoint[]): Promise<void>
   getSessionPoints(sessionId: number): Promise<LiveTrackPoint[]>
@@ -12,6 +12,7 @@ export interface ActivitiesRepository {
   markResumed(sessionId: number, pausedMs: number, currentSegment: number, segmentStartedAt: number): Promise<void>
   markLinkedTrail(sessionId: number, linkedTrailId: number | null): Promise<void>
   markSport(sessionId: number, sport: Sport): Promise<void>
+  markCompany(sessionId: number, company: readonly string[]): Promise<void>
   discardSession(sessionId: number): Promise<void>
   saveActivity(sessionId: number, input: NewActivityInput): Promise<number>
   listOverviewRows(): Promise<ActivityOverviewRow[]>

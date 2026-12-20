@@ -2,8 +2,9 @@ import type { ActivitySummary, TrackPoint } from '../../data/activities/types'
 import { buildElevationProfile, perBand, routeDisplay, trailAhead } from '../../elevation'
 import type { Sport } from '../../sport/sport'
 import { form } from '../form'
+import { movingTimes } from '../movingTimes'
 import { measureOuting, totalWalked, type OutingMeasure } from '../outingMeasure'
-import { movingTimes, outingIds, personalCurve, startingCurve } from '../personalCurve'
+import { outingIds, personalCurve, startingCurve } from '../personalCurve'
 import { trailMatcher } from '../trailMatcher'
 import { pointAt, toblerSeconds, walk, type Leg } from './support/walks'
 
@@ -23,7 +24,7 @@ const trailOn = (grade: number) => routeDisplay('trail', [walk([{ meters: 1500, 
 // The moving time over a trail of `grade` over Tobler's time on it: the factor the walker is given.
 const factorOn = (grade: number, outings: Track[], live: Track = [], followed: Track | null = null) => {
   const curve = curveOf(outings)
-  const { movingSeconds } = trailAhead(trailOn(grade), 0, movingTimes(curve, form(curve, live, elesOn(followed, live))))
+  const { movingSeconds } = trailAhead(trailOn(grade), 0, movingTimes(curve, form(curve, live, elesOn(followed, live)), []))
   return movingSeconds! / toblerSeconds(1500, grade)
 }
 
@@ -128,17 +129,17 @@ describe('the outings that count', () => {
     [3, [1, 1.2, 1.4], false],
     [5, [1, 1.2, 1.4, 1.1, 1.3], false],
   ])('with %i qualifying, however few of them count, the times are rough below 3', (_, factors, rough) => {
-    expect(trailAhead(trailOn(0), 0, movingTimes(curveOf(factors.map((factor) => at(factor))), 1)).rough).toBe(rough)
+    expect(trailAhead(trailOn(0), 0, movingTimes(curveOf(factors.map((factor) => at(factor))), 1, [])).rough).toBe(rough)
   })
 
   test('one that does not qualify leaves the times rough', () => {
-    expect(trailAhead(trailOn(0), 0, movingTimes(curveOf([at(1), at(1.2), at(1, 1900)]), 1)).rough).toBe(true)
+    expect(trailAhead(trailOn(0), 0, movingTimes(curveOf([at(1), at(1.2), at(1, 1900)]), 1, [])).rough).toBe(true)
   })
 
   test("a sport's times are the walker's own whatever its formula starts from", () => {
     const curve = curveOf([at(0.6)], 0.5)
     expectFactor(curve.multipliers.flat, 1.2)
-    expectFactor(trailAhead(trailOn(0), 0, movingTimes(curve, 1)).movingSeconds! / toblerSeconds(1500, 0), 0.6)
+    expectFactor(trailAhead(trailOn(0), 0, movingTimes(curve, 1, [])).movingSeconds! / toblerSeconds(1500, 0), 0.6)
   })
 })
 
@@ -350,14 +351,14 @@ describe('the moving times', () => {
   const curve = { ...startingCurve('hike')!, multipliers: { ...perBand(() => 1), gentleUp: 0.8 } }
 
   test("are the band's multiplier, the sport's formula and the Form on Tobler's time", () => {
-    expect(movingTimes(curve, 1)!.over('flat', 100)).toBeCloseTo(100)
-    expect(movingTimes(curve, 1)!.over('gentleUp', 100)).toBeCloseTo(80)
-    expect(movingTimes(curve, 2)!.over('gentleUp', 100)).toBeCloseTo(160)
-    expect(movingTimes({ ...curve, formulaFactor: 0.5 }, 2)!.over('gentleUp', 100)).toBeCloseTo(80)
+    expect(movingTimes(curve, 1, [])!.over('flat', 100)).toBeCloseTo(100)
+    expect(movingTimes(curve, 1, [])!.over('gentleUp', 100)).toBeCloseTo(80)
+    expect(movingTimes(curve, 2, [])!.over('gentleUp', 100)).toBeCloseTo(160)
+    expect(movingTimes({ ...curve, formulaFactor: 0.5 }, 2, [])!.over('gentleUp', 100)).toBeCloseTo(80)
   })
 
   test('are none without a curve', () => {
-    expect(movingTimes(null, 1)).toBeNull()
+    expect(movingTimes(null, 1, [])).toBeNull()
   })
 })
 
@@ -457,7 +458,7 @@ describe('the curve of a sport with nothing learned', () => {
     ['run', 10],
     ['trail-run', 8.5],
   ] as const)('gives a %s %f km/h on the flat', (sport, kmh) => {
-    const { movingSeconds } = trailAhead(trailOn(0), 0, movingTimes(startingCurve(sport), 1))
+    const { movingSeconds } = trailAhead(trailOn(0), 0, movingTimes(startingCurve(sport), 1, []))
     expect((1.5 / movingSeconds!) * 3600).toBeCloseTo(kmh, 1)
   })
 

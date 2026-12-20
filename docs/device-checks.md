@@ -511,3 +511,17 @@ prefix (`IDEA-18` is `T-18`).
   light), under the 0.2 s the owner accepts. The owner judged the feel and the greens the same day. Owed:
   the lace in the status bar, on a phone that shows the icons of silent notifications; that the fade does
   not wait for the release when a recording's process died, since the app was ready at about the release.
+- **company-pace, the moving time at the pace of the slowest of the company** (T-174, spec `company-pace`) was
+  checked on the device on 2026-12-20, release build of `e441f861`, on faked rides of 2.4 km (three alone, one
+  with a companion A slower on the climb, one with A and a companion B). Confirmed: the start sheet's chips under
+  the sports, none selected, and none with People off; a chip tap stops the countdown, and "Start now" starts with
+  the company (`start started` `companions: 1`); the "+" box and its suggestions above the keyboard, a typed name
+  becoming a selected chip, and the sheet back down once the keyboard closes, as the People page's rename sheet; on
+  the pencil's sheet a chip tap leaves it open and a sport tap closes it; the company kept through a crash of the
+  process, selected on the save form, and one companion unpicked there left out of the activity; at the trail's
+  start "Trail end in 9 min (2.4 km)" with A, "5 min" with nobody, with no new fix between the two, and "~9 min"
+  with B, only seen in a group; the two curves read in 167 ms, B's in 35 ms; no `error` line, and no name in a
+  `recording` line. Seen: the app crashed as the form's save showed the activity, the activity whole (T-190); the
+  open card drawn once at its collapsed height after a change of company (T-212). Owed, the owner's: the start
+  sheet with its chips is as quick to pass as before; on a real outing with a slower companion picked at the start,
+  the time left at the start is close to the time the outing takes.

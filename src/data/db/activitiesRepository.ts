@@ -3,7 +3,7 @@ import { fieldColumnsOf } from '../../fields/storedFields'
 import { ActivitiesRepository } from '../activities/repository'
 import {
   deserializeActivityGeometry, inputToActivityValues, pointsToInsertValues,
-  rowToActivity, rowToLivePoint, rowToSession, rowToOverviewRow,
+  rowToActivity, rowToLivePoint, rowToSession, rowToOverviewRow, serializeCompany,
 } from '../activities/mapping'
 import { db } from './client'
 import { linkEveryField, readLinksByActivity, unlinkEveryField } from './namedLinks'
@@ -26,10 +26,10 @@ const overviewRowColumns = {
 }
 
 export const sqliteActivitiesRepository: ActivitiesRepository = {
-  async startSession(startedAt, sport) {
+  async startSession(startedAt, sport, company) {
     const [inserted] = await db
       .insert(recordingSessions)
-      .values({ startedAt, segmentStartedAt: startedAt, sport })
+      .values({ startedAt, segmentStartedAt: startedAt, sport, company: serializeCompany(company) })
       .returning({ id: recordingSessions.id })
     return inserted.id
   },
@@ -72,6 +72,9 @@ export const sqliteActivitiesRepository: ActivitiesRepository = {
   },
   async markSport(sessionId, sport) {
     await db.update(recordingSessions).set({ sport }).where(eq(recordingSessions.id, sessionId))
+  },
+  async markCompany(sessionId, company) {
+    await db.update(recordingSessions).set({ company: serializeCompany(company) }).where(eq(recordingSessions.id, sessionId))
   },
   async discardSession(sessionId) {
     await db.transaction((tx) => {

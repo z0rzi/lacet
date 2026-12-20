@@ -1,6 +1,6 @@
 import { lastKnownRecordingAt, resumeActionFor } from '../resume'
 
-const session = { id: 1, startedAt: 0, linkedTrailId: null as number | null, pausedAt: null as number | null, pausedMs: 0, currentSegment: 0, segmentStartedAt: 10_000, sport: 'hike' as const }
+const session = { id: 1, startedAt: 0, linkedTrailId: null as number | null, pausedAt: null as number | null, pausedMs: 0, currentSegment: 0, segmentStartedAt: 10_000, sport: 'hike' as const, company: [] }
 const point = (t: number) => ({ lat: 45, lng: 6, ele: null, t })
 
 describe('resumeActionFor', () => {

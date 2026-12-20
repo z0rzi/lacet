@@ -10,15 +10,15 @@ import { CardTitleText } from '../components/CardRows'
 import { sportField, type Sport } from '../sport/sport'
 import { recordingTitle } from './recordingTitle'
 import { SportSheet } from './SportSheet'
-import { useSportChangeSheet } from './useSportChangeSheet'
+import { useEditSheet } from './useEditSheet'
 
 // The pencil's glyph fills more of its box than the cross's: drawn smaller, the two read as one size.
 const PENCIL_SIZE = 16
 
 // The open sheet's details while recording or paused. They open on the title line: the sport and the
-// trail followed, a pencil that changes the sport, and a way to end the trail. Along a trail, its
-// summary as the Trails list shows it. Then the card's sections. The figures and the location state
-// are the top pill's.
+// trail followed, a pencil that changes the sport and the company, and a way to end the trail. Along
+// a trail, its summary as the Trails list shows it. Then the card's sections. The figures and the
+// location state are the top pill's.
 export function RecordingInfoSheet({
   sport,
   trail,
@@ -33,7 +33,7 @@ export function RecordingInfoSheet({
   onRemoveTrail: () => void
 }) {
   const c = useTheme()
-  const sportSheet = useSportChangeSheet(sport)
+  const editSheet = useEditSheet(sport)
   const title = recordingTitle(sport, trail?.name ?? null)
   return (
     <>
@@ -47,7 +47,7 @@ export function RecordingInfoSheet({
               size={PENCIL_SIZE}
               color={c.onSurfaceVariant}
               accessibilityLabel="Change sport"
-              onPress={sportSheet.onOpen}
+              onPress={editSheet.onOpen}
             />
             {trail && (
               <IconButton
@@ -68,7 +68,7 @@ export function RecordingInfoSheet({
 
       <CardSections card="recording" sport={sport} trail={trail} display={display} puck={puck} />
 
-      <SportSheet {...sportSheet.sheet} />
+      <SportSheet {...editSheet.sheet} />
     </>
   )
 }

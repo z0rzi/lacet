@@ -1,19 +1,21 @@
 import { useState } from 'react'
-import { StyleSheet, TextInput, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { CHIP_OUTLINE, ChipBody } from '../components/ChipBody'
 import { ChipRow } from '../components/ChipRow'
 import { useRoomUnderFocusedBox } from '../components/form'
+import { TextBox } from '../components/TextBox'
 import { useTheme } from '../theme/useTheme'
 import { isNameSelected } from './selection'
 
 // Names to tap as chips, then "+", which turns into a text box in place: Enter, or a tap on a name
 // suggested under it, adds the typed name. The box turns back into "+" then, and when it is left
-// for another chip or another field, its text dropped. Whether the box is open is the form's, so
+// for another chip or another field, its text dropped. Whether the box is open is the holder's, so
 // that a form opens one box at a time. A form keeps the suggestions above the keyboard with the box.
-// A long-press on a chip asks for its rename.
+// A long-press on a chip asks for its rename, where the holder takes one.
 export function NameChips({
   label,
   noun,
+  inSheet = false,
   names,
   selected,
   suggestionsFor,
@@ -28,12 +30,13 @@ export function NameChips({
   label: string
   // What one name is, lower-case, which "+" and its box are labelled by: "companion".
   noun: string
+  inSheet?: boolean
   names: readonly string[]
   selected: readonly string[]
   suggestionsFor: (typed: string) => readonly string[]
   onToggle: (name: string) => void
   onAdd: (typed: string) => void
-  onRename: (name: string) => void
+  onRename?: (name: string) => void
   // Whether the text box stands in for "+".
   open: boolean
   onOpen: () => void
@@ -53,10 +56,14 @@ export function NameChips({
     onToggle(name)
     onClose()
   }
-  const rename = (name: string) => {
-    onRename(name)
-    onClose()
-  }
+  const longPress = (name: string) =>
+    onRename && {
+      label: 'Rename',
+      onLongPress: () => {
+        onRename(name)
+        onClose()
+      },
+    }
   const suggestions = open ? suggestionsFor(typed) : []
 
   return (
@@ -70,11 +77,12 @@ export function NameChips({
             accessibilityLabel={`${label} ${name}`}
             accessibilityState={{ selected: isNameSelected(selected, name) }}
             onPress={() => toggle(name)}
-            longPress={{ label: 'Rename', onLongPress: () => rename(name) }}
+            longPress={longPress(name)}
           />
         ))}
         {open ? (
-          <TextInput
+          <TextBox
+            inSheet={inSheet}
             accessibilityLabel={`New ${noun}`}
             autoFocus
             value={typed}

@@ -176,11 +176,11 @@ describe('rows stored before the later migrations', () => {
     expect(db.prepare('SELECT * FROM activity_companions ORDER BY activity_id, companion_id').all().map((row) => ({ ...row }))).toEqual(COMPANION_LINKS)
   })
 
-  test('the recording session and its points come through', () => {
+  test('the recording session, its company empty, and its points come through', () => {
     const db = migratedWithFixtures()
     expect(readAll(db, 'recording_sessions')).toEqual([{
       ...SESSION, singleton: 1, paused_at: null, paused_ms: 0, current_segment: 0,
-      segment_started_at: SESSION.started_at, sport: 'hike',
+      segment_started_at: SESSION.started_at, sport: 'hike', company: '[]',
     }])
     expect(readAll(db, 'recording_points')).toEqual(POINTS.map((point) => ({ ...point, segment: 0 })))
   })

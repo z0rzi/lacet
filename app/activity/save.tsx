@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Alert } from 'react-native'
 import { activityMetricsFromSegments, lastTrackPoint } from '../../src/data/activities/mapping'
 import { discardRecording } from '../../src/recording/recordingController'
-import { loadRecording, saveFromForm, type LoadedRecording } from '../../src/recording/mapRecording'
+import { loadRecording, saveFromForm, sessionFields, type LoadedRecording } from '../../src/recording/mapRecording'
 import { ActivityForm } from '../../src/activities/ActivityForm'
 import { useReturnToMap } from '../../src/components/useReturnToMap'
 import { LoadingScreen } from '../../src/components/LoadingScreen'
@@ -51,6 +51,7 @@ export default function SaveActivityScreen() {
     <ActivityForm
       metrics={metrics}
       initialSport={session.sport}
+      initialValues={sessionFields(session)}
       linkedTrailName={linkedTrailName}
       startedAt={session.startedAt}
       onSave={async (fields) => {

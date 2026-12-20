@@ -1,10 +1,10 @@
 import { createContext, ReactNode, useContext, useEffect, useState } from 'react'
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
-import { BottomSheetTextInput } from '@gorhom/bottom-sheet'
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useTheme } from '../theme/useTheme'
 import { ControlTokens } from '../theme/tokens'
 import { ProgressFill } from './ProgressFill'
+import { TextBox } from './TextBox'
 
 // Breathing room between the focused field and the top of the keyboard.
 const KEYBOARD_GAP = 16
@@ -56,7 +56,6 @@ export function FormField({ label, children }: { label: string; children: ReactN
   )
 }
 
-// In a bottom sheet, the sheet's own input, which the sheet moves above the keyboard.
 export function FormTextInput({
   value,
   onChangeText,
@@ -75,9 +74,9 @@ export function FormTextInput({
   onSubmitEditing?: () => void
 }) {
   const c = useTheme()
-  const Input = inSheet ? BottomSheetTextInput : TextInput
   return (
-    <Input
+    <TextBox
+      inSheet={inSheet}
       value={value}
       onChangeText={onChangeText}
       placeholder={placeholder}

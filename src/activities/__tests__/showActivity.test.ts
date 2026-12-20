@@ -7,7 +7,7 @@ import type { RecordingSession } from '../../data/activities/types'
 import { showActivity } from '../showActivity'
 
 const session: RecordingSession = {
-  id: 7, startedAt: 1000, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: 1000, sport: 'hike',
+  id: 7, startedAt: 1000, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: 1000, sport: 'hike', company: [],
 }
 
 beforeEach(() => {

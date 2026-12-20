@@ -59,16 +59,16 @@ test('the activity overview rows read the sport, and an unknown one as a hike', 
   expect(row.sport).toBe('hike')
 })
 
-test('a session starts with the sport it is given', async () => {
+test('a session starts with the sport and the company it is given, in one write', async () => {
   const values = jest.fn(() => ({ returning: () => Promise.resolve([{ id: 12 }]) }))
   insert.mockReturnValue({ values })
-  await expect(sqliteActivitiesRepository.startSession(1000, 'trail-run')).resolves.toBe(12)
+  await expect(sqliteActivitiesRepository.startSession(1000, 'trail-run', ['Ana'])).resolves.toBe(12)
   expect(insert).toHaveBeenCalledWith(recordingSessions)
-  expect(values).toHaveBeenCalledWith({ startedAt: 1000, segmentStartedAt: 1000, sport: 'trail-run' })
+  expect(values).toHaveBeenCalledWith({ startedAt: 1000, segmentStartedAt: 1000, sport: 'trail-run', company: '["Ana"]' })
 })
 
 test('the active session is read with its sport', async () => {
-  const row = { id: 3, startedAt: 10, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: 10, singleton: 1, sport: 'ride' }
+  const row = { id: 3, startedAt: 10, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: 10, singleton: 1, sport: 'ride', company: '[]' }
   select.mockReturnValue({ from: () => ({ limit: () => Promise.resolve([row]) }) })
   await expect(sqliteActivitiesRepository.getActiveSession()).resolves.toMatchObject({ id: 3, sport: 'ride' })
 })

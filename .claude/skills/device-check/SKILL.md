@@ -223,8 +223,8 @@ only the reservation.
 | `route <name> <stretch>... [--from LAT,LNG] [--bearing DEG] [--ele M]` | writes a GPX titled `<name>` into the evidence folder, as `route-<name>.gpx`; needs no phone |
 | `import-gpx <file> [--difficulty Easy\|Medium\|Hard] [--sport walk\|hike\|run\|trail-run\|ride]` | hook: pushes the GPX into the hook folder and imports it, named by its title, for the sport given (hike by default); prints the new trail's id; refused unless the map is in front |
 | `stage-gpx <file>` | pushes a GPX into the phone's shared Download folder as `/sdcard/Download/DEVCHECK-route-<title>.gpx` (the title made safe), where the system picker lists it at once under Downloads, for an import through Trails → **Add a GPX file** (Test data); the trail takes the GPX's own title, and an untitled GPX names it after the file; `release` finds it by that prefix and deletes it |
-| `record start [--sport walk\|hike\|run\|trail-run\|ride]` / `record pause` / `record resume` / `record discard` | hooks: start a recording, an **agent session** in `state`, and drive the live one, started through the screen too; print its id. `start` records the sport given (hike by default) and leaves the last sport used as it is: only the app's screens store it (**Start now**, a change of sport, the save form). All refuse unless the map is in front; `start` and `resume` refuse, never prompting, when a permission is missing, location is off or the app is behind (`start`: or a recording is live) |
-| `record save <name> [--effort Easy\|Moderate\|Hard\|Max] [--sport walk\|hike\|run\|trail-run\|ride] [--with <name>]... [--tag <name>]...` | hook: saves the paused recording as `<name>` (no effort unless `--effort` gives one), with the recording's sport unless `--sport` replaces it, with the companion each `--with` names and the tag each `--tag` names (none without), linked to the trail shown, and shows it on the map; prints the new activity's id; leaves the last sport used as it is, as `start` does; refused like the other `record` commands, and unless paused |
+| `record start [--sport walk\|hike\|run\|trail-run\|ride] [--with <name>]...` / `record pause` / `record resume` / `record discard` | hooks: start a recording, an **agent session** in `state`, and drive the live one, started through the screen too; print its id. `start` records the sport given (hike by default) with the companion each `--with` names (none without), and leaves the last sport used as it is: only the app's screens store it (**Start now**, a change of sport, the save form). All refuse unless the map is in front; `start` and `resume` refuse, never prompting, when a permission is missing, location is off or the app is behind (`start`: or a recording is live) |
+| `record save <name> [--effort Easy\|Moderate\|Hard\|Max] [--sport walk\|hike\|run\|trail-run\|ride] [--with <name>]... [--tag <name>]...` | hook: saves the paused recording as `<name>` (no effort unless `--effort` gives one), with the recording's sport unless `--sport` replaces it, with the recording's company (none with People off) unless `--with` names another (the companion each names), with the tag each `--tag` names (none without), linked to the trail shown, and shows it on the map; prints the new activity's id; leaves the last sport used as it is, as `start` does; refused like the other `record` commands, and unless paused |
 | `delete trail\|activity <id>` | hook: deletes one item by its id, a trail with its offline map unless that is the owner's, its activities kept; refused unless the map is in front |
 | `release` | cleans the phone and gives it back: stops the mock position and a moving walk; throws the check copy away, a live recording saved on it first, and waits for the app on the owner's data; stops the reader and the recorder and keeps the capture; empties the hook folder; deletes every staged GPX from the Download folder, naming any it could not, and every snapshot from the evidence. A step that fails is named, and the phone is freed all the same (exit 1). Refused while another command runs under the same code (a build), a walk aside |
 | `state` | hook: one reading a line: the screen in front (its route, `/` for the map), the data the app is on (`check copy` or `the owner's`), the selection, the map and follow modes, the recording phase and whether it is an agent session, the build's identity; launches Lacet and waits until it has loaded when no hook answers |
@@ -408,20 +408,21 @@ when the report has to quote names or positions. Name them by what they test.
   a hike unless `--sport` says otherwise, and prints `imported trail <id> …`; `select trail <id>`
   shows it on the map. The same GPX is the walk's route.
 - **An activity**: recorded against a walk so the track has real shape, through hooks.
-  1. Walk or jump to the start, `devcheck record start` (`--sport` for another sport than hike),
-     then walk.
+  1. Walk or jump to the start, `devcheck record start` (`--sport` for another sport than hike,
+     `--with Ana --with Ben` for a company), then walk.
   2. `devcheck record pause`, then `record resume` or step 3. `state` says
      `recording: paused, agent session`; it stays one across a relaunch.
   3. `devcheck record save '<what it tests>'` saves it as `<what it tests>` with no
-     effort (`--effort` to give one), the recording's sport (`--sport` to replace it), no
-     companion (`--with Ana --with Ben`) and no tag (`--tag snow`), linked to the trail shown, and prints `… saved as activity <id>`; or
+     effort (`--effort` to give one), the recording's sport (`--sport` to replace it) and
+     company (`--with Ana --with Ben`), and no tag (`--tag snow`), linked to the trail shown, and prints `… saved as activity <id>`; or
      `devcheck record discard` when the check needs no saved activity.
 - **An item's id**: the hook that made it prints it. For one of the owner's, or one made through the
   screen, query a `snapshot` (tables `trails`, `activities`, `companions`, `activity_companions`, `tags`, `activity_tags`).
 
 A claim about the record button, the paused controls or the save form drives them with `tap`
 (**Start recording**, then the start sheet's **Start now**: the sheet starts the recording by
-itself 4 s after it opens, unless a sport such as **Sport Hike** is tapped first, which a check of
+itself 4 s after it opens, unless a sport such as **Sport Hike**, a companion's chip
+(`Who is coming <name>`) or the "+" after them (`Add a companion`) is tapped first, which a check of
 the sheet itself does at once; **Pause recording (press and hold)** `--hold 1500`, **Stop and save
 recording**, then the save form). `state` calls that recording `not an agent session`; the `record`
 commands drive it all the same, so `record discard`, with the map in front, ends it when the claim does

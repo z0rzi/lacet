@@ -10,19 +10,21 @@ import type { Sport } from '../../sport/sport'
 import { useActivitiesStore } from '../../store/activitiesStore'
 import { useCurveStore } from '../curveStore'
 import { startingCurve, type PersonalCurve } from '../personalCurve'
-import { usePersonalCurve } from '../usePersonalCurve'
+import { useCurves } from '../useCurves'
 import { overviewRow, saved, toblerFlatKmh } from './support/savedActivities'
 
 const repo = jest.mocked(activitiesRepository)
 const list = repo.listOverviewRows
 const run = saved(2, 0.6, 'run')
 
+const NO_COMPANY: string[] = []
+
 function Probe(_props: { curve: PersonalCurve | null }) {
   return null
 }
 
 function Holder({ sport }: { sport: Sport }) {
-  return <Probe curve={usePersonalCurve(sport, true)} />
+  return <Probe curve={useCurves(sport, NO_COMPANY, true).curve} />
 }
 
 let root: ReactTestRenderer

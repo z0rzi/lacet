@@ -1,10 +1,10 @@
 import type { ShowActivityOutcome } from '../activities/showActivity'
-import type { ActivityFormFields } from '../data/activities/types'
+import type { ActivityFormFields, RecordingSession } from '../data/activities/types'
 import type { Recovered } from '../data/db/checkHooks/keptActivities'
 import type { DataSide } from '../data/side/sides'
 import type { Difficulty } from '../data/trails/types'
 import { EFFORTS, type Effort } from '../features'
-import { byLinks, LINKS_FIELDS, readFieldValues, type LinksValues } from '../fields/storedFields'
+import { LINKS_FIELDS, type FieldValues, type LinksValues } from '../fields/storedFields'
 import type { FollowMode } from '../map/followCamera'
 import type { MapMode } from '../map/mapMode'
 import type { LoadedRecording } from '../recording/mapRecording'
@@ -109,13 +109,14 @@ export interface Cores {
   liveSession(): LiveSession | null
   agentSession: AgentSessionRecord
   // A start from the map through the gate that prompts for nothing.
-  startRecording(sport: Sport): Promise<'started' | 'already-active' | CaptureCheckRefusal>
+  startRecording(sport: Sport, company: readonly string[]): Promise<'started' | 'already-active' | CaptureCheckRefusal>
   pauseRecording(): Promise<void>
   // A resume through the gate that prompts for nothing.
   resumeRecording(): Promise<'resumed' | CaptureCheckRefusal>
   discardRecording(sessionId: number): Promise<void>
   stopForSave(): Promise<void>
   loadRecording(): Promise<LoadedRecording | null>
+  fieldsWithNothingEntered(session: RecordingSession): FieldValues
   saveRecording(recording: LoadedRecording, fields: ActivityFormFields): Promise<number>
   prepareLaunch(launch: PreparedLaunch): Promise<void>
 }
@@ -222,17 +223,23 @@ const liveSessionId = (cores: Cores) => cores.liveSession()?.id
 const pausedOnly = (_args: unknown, _app: unknown, cores: Cores) =>
   cores.liveSession()?.paused ? null : 'only a paused recording is saved; pause it first'
 
-function startArguments(args: Record<string, unknown>): { sport: Sport } {
-  const { sport: chosen, ...rest } = args
-  noOtherArguments(rest)
-  return { sport: sportOrDefault(chosen) }
-}
-
-// The names a request gives a links field, by the field's code, none when it gives none.
-function givenNames(value: unknown, code: string): string[] {
-  if (value === undefined) return []
+// The names a request gives a links field, by the field's code, if it gives any.
+function givenNames(value: unknown, code: string): string[] | undefined {
+  if (value === undefined) return undefined
   if (!Array.isArray(value) || !value.every(isName)) throw new Error(`${code} must be a list of names`)
   return value
+}
+
+interface StartArguments {
+  sport: Sport
+  company: readonly string[]
+}
+
+// The company is given under the code of the companions' field, as a save gives it.
+function startArguments(args: Record<string, unknown>): StartArguments {
+  const { sport: chosen, people, ...rest } = args
+  noOtherArguments(rest)
+  return { sport: sportOrDefault(chosen), company: givenNames(people, 'people') ?? [] }
 }
 
 interface SaveArguments {
@@ -241,15 +248,19 @@ interface SaveArguments {
   effort: Effort | null
   // The sport that replaces the recording's; the recording's when absent.
   sport: Sport | undefined
-  // Each links field's names, by the field's code.
-  links: LinksValues
+  // The names given to a links field, by the field's code: they replace the recording's.
+  links: Partial<LinksValues>
 }
 
 // A links field's names are given under the field's code: `people`, `tags`.
 function saveArguments(args: Record<string, unknown>): SaveArguments {
   const { name, effort, sport: chosen, ...rest } = args
   noOtherArguments(rest, LINKS_FIELDS.map((field) => field.code))
-  const links = byLinks((field) => givenNames(rest[field.code], field.code))
+  const links: Partial<LinksValues> = {}
+  for (const { code } of LINKS_FIELDS) {
+    const names = givenNames(rest[code], code)
+    if (names) links[code] = names
+  }
   return { name: givenName(name), effort: givenEffort(effort), sport: givenSport(chosen), links }
 }
 
@@ -310,11 +321,11 @@ export const HOOKS: Record<string, Hook<Cores>> = {
     guards: [onOwnersData, ownerNotRecording],
     run: async (left, cores) => ok(await cores.recoverActivity(left)),
   }),
-  'record-start': hook<{ sport: Sport }, Cores>({
+  'record-start': hook<StartArguments, Cores>({
     parse: startArguments,
     guards: [onCheckCopy, mapInFront],
     run: async (args, cores) => {
-      const outcome = await cores.startRecording(args.sport)
+      const outcome = await cores.startRecording(args.sport, args.company)
       if (outcome !== 'started') return refused(CAPTURE_REFUSALS[outcome])
       const live = cores.liveSession()
       if (!live) throw new Error('the recording started but no session is live')
@@ -357,7 +368,7 @@ export const HOOKS: Record<string, Hook<Cores>> = {
       await cores.stopForSave()
       const recording = await cores.loadRecording()
       if (!recording || recording.session.id !== sessionId) throw new Error('the recording ended before its save')
-      const fields = readFieldValues({ effort }, links)
+      const fields = { ...cores.fieldsWithNothingEntered(recording.session), effort, ...links }
       const activityId = await cores.saveRecording(recording, { name, sport: sport ?? recording.session.sport, ...fields })
       await cores.agentSession.drop()
       return ok({ sessionId, activityId })

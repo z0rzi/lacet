@@ -64,16 +64,16 @@ describe('rowToLivePoint', () => {
 describe('rowToSession', () => {
   it('maps a recording session row including its sport and pause + segment fields', () => {
     expect(
-      rowToSession({ id: 3, startedAt: 10, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: 10, sport: 'run' }),
-    ).toEqual({ id: 3, startedAt: 10, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: 10, sport: 'run' })
+      rowToSession({ id: 3, startedAt: 10, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: 10, sport: 'run', company: '["Ana"]' }),
+    ).toEqual({ id: 3, startedAt: 10, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: 10, sport: 'run', company: ['Ana'] })
   })
   it('maps a paused session on a later segment', () => {
     expect(
-      rowToSession({ id: 3, startedAt: 10, linkedTrailId: 2, pausedAt: 500, pausedMs: 120, currentSegment: 2, segmentStartedAt: 300, sport: 'hike' }),
-    ).toEqual({ id: 3, startedAt: 10, linkedTrailId: 2, pausedAt: 500, pausedMs: 120, currentSegment: 2, segmentStartedAt: 300, sport: 'hike' })
+      rowToSession({ id: 3, startedAt: 10, linkedTrailId: 2, pausedAt: 500, pausedMs: 120, currentSegment: 2, segmentStartedAt: 300, sport: 'hike', company: '[]' }),
+    ).toEqual({ id: 3, startedAt: 10, linkedTrailId: 2, pausedAt: 500, pausedMs: 120, currentSegment: 2, segmentStartedAt: 300, sport: 'hike', company: [] })
   })
   it('reads a session whose stored sport is not a code as a hike', () => {
-    const row = { id: 3, startedAt: 10, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: 10, sport: 'swim' }
+    const row = { id: 3, startedAt: 10, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: 10, sport: 'swim', company: '[]' }
     expect(rowToSession(row).sport).toBe('hike')
   })
 })
@@ -99,7 +99,7 @@ describe('activityMetricsFromSegments', () => {
 })
 
 describe('buildNewActivityInput', () => {
-  const session = { id: 9, startedAt: 1000, linkedTrailId: 42, pausedAt: 7000, pausedMs: 2000, currentSegment: 0, segmentStartedAt: 1000, sport: 'trail-run' as const }
+  const session = { id: 9, startedAt: 1000, linkedTrailId: 42, pausedAt: 7000, pausedMs: 2000, currentSegment: 0, segmentStartedAt: 1000, sport: 'trail-run' as const, company: [] }
   const form = { name: 'Morning walk', effort: 'moderate' as const, rating: null, weather: null, sport: 'ride' as const, comments: 'nice', people: [], tags: [] }
   it('assembles the input with the form\'s sport, whatever the recording\'s; endedAt is the pause moment, geometry is segments', () => {
     const input = buildNewActivityInput(session, [pts], form)

@@ -36,6 +36,7 @@ export interface RecordingSessionRow {
   currentSegment: number
   segmentStartedAt: number
   sport: string
+  company: string
 }
 
 export interface RecordingPointRow {
@@ -83,6 +84,20 @@ export function lastTrackPoint(segments: TrackPoint[][]): TrackPoint | null {
   return null
 }
 
+export function serializeCompany(company: readonly string[]): string {
+  return JSON.stringify(company)
+}
+
+// A stored company that does not read as names is an empty one, so that the recording still opens.
+function deserializeCompany(json: string): readonly string[] {
+  try {
+    const parsed: unknown = JSON.parse(json)
+    return Array.isArray(parsed) && parsed.every((name) => typeof name === 'string') ? parsed : []
+  } catch {
+    return []
+  }
+}
+
 export function rowToSession(row: RecordingSessionRow): RecordingSession {
   return {
     id: row.id,
@@ -93,6 +108,7 @@ export function rowToSession(row: RecordingSessionRow): RecordingSession {
     currentSegment: row.currentSegment,
     segmentStartedAt: row.segmentStartedAt,
     sport: readSport(row.sport),
+    company: deserializeCompany(row.company),
   }
 }
 

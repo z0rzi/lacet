@@ -28,7 +28,7 @@ const INPUT: NewActivityInput = {
 }
 
 async function recordedSession(): Promise<number> {
-  const sessionId = await repository.startSession(1787400000000, 'hike')
+  const sessionId = await repository.startSession(1787400000000, 'hike', [])
   await repository.appendPoints(sessionId, 0, POINTS)
   return sessionId
 }
@@ -70,6 +70,40 @@ describe('saving an activity from its recording session', () => {
     await expect(repository.listOverviewRows()).resolves.toEqual([])
     await expect(repository.getActiveSession()).resolves.toMatchObject({ id: sessionId })
     await expect(repository.getSessionPoints(sessionId)).resolves.toHaveLength(POINTS.length)
+  })
+})
+
+describe("a recording session's company", () => {
+  test('is read back as given when the session was created with it', async () => {
+    await repository.startSession(1787400000000, 'hike', ['Zoé', 'Ana "la marcheuse"'])
+
+    await expect(repository.getActiveSession()).resolves.toMatchObject({ company: ['Zoé', 'Ana "la marcheuse"'] })
+  })
+
+  test('is replaced by a change, which changes nothing else of the session', async () => {
+    const sessionId = await repository.startSession(1787400000000, 'ride', ['Ana'])
+    const before = await repository.getActiveSession()
+
+    await repository.markCompany(sessionId, ['Ben', 'Ana'])
+
+    await expect(repository.getActiveSession()).resolves.toEqual({ ...before, company: ['Ben', 'Ana'] })
+  })
+
+  test.each(['', 'null', '{"Ana":1}', '["Ana",3]', '["Ana"'])('that does not read as names, stored as %j, reads as none, and the session is kept', async (stored) => {
+    const sessionId = await recordedSession()
+    mockDatabase.sqlite.prepare('UPDATE recording_sessions SET company = ?').run(stored)
+
+    await expect(repository.getActiveSession()).resolves.toMatchObject({ id: sessionId, company: [] })
+  })
+
+  test('leaves no companion behind when the recording is discarded', async () => {
+    const sessionId = await repository.startSession(1787400000000, 'hike', ['Ana'])
+    await repository.markCompany(sessionId, ['Ana', 'Ben'])
+
+    await repository.discardSession(sessionId)
+
+    await expect(repository.getActiveSession()).resolves.toBeNull()
+    await expect(companions.list()).resolves.toEqual([])
   })
 })
 

@@ -33,7 +33,7 @@ import { activitiesRepository, RecordingSession, TrackPoint } from '../../data/a
 import { useMapStore } from '../../store/mapStore'
 import { useRecordingStore } from '../recordingStore'
 import { checkForCapture, promptForStart } from '../recordingController'
-import { changeSportFromSheet, loadRecording, saveFromForm, saveRecording, startFromMap, startFromSheet, stopForSave } from '../mapRecording'
+import { changeSportFromSheet, fieldsWithNothingEntered, loadRecording, saveFromForm, saveRecording, sessionFields, startFromMap, startFromSheet, stopForSave } from '../mapRecording'
 import { usePreferencesStore } from '../../settings/preferencesStore'
 import { logEvent } from '../../log'
 
@@ -43,7 +43,7 @@ const app = jest.mocked(appActivity)
 const notifications = jest.mocked(notificationAccess)
 
 const paused: RecordingSession = {
-  id: 7, startedAt: 1000, linkedTrailId: 3, pausedAt: 61000, pausedMs: 0, currentSegment: 0, segmentStartedAt: 1000, sport: 'hike',
+  id: 7, startedAt: 1000, linkedTrailId: 3, pausedAt: 61000, pausedMs: 0, currentSegment: 0, segmentStartedAt: 1000, sport: 'hike', company: [],
 }
 
 let row: RecordingSession | null
@@ -55,8 +55,8 @@ beforeEach(() => {
   useMapStore.setState({ selection: { kind: 'activity', id: 12 }, pendingFit: null })
 
   repo.getActiveSession.mockImplementation(async () => row)
-  repo.startSession.mockImplementation(async (startedAt, sport) => {
-    row = { id: 42, startedAt, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: startedAt, sport }
+  repo.startSession.mockImplementation(async (startedAt, sport, company) => {
+    row = { id: 42, startedAt, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: startedAt, sport, company }
     return 42
   })
   repo.markLinkedTrail.mockImplementation(async (_id, linkedTrailId) => {
@@ -84,20 +84,25 @@ const selection = () => useMapStore.getState().selection
 
 describe('startFromMap', () => {
   it('starts the recording and ends the activity view', async () => {
-    await expect(startFromMap(checkForCapture, 'hike', 'check-hook')).resolves.toBe('started')
+    await expect(startFromMap(checkForCapture, 'hike', [], 'check-hook')).resolves.toBe('started')
     expect(useRecordingStore.getState().session?.id).toBe(42)
     expect(selection()).toBeNull()
   })
 
   it('keeps a shown trail, as the trail the recording follows', async () => {
     useMapStore.setState({ selection: { kind: 'trail', id: 3 } })
-    await startFromMap(checkForCapture, 'hike', 'check-hook')
+    await startFromMap(checkForCapture, 'hike', [], 'check-hook')
     expect(selection()).toEqual({ kind: 'trail', id: 3 })
+  })
+
+  it('starts the recording with the company given', async () => {
+    await startFromMap(checkForCapture, 'hike', ['Ana', 'Ben'], 'check-hook')
+    expect(useRecordingStore.getState().session?.company).toEqual(['Ana', 'Ben'])
   })
 
   it('leaves the activity view when a recording is already active', async () => {
     row = paused
-    await expect(startFromMap(checkForCapture, 'hike', 'check-hook')).resolves.toBe('already-active')
+    await expect(startFromMap(checkForCapture, 'hike', [], 'check-hook')).resolves.toBe('already-active')
     expect(selection()).toEqual({ kind: 'activity', id: 12 })
   })
 
@@ -115,28 +120,28 @@ describe('startFromMap', () => {
 
     it('refuses a start while location access is missing', async () => {
       port.hasForegroundAccess.mockResolvedValue(false)
-      await expect(startFromMap(checkForCapture, 'hike', 'check-hook')).resolves.toBe('permission-missing')
+      await expect(startFromMap(checkForCapture, 'hike', [], 'check-hook')).resolves.toBe('permission-missing')
       noPrompt()
       nothingStarted()
     })
 
     it('refuses a start while "All the time" access is missing', async () => {
       port.hasBackgroundAccess.mockResolvedValue(false)
-      await expect(startFromMap(checkForCapture, 'hike', 'check-hook')).resolves.toBe('permission-missing')
+      await expect(startFromMap(checkForCapture, 'hike', [], 'check-hook')).resolves.toBe('permission-missing')
       noPrompt()
       nothingStarted()
     })
 
     it('refuses a start while location is off', async () => {
       port.isLocationAvailable.mockResolvedValue(false)
-      await expect(startFromMap(checkForCapture, 'hike', 'check-hook')).resolves.toBe('location-off')
+      await expect(startFromMap(checkForCapture, 'hike', [], 'check-hook')).resolves.toBe('location-off')
       noPrompt()
       nothingStarted()
     })
 
     it('refuses a start while the app is not in front', async () => {
       app.isAppActive.mockReturnValue(false)
-      await expect(startFromMap(checkForCapture, 'hike', 'check-hook')).resolves.toBe('app-behind')
+      await expect(startFromMap(checkForCapture, 'hike', [], 'check-hook')).resolves.toBe('app-behind')
       expect(app.whenAppActive).not.toHaveBeenCalled()
       nothingStarted()
     })
@@ -145,14 +150,14 @@ describe('startFromMap', () => {
   describe('prompting, as the record button does', () => {
     it('asks for a missing permission and starts once it is granted', async () => {
       port.hasForegroundAccess.mockResolvedValue(false)
-      await expect(startFromMap(promptForStart, 'hike', 'tap')).resolves.toBe('started')
+      await expect(startFromMap(promptForStart, 'hike', [], 'tap')).resolves.toBe('started')
       expect(port.requestForegroundAccess).toHaveBeenCalled()
       expect(selection()).toBeNull()
     })
 
     it('reports a refused permission and starts nothing', async () => {
       port.requestBackgroundAccess.mockResolvedValue(false)
-      await expect(startFromMap(promptForStart, 'hike', 'tap')).resolves.toBe('permission-denied')
+      await expect(startFromMap(promptForStart, 'hike', [], 'tap')).resolves.toBe('permission-denied')
       expect(repo.startSession).not.toHaveBeenCalled()
       expect(selection()).toEqual({ kind: 'activity', id: 12 })
     })
@@ -163,32 +168,37 @@ describe('startFromSheet', () => {
   beforeEach(() => usePreferencesStore.setState({ lastSport: 'hike' }))
 
   it('starts the recording with the sport chosen, and stores it as the last sport used', async () => {
-    await expect(startFromSheet('run', 'tap')).resolves.toBe('started')
+    await expect(startFromSheet('run', [], 'tap')).resolves.toBe('started')
     expect(useRecordingStore.getState().session?.sport).toBe('run')
     expect(usePreferencesStore.getState().lastSport).toBe('run')
   })
 
-  it('leaves the last sport used alone when the start is refused', async () => {
+  it('starts the recording with the company chosen', async () => {
+    await startFromSheet('run', ['Ana', 'Ben'], 'tap')
+    expect(useRecordingStore.getState().session?.company).toEqual(['Ana', 'Ben'])
+  })
+
+  it('leaves the last sport used alone when the start is refused, and stores no company', async () => {
     port.requestBackgroundAccess.mockResolvedValue(false)
-    await expect(startFromSheet('run', 'tap')).resolves.toBe('permission-denied')
+    await expect(startFromSheet('run', ['Ana'], 'tap')).resolves.toBe('permission-denied')
     expect(repo.startSession).not.toHaveBeenCalled()
     expect(usePreferencesStore.getState().lastSport).toBe('hike')
   })
 
   it('leaves the last sport used alone when a recording is already active', async () => {
     row = paused
-    await expect(startFromSheet('run', 'tap')).resolves.toBe('already-active')
+    await expect(startFromSheet('run', [], 'tap')).resolves.toBe('already-active')
     expect(usePreferencesStore.getState().lastSport).toBe('hike')
   })
 
   it('starts the countdown\'s recording as it starts the tap\'s', async () => {
-    await expect(startFromSheet('trail-run', 'countdown')).resolves.toBe('started')
+    await expect(startFromSheet('trail-run', [], 'countdown')).resolves.toBe('started')
     expect(useRecordingStore.getState().session?.sport).toBe('trail-run')
     expect(usePreferencesStore.getState().lastSport).toBe('trail-run')
   })
 
   it('creates one session when "Start now" is tapped as the countdown ends', async () => {
-    const results = await Promise.all([startFromSheet('run', 'countdown'), startFromSheet('run', 'tap')])
+    const results = await Promise.all([startFromSheet('run', [], 'countdown'), startFromSheet('run', [], 'tap')])
     expect(results).toEqual(['started', 'started'])
     expect(repo.startSession).toHaveBeenCalledTimes(1)
   })
@@ -197,7 +207,7 @@ describe('startFromSheet', () => {
 describe('a start through a check hook', () => {
   it('leaves the last sport used alone', async () => {
     usePreferencesStore.setState({ lastSport: 'walk' })
-    await expect(startFromMap(checkForCapture, 'ride', 'check-hook')).resolves.toBe('started')
+    await expect(startFromMap(checkForCapture, 'ride', [], 'check-hook')).resolves.toBe('started')
     expect(useRecordingStore.getState().session?.sport).toBe('ride')
     expect(usePreferencesStore.getState().lastSport).toBe('walk')
   })
@@ -299,6 +309,25 @@ describe('saveRecording', () => {
     await saveRecording({ session: paused, segments }, { name: 'Morning', effort: 'easy', rating: null, weather: null, sport: 'ride', comments: null, people: [], tags: [] })
     const finished = jest.mocked(logEvent).mock.calls.filter((call) => call[2] === 'finished')
     expect(finished).toEqual([['info', 'recording', 'finished', { sessionId: 7, sport: 'ride', from: 'hike' }]])
+  })
+})
+
+describe("a save's fields before anything is entered", () => {
+  const withCompany: RecordingSession = { ...paused, company: ['Zoé', 'Ana'] }
+
+  afterEach(() => usePreferencesStore.setState({ featureSwitches: {} }))
+
+  it("open the form on the session's company", () => {
+    expect(sessionFields(withCompany)).toEqual({ people: ['Zoé', 'Ana'] })
+  })
+
+  it("keep the session's company, and nothing else", () => {
+    expect(fieldsWithNothingEntered(withCompany)).toEqual({ effort: null, rating: null, weather: null, comments: null, people: ['Zoé', 'Ana'], tags: [] })
+  })
+
+  it('hold no company with People off', () => {
+    usePreferencesStore.setState({ featureSwitches: { people: false } })
+    expect(fieldsWithNothingEntered(withCompany).people).toEqual([])
   })
 })
 

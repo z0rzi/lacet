@@ -9,6 +9,7 @@ import {
   startBackgroundTracking,
   stopBackgroundTracking,
 } from '../location'
+import { distinctNames } from '../data/namedLinks/nameKey'
 import { useActivitiesStore } from '../store/activitiesStore'
 import { isAppActive, whenAppActive } from './appActivity'
 import { ensureTrackingNotificationAccess } from './notificationAccess'
@@ -157,6 +158,7 @@ export async function prepareStart<Refusal extends string>(
 export async function startRecording<Refusal extends string>(
   gate: CaptureGate<Refusal>,
   sport: Sport,
+  company: readonly string[],
   trigger: StartTrigger,
 ): Promise<'started' | 'already-active' | Refusal> {
   const prepared = await prepareStart(gate)
@@ -169,12 +171,13 @@ export async function startRecording<Refusal extends string>(
       return 'started'
     }
     const startedAt = Date.now()
-    const sessionId = await activitiesRepository.startSession(startedAt, sport)
+    const names = distinctNames(company)
+    const sessionId = await activitiesRepository.startSession(startedAt, sport, names)
     useRecordingStore.getState().beginSession({
-      id: sessionId, startedAt, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: startedAt, sport,
+      id: sessionId, startedAt, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: startedAt, sport, company: names,
     })
     await issueStream()
-    logEvent('info', 'recording', 'start started', { sport, trigger })
+    logEvent('info', 'recording', 'start started', { sport, companions: names.length, trigger })
     return 'started'
   })
 }
@@ -236,21 +239,51 @@ export function linkTrailForSave(linkedTrailId: number | null): Promise<void> {
   })
 }
 
-// A failed write is no error to the caller: the session keeps its sport and the log says why.
-export function changeSport(sport: Sport): Promise<'changed' | 'unchanged' | 'failed'> {
+export type SessionChange = 'changed' | 'unchanged' | 'failed'
+
+// What the walker may change of a running session: how its value is compared, written and logged.
+interface ChangeableValue<V> {
+  isSame: (a: V, b: V) => boolean
+  write: (sessionId: number, value: V) => Promise<void>
+  logged: (value: V) => string | number
+}
+
+// A failed write is no error to the caller: the session keeps its value and the log says why.
+function changeSession<K extends 'sport' | 'company'>(
+  key: K,
+  value: RecordingSession[K],
+  { isSame, write, logged }: ChangeableValue<RecordingSession[K]>,
+): Promise<SessionChange> {
   return exclusive(async () => {
     const session = await activitiesRepository.getActiveSession()
-    if (!session || session.sport === sport) return 'unchanged'
-    const change = { from: session.sport, to: sport }
+    if (!session || isSame(session[key], value)) return 'unchanged'
+    const change = { from: logged(session[key]), to: logged(value) }
     try {
-      await activitiesRepository.markSport(session.id, sport)
+      await write(session.id, value)
     } catch (error) {
-      logEvent('warn', 'recording', 'sport change failed', { ...change, errorClass: errorClass(error) })
+      logEvent('warn', 'recording', `${key} change failed`, { ...change, errorClass: errorClass(error) })
       return 'failed'
     }
-    useRecordingStore.getState().setSession({ ...session, sport })
-    logEvent('info', 'recording', 'sport changed', change)
+    useRecordingStore.getState().setSession({ ...session, [key]: value })
+    logEvent('info', 'recording', `${key} changed`, change)
     return 'changed'
+  })
+}
+
+export function changeSport(sport: Sport): Promise<SessionChange> {
+  return changeSession('sport', sport, {
+    isSame: (a, b) => a === b,
+    write: (id, next) => activitiesRepository.markSport(id, next),
+    logged: (value) => value,
+  })
+}
+
+// Replaces the whole company. The log counts the companions and names none.
+export function changeCompany(company: readonly string[]): Promise<SessionChange> {
+  return changeSession('company', distinctNames(company), {
+    isSame: (a, b) => a.length === b.length && a.every((name, i) => name === b[i]),
+    write: (id, next) => activitiesRepository.markCompany(id, next),
+    logged: (value) => value.length,
   })
 }
 

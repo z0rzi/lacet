@@ -1,0 +1,1 @@
+ALTER TABLE `recording_sessions` ADD `company` text DEFAULT '[]' NOT NULL;

@@ -14,6 +14,7 @@ jest.mock('../../trails/importTrail', () => ({ importTrail: jest.fn(async () => 
 jest.mock('../snapshot', () => ({ takeSnapshot: jest.fn() }))
 jest.mock('../makeCopy', () => ({ makeCheckCopy: jest.fn() }))
 jest.mock('../keptCopies', () => ({ keptCopyTimes: jest.fn(), leftOnCopy: jest.fn(), recoverActivity: jest.fn() }))
+jest.mock('../../recording/mapRecording', () => ({ ...jest.requireActual('../../recording/mapRecording'), startFromMap: jest.fn(async () => 'started') }))
 jest.mock('../goBack', () => ({ goBackToOwnersData: jest.fn() }))
 jest.mock('expo-constants', () => ({
   __esModule: true,
@@ -26,6 +27,8 @@ import type { OfflineController } from '../../map/provider/types'
 import { deleteTrail } from '../../trails/deleteTrail'
 import { importTrail } from '../../trails/importTrail'
 import { useOfflineStore } from '../../map/offline/offlineStore'
+import { startFromMap } from '../../recording/mapRecording'
+import { checkForCapture } from '../../recording/recordingController'
 import { useRecordingStore } from '../../recording/recordingStore'
 import { useActivitiesStore } from '../../store/activitiesStore'
 import { NAMES_STORES } from '../../store/namesStore'
@@ -42,7 +45,7 @@ const controller: OfflineController = {
 }
 const cores = appCores(controller)
 
-const session = { id: 4, startedAt: 1, linkedTrailId: null, pausedAt: 9, pausedMs: 0, currentSegment: 0, segmentStartedAt: 1, sport: 'hike' as const }
+const session = { id: 4, startedAt: 1, linkedTrailId: null, pausedAt: 9, pausedMs: 0, currentSegment: 0, segmentStartedAt: 1, sport: 'hike' as const, company: [] }
 
 beforeEach(() => {
   useMapStore.setState({ selection: null, followMode: 'off', launchMount: Symbol('launch mount') })
@@ -98,6 +101,11 @@ describe("the write hooks' cores, bound to the app's", () => {
       'the hook folder is unavailable: shared storage is not mounted',
     )
   })
+})
+
+it('a start from a hook goes through the gate that prompts for nothing, with its sport and company', async () => {
+  await expect(cores.startRecording('run', ['Ana'])).resolves.toBe('started')
+  expect(startFromMap).toHaveBeenCalledWith(checkForCapture, 'run', ['Ana'], 'check-hook')
 })
 
 describe('the recording live, read for the recording guards', () => {

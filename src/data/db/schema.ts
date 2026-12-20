@@ -101,6 +101,8 @@ export const recordingSessions = sqliteTable(
     currentSegment: integer('current_segment').notNull().default(0),
     segmentStartedAt: integer('segment_started_at').notNull().default(0),
     sport: text('sport').notNull().default(DEFAULT_SPORT),
+    // A JSON list of names, as typed: a name is a companion only once an activity is saved with it.
+    company: text('company').notNull().default('[]'),
     singleton: integer('singleton').notNull().default(1),
   },
   (table) => ({

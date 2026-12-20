@@ -45,15 +45,15 @@ list.
 1. **A switch hides a feature's outputs; it never stops a computation.** With Elevation off, the
    route keeps its slope colours and the ahead lines their moving time.
 2. **A computation several features share lives in a domain module with one door**, never in one
-   feature's folder. The moving time mixes slopes, the walker's history and the sport: it belongs to
-   no single feature.
+   feature's folder. The moving time mixes slopes, the sport and the past outings of the walker
+   and their company: it belongs to no single feature.
 3. **A computation one feature uses lives in its folder**; the second user moves it to a shared
    module.
 
    The exception: a computation built from the inner parts of a domain module stays in that module,
    even with one feature to show it, since moving it out would open those parts to everyone. The
    trail ahead stays in the elevation module, which smooths and cuts the profile for it. It takes the
-   walker's moving times as data (`MovingTimes`) and never reads the curve behind them.
+   moving times of the outing as data (`MovingTimes`) and never reads the curves behind them.
 4. **A feature uses another feature's data**, through the shared stores and the data layer, **or its
    switch**, through the feature list. Never its folder.
 
@@ -65,10 +65,16 @@ store library, the preferences store and the shared stores; the headless gate re
 file among what the task loads ([`seams.md`](seams.md)).
 
 The moving time, `src/movingTime/`, is a domain module beside it: the measure of an outing per Slope
-band, each sport's Personal curve, the Form, the store that reads the curves and follows the
-activities, and the rule that tells a step from a stop, shared with the current pace. It reads the
-elevation module through its entry, and the elevation module never imports it. Ahead's section, on
-the recording card, reads it today. It is not behind a door of its own yet.
+band, each sport's Personal curve, the Companion curves, the Form, the store that reads the curves
+and follows the activities, and the rule that tells a step from a stop, shared with the current
+pace. A Companion curve is the Personal curve's computation (`personalCurve.ts`) over the sport's
+outings that companion was on. The store reads the curves asked for together in one pass, each
+outing read and measured once (`savedOutings.ts`), and keeps the Companion curves by the key of the
+companion's name. Given a company's curves, `movingTimes` takes in each Slope band the slowest of
+the walker and each companion, and gives Rough times when a companion who never set the pace is
+slower than the walker. The module reads the elevation module through its entry, and the elevation
+module never imports it. Ahead's section, on the recording card, reads it today. It is not behind a
+door of its own yet.
 
 What each feature's outputs are built from, in the feature list's order:
 
@@ -78,12 +84,12 @@ What each feature's outputs are built from, in the feature list's order:
 | Distance | `src/data/geo/`: the length of a track (`metrics.ts`) |
 | Pace | `src/recording/`: the current pace (`currentPace.ts`); an activity's average pace is its distance and its duration, divided where it is shown (`src/activities/format.ts`) |
 | Elevation | `src/elevation/`: the graph's profile and slope bands; the height climbed and descended, stored with the outing, is `src/data/geo/`'s |
-| Ahead | `src/elevation/`: the progress along the trail, the distance left and the next climb; their moving time is read from the walker's Personal curve and Form, `src/movingTime/`'s, by `src/recording/useCurveAndForm.ts`, which holds them to the recording's live points; their wording is beside the trails' other texts (`formatTrailAhead`, `src/trails/format.ts`) |
+| Ahead | `src/elevation/`: the progress along the trail, the distance left and the next climb; their moving time is read from the walker's Personal curve and Form and the Companion curves of the session's company, `src/movingTime/`'s, by `src/recording/useCurveAndForm.ts`, which holds them to the recording's live points and company, with People on or off; their wording is beside the trails' other texts (`formatTrailAhead`, `src/trails/format.ts`) |
 | Effort | only its stored field |
 | Rating | its stored field; a trail's average rating is `src/fields/`'s (`starsValue.ts`) |
 | Weather | only its stored field |
 | Description | only its stored field |
-| People | its named-links pair, `companions`: the names repository (`src/data/namedLinks/`) for the known names, and the links each activity is read with (`src/data/db/activitiesRepository.ts`) |
+| People | its named-links pair, `companions`: the names repository (`src/data/namedLinks/`) for the known names, the links each activity is read with (`src/data/db/activitiesRepository.ts`), and the company the recording session carries, names kept in its row (`company`), picked on the start sheet and changed from the title line's pencil, which the save form opens with (`sessionFields`, `src/recording/mapRecording.ts`) and Ahead's moving times follow |
 | Tags | its named-links pair, `tags`, the same way as People |
 
 ## A feature's folder is closed
@@ -210,7 +216,7 @@ head and grows:
 
 `usePartShown`, beside it, tells a section how much of its part of the card is on the screen: `none`,
 `top` (the head of the collapsed card) or `whole`. A section that costs a read does it only while it is
-seen: the ahead lines read the Personal curve and the Form unless it is `none`.
+seen: the ahead lines read the Personal curve, the Companion curves and the Form unless it is `none`.
 
 | Section | Code | Feature | Needs | Can be the head |
 |---|---|---|---|---|
@@ -247,9 +253,11 @@ is on or off. A new page touches nothing under `app/`.
 What several features use lives outside every feature folder:
 
 - the names kind, which a feature stored as names takes given its pair or its field: the names input
-  (`src/activities/NamesInput.tsx`), its "+" and its box labelled by the field's noun ("Add a
-  companion", "New companion"), the save form holding which field's box is open, one at a time, and a
-  long-press on a chip renaming its name (`ChipRename`, `src/namedChoices/ChipRename.tsx`): a stored one
+  (`src/namedChoices/NamesInput.tsx`), its "+" and its box labelled by the field's noun ("Add a
+  companion", "New companion"), asked under the field's label on the save form, which holds which
+  field's box is open, one at a time, and under "Who is coming" on the sport sheet,
+  at the start and from the title line's pencil (`src/recording/SportSheet.tsx`), where the box is the sheet's own input; on
+  the save form alone, a long-press on a chip renames its name (`ChipRename`, `src/namedChoices/ChipRename.tsx`): a stored one
   in its pair at once, through the sheet and the merge question the pair's page uses
   (`StoredNameRename`), one not stored yet in the form's selection alone; the card's section of a links field (`NamesSection`,
   `src/card/NamesSection.tsx`), which reads the field's names from the card's subject in the section's props and draws them

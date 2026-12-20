@@ -15,11 +15,12 @@ import { saveFormName } from './defaultName'
 import { activityMetricTiles } from './format'
 import { useTheme } from '../theme/useTheme'
 import { errorClass, logEvent } from '../log'
-import { NamesInput } from './NamesInput'
+import { NamesInput } from '../namedChoices/NamesInput'
 
 export function ActivityForm({
   metrics,
   initialSport,
+  initialValues,
   linkedTrailName,
   startedAt,
   onSave,
@@ -27,6 +28,8 @@ export function ActivityForm({
 }: {
   metrics: ActivityMetrics
   initialSport: Sport
+  // The values the fields open with; a field absent opens empty.
+  initialValues: EnteredValues
   linkedTrailName: string | null
   startedAt: number
   onSave: (values: ActivityFormFields) => Promise<void>
@@ -37,7 +40,7 @@ export function ActivityForm({
   const [chosenSport, setSport] = useState<Sport | null>(null)
   const sport = chosenSport ?? initialSport
   const [typedName, setTypedName] = useState<string | null>(null)
-  const [entered, setEntered] = useState<EnteredValues>({})
+  const [entered, setEntered] = useState<EnteredValues>(initialValues)
   // The names field whose "+" is a text box: one at a time.
   const [openNames, setOpenNames] = useState<LinksField['code'] | null>(null)
   const [leaving, setLeaving] = useState(false)

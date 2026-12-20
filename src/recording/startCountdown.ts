@@ -6,7 +6,7 @@ interface StartCountdown {
   due: boolean
 }
 
-// The countdown since the sheet was presented. A touched sport stops it for good.
+// The countdown since the sheet was presented. A touched choice stops it for good.
 export function startCountdown(elapsedMs: number, touched: boolean): StartCountdown {
   if (touched) return { progress: 0, due: false }
   const progress = Math.min(Math.max(elapsedMs / START_COUNTDOWN_MS, 0), 1)

@@ -38,24 +38,36 @@ no coordinate (below), so the mirror shows nothing the Share export does not.
 
 ## Areas
 
-- **`recording`** — the recording lifecycle: start, pause, resume, segment boundaries, discard,
-  finish, refusals (e.g. "start already-active"), and the reads of a sport's Personal curve by the
-  curve store (`src/movingTime/curveStore.ts`). It is asked for while the ahead lines of a recording
-  along a trail are shown, and read when none has been read since the activities last changed. Under
-  the card's title they are shown while the card is open on the visible Map: opening it again with
-  nothing changed reads nothing, and neither does a recording whose card stays collapsed (one started
-  from a trail's open card asks as that card closes). As the card's head, which they are with
-  Elevation off, they are shown whenever the Map is visible, the card collapsed included: the curve is
-  then read as the recording starts. Neither reads it while the Map is covered or the app is in the
-  background. A read writes `personal curve read` `{ sport, qualified, counted, wholeFactor,
+- **`recording`** — the recording lifecycle: start (`start started`
+  `{ sport, companions, trigger }`, `companions` counting its company), pause, resume, segment boundaries, discard,
+  finish, refusals (e.g. "start already-active"), a change of sport (`sport changed` `{ from, to }`, or
+  `sport change failed` (`warn`) with the error's class too, the session keeping its sport) and of
+  company (`company changed` and `company change failed`, the same way, `from` and `to` counting the
+  companions), and the reads of a sport's Personal curve and Companion curves by the curve store
+  (`src/movingTime/curveStore.ts`). The Personal curve is asked for while the ahead lines of a
+  recording along a trail are shown, and read when none has been read since the activities last
+  changed. Under the card's title they are shown while the card is open on the visible Map: opening it
+  again with nothing changed reads nothing, and neither does a recording whose card stays collapsed
+  (one started from a trail's open card asks as that card closes). As the card's head, which they are
+  with Elevation off, they are shown whenever the Map is visible, the card collapsed included: the
+  curve is then read as the recording starts. Neither reads it while the Map is covered or the app is
+  in the background. A read writes `personal curve read` `{ sport, qualified, counted, wholeFactor,
   multipliers, ms }` once one has landed (`qualified` the outings with 2 km measured, `counted` the
   fastest of them that make the curve, `wholeFactor` their moving time over the sport's formula time
   and `multipliers` the same in each Slope band, to two decimals, `ms` the duration to one; a read
   overtaken by a later one writes none), or `personal curve read failed` (`warn`) `{ errorClass }`:
-  the times keep the curve held, or the sport's formula alone when none has been read, and it is
-  read again when next shown or, while shown, when the activities change. Under 3 `qualified`, the
-  times read with a `~`. At 0 the curve logged is the formula alone; a sport with no starting speed
-  (ride) shows no time then, nor before its first read has landed.
+  the times keep the curve held, or the sport's formula alone when none has been read, and it is read
+  again when next shown or, while shown, when the activities change. Under 3 `qualified`, the times
+  read with a `~`. At 0 the curve logged is the formula alone; a sport with no starting speed (ride)
+  shows no time then, nor before its first read has landed. The Companion curves of a company are read
+  with it, or after it when it is already on its way or up to date, under the same rules. Each writes
+  its own line: `companion curve read`, the same detail, `qualified` and `counted` among the outings
+  they were on, and `setThePace`, whether one of those outings with them alone took longer than the
+  Personal curve in use at that moment gives; while `false`, and with them slower than that curve in
+  any Slope band, every time reads with a `~`. At 0 `qualified` they add nothing. `ms` leaves out the
+  outings a curve before it in the same pass had already read. Or it writes `companion curve read
+  failed` (`warn`) `{ errorClass }`: the companion adds nothing to the times, and is read again at the
+  same moments. No line names a companion.
 - **`capture`** — the location stream: start/stop (`stream stopped` once a stop ends a running
   stream, nothing when none was running; `stream stop failed` (`warn`) `{ errorClass }` when it
   rejects, and the pause, discard, finish or launch that asked for it goes on), permission and

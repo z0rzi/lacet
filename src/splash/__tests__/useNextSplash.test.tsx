@@ -46,7 +46,7 @@ jest.mock('../../data/activities', () => ({
 }))
 
 const RECORDING: RecordingSession = {
-  id: 7, startedAt: 1000, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: 1000, sport: 'hike',
+  id: 7, startedAt: 1000, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: 1000, sport: 'hike', company: [],
 }
 const repository = jest.mocked(activitiesRepository)
 const native = jest.mocked(setNextSplashStill)
@@ -84,7 +84,7 @@ const leave = () =>
     mockLeaves?.()
   })
 const close = () => act(async () => root.unmount())
-const start = () => act(async () => void (await startRecording(async () => 'ready', 'hike', 'tap')))
+const start = () => act(async () => void (await startRecording(async () => 'ready', 'hike', [], 'tap')))
 
 beforeEach(() => {
   jest.useFakeTimers()

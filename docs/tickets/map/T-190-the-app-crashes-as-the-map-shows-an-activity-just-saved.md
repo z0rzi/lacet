@@ -30,6 +30,13 @@ Caused by: java.lang.IllegalStateException: The specified child already has a pa
 It is native, so the debug log holds nothing of it. The parent has some thirty children; which view it is
 has not been looked for.
 
+Seen again on 2026-12-20, during the device check of `company-pace`, release build of `e441f861`: the same
+exception, again at index 29 (`view [718] into parent [750]`), about 0.2 s after `recording finished`. The
+activity was stored whole. This time the recording followed no trail, its form held a companion, and the
+process had been relaunched after a kill. It was the one save made through the form in that check; the five
+made by the hook did not crash. Each of the two checks that saw the crash made one form save, the one that
+crashed.
+
 **To reproduce:** record along a trail, pause, **Stop and save recording**, fill the form, **Save**. It
 happened on the one save made through the form in that check; the saves made by the `record save` hook did
 not crash. Not tried again, and not tried on a build holding `card-sections`.

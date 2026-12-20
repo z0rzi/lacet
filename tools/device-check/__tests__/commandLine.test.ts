@@ -167,8 +167,15 @@ describe('record', () => {
   })
 
   it('starts with the sport given, a hike by default', () => {
-    expect(parseCommand(['record', 'start', '--sport', 'trail-run'])).toEqual({ command: 'record-start', sport: 'trail-run' })
-    expect(parseCommand(['record', 'start'])).toEqual({ command: 'record-start', sport: 'hike' })
+    expect(parseCommand(['record', 'start', '--sport', 'trail-run'])).toEqual({ command: 'record-start', sport: 'trail-run', people: [] })
+    expect(parseCommand(['record', 'start'])).toEqual({ command: 'record-start', sport: 'hike', people: [] })
+  })
+
+  it('starts with each companion --with names, and sends them to the start hook', async () => {
+    const start = parseCommand(['record', 'start', '--with', 'Ana', '--with', 'Ben'])
+    expect(start).toEqual({ command: 'record-start', sport: 'hike', people: ['Ana', 'Ben'] })
+    await runCommand(start)
+    expect(hookData).toHaveBeenLastCalledWith('record-start', { sport: 'hike', people: ['Ana', 'Ben'] })
   })
 
   it('saves under the name given, with the effort the app reads, none when none is given', () => {
@@ -176,14 +183,14 @@ describe('record', () => {
       command: 'record-save',
       name: 'climb',
       effort: 'hard',
-      names: { people: [], tags: [] },
+      names: {},
     })
     expect(parseCommand(['record', 'save', 'Col de la Croix'])).toStrictEqual({
       command: 'record-save',
       name: 'Col de la Croix',
       effort: undefined,
       sport: undefined,
-      names: { people: [], tags: [] },
+      names: { people: undefined, tags: undefined },
     })
   })
 
@@ -191,24 +198,24 @@ describe('record', () => {
     expect(parseCommand(['record', 'save', 'climb', '--with', 'Ana', '--with', 'Ben'])).toMatchObject({
       command: 'record-save',
       name: 'climb',
-      names: { people: ['Ana', 'Ben'], tags: [] },
+      names: { people: ['Ana', 'Ben'] },
     })
   })
 
   it('saves with each tag --tag names', () => {
     expect(parseCommand(['record', 'save', 'climb', '--tag', 'snow', '--tag', 'dawn'])).toMatchObject({
       command: 'record-save',
-      names: { people: [], tags: ['snow', 'dawn'] },
+      names: { tags: ['snow', 'dawn'] },
     })
   })
 
-  it('sends the companions and the tags to the save hook, none when none is given', async () => {
+  it('sends the companions and the tags to the save hook, leaving out those not given', async () => {
     await expect(runCommand(parseCommand(['record', 'save', 'climb', '--with', 'Ana', '--tag', 'snow', '--tag', 'dawn']))).resolves.toBe(
       'recording 42 saved as activity 31',
     )
     expect(hookData).toHaveBeenLastCalledWith('record-save', expect.objectContaining({ name: 'climb', people: ['Ana'], tags: ['snow', 'dawn'] }))
     await runCommand(parseCommand(['record', 'save', 'climb']))
-    expect(hookData).toHaveBeenLastCalledWith('record-save', expect.objectContaining({ people: [], tags: [] }))
+    expect(hookData).toHaveBeenLastCalledWith('record-save', { name: 'climb' })
   })
 
   it('shows --tag in its usage line and its help', () => {
@@ -224,9 +231,9 @@ describe('record', () => {
       command: 'record-save',
       name: 'climb',
       sport: 'ride',
-      names: { people: [], tags: [] },
+      names: {},
     })
-    expect(parseCommand(['record', 'save', 'climb'])).toEqual({ command: 'record-save', name: 'climb', sport: undefined, names: { people: [], tags: [] } })
+    expect(parseCommand(['record', 'save', 'climb'])).toEqual({ command: 'record-save', name: 'climb', sport: undefined, names: {} })
   })
 
   it.each([
@@ -234,7 +241,7 @@ describe('record', () => {
     [['record', 'save', 'climb', '--effort', 'Brutal'], '--effort must be one of Easy, Moderate, Hard, Max'],
     [['record', 'save', 'climb', '--sport', 'unicycle'], '--sport must be one of walk, hike, run, trail-run, ride'],
     [['record', 'stop'], 'unknown record action "stop"'],
-    [['record', 'start', 'x'], 'expected record start [--sport <sport>]'],
+    [['record', 'start', 'x'], 'expected record start [--sport <sport>] [--with <name>]...'],
     [['record', 'start', '--sport', 'Ride'], '--sport must be one of walk, hike, run, trail-run, ride'],
   ])('refuses %j', (argv, message) => {
     expect(() => parseCommand(argv)).toThrow(message)

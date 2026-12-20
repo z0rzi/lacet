@@ -52,6 +52,8 @@ export interface RecordingSession {
   // When the current segment began; a fix taken earlier does not belong to it.
   segmentStartedAt: number
   sport: Sport
+  // The names of the companions on the outing, one per key, in the order picked.
+  company: readonly string[]
 }
 
 // A summary with what the map's overview draws.

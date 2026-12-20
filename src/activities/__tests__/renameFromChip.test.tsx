@@ -84,7 +84,7 @@ describe.each(FIELDS)('a long-press on a chip of $label', ({ pair, code, label, 
     await act(async () => {
       await NAMES_STORES[pair].getState().loadNames()
       root = create(
-        <ActivityForm metrics={METRICS} initialSport="hike" linkedTrailName={null} startedAt={0} onSave={onSave} onDiscard={async () => {}} />,
+        <ActivityForm metrics={METRICS} initialSport="hike" initialValues={{}} linkedTrailName={null} startedAt={0} onSave={onSave} onDiscard={async () => {}} />,
       )
     })
   }

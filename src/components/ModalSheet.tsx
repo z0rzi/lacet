@@ -14,7 +14,8 @@ import { useSheetBackDismiss } from './useSheetBackDismiss'
 // A modal sheet over the screen, as tall as its content, which scrolls past the room the screen
 // leaves below the status bar: its backdrop, a swipe down or back closes it. Its holder presents it
 // through the ref, and hears it closed, however it was, through `onDismiss`. With the keyboard open,
-// a tap on one of its controls reaches the control at once, as in a form.
+// a tap on one of its controls reaches the control at once, as in a form; the sheet raised above
+// the keyboard comes back down when the keyboard closes.
 export function ModalSheet({
   ref,
   title,
@@ -46,6 +47,7 @@ export function ModalSheet({
       backdropComponent={renderBackdrop}
       onChange={onChange}
       onDismiss={onDismiss}
+      keyboardBlurBehavior="restore"
       backgroundStyle={{ backgroundColor: c.panelBackground }}
       handleIndicatorStyle={{ backgroundColor: c.onSurfaceVariant }}
     >

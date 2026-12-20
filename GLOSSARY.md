@@ -155,9 +155,13 @@ kept when the feature is turned off.
 _Avoid_: attribute, property, column
 
 **Companion**:
-Someone who was on an outing with the walker, chosen on the save form. A group that always goes
-together, such as a club, may be one companion.
+Someone who was on an outing with the walker, chosen when the recording starts, while it runs or on
+the save form. A group that always goes together, such as a club, may be one companion.
 _Avoid_: person, friend, participant, member
+
+**Company**:
+The companions on one outing. It may be empty.
+_Avoid_: group, party, team
 
 **Tag**:
 A word of the walker's own given to an activity on the save form, such as "sunrise" or "with the
@@ -198,10 +202,11 @@ _Avoid_: personal factor, pace (minutes per km), speed profile, fitness
 How the outing in progress compares with the walker's personal curve so far.
 _Avoid_: shape, condition, today's pace
 
-**Companion factor**:
-How much slower or faster than the standard hiking formula a companion goes. Until the companion has
-set the pace of an outing, it is only a floor: they were at least that fast.
-_Avoid_: companion pace, companion speed
+**Companion curve**:
+How much slower or faster than the standard hiking formula a companion goes in each slope band, in one
+sport, from the better recent outings of that sport they were on. Until the companion has set the pace
+of an outing, it is only a floor: they were at least that fast.
+_Avoid_: companion factor, companion pace, companion speed
 
 **Rough time**:
 A moving time shown as a guess, with a `~`, because what it rests on is not yet learned.

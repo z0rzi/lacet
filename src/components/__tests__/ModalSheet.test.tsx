@@ -28,6 +28,12 @@ test('a control in the sheet takes a tap with the keyboard open', () => {
   expect(root.root.findByType(ScrollView).props.keyboardShouldPersistTaps).toBe('handled')
 })
 
+// Left as it is, a sheet raised for the keyboard stays raised once the keyboard is gone, with an empty
+// band the keyboard's height under its content.
+test('the sheet comes back down when the keyboard closes', () => {
+  expect(root.root.findByType(BottomSheetModal).props.keyboardBlurBehavior).toBe('restore')
+})
+
 test('the sheet moves on the spring every sheet shares', () => {
   expect(root.root.findByType(BottomSheetModal).props.animationConfigs).toBe(SHEET_SPRING)
   expect(SHEET_SPRING).toEqual({

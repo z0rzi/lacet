@@ -169,13 +169,13 @@ const TRAIL = {
   metrics: { distanceMeters: 1400, elevationGainMeters: 40, elevationLossMeters: 0 },
 }
 
-const recordOn = async (app: ReturnType<typeof launch>) => {
-  const id = await app.activitiesRepository.startSession(START, 'hike')
+const recordOn = async (app: ReturnType<typeof launch>, company: readonly string[] = []) => {
+  const id = await app.activitiesRepository.startSession(START, 'hike', company)
   await app.activitiesRepository.appendPoints(id, 0, [
     { lat: 45.98, lng: 6.89, ele: 1460, t: START + 1000 },
     { lat: 45.981, lng: 6.891, ele: 1465, t: START + 6000 },
   ])
-  app.useRecordingStore.getState().beginSession({ id, startedAt: START, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: START, sport: 'hike' })
+  app.useRecordingStore.getState().beginSession({ id, startedAt: START, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: START, sport: 'hike', company })
   return id
 }
 
@@ -333,6 +333,18 @@ describe('going back', () => {
     expect(contents(ownersFile()).activities).toHaveLength(1)
   })
 
+  it('saves that recording with the company it has', async () => {
+    const app = await onTheCopy()
+    await recordOn(app, ['Zoé', 'ana'])
+
+    await app.goBackToOwnersData('agent')
+
+    const kept = contents(join(copiesFolder(), copies()[0], 'onfoot.db'))
+    expect(kept.companions).toMatchObject([{ id: 1, name: 'Ana' }, { id: 2, name: 'Zoé' }])
+    expect(kept.activity_companions).toEqual(expect.arrayContaining([{ activity_id: 2, companion_id: 1 }, { activity_id: 2, companion_id: 2 }]))
+    expect(contents(ownersFile()).companions).toHaveLength(1)
+  })
+
   it('does not need the database: a recording that cannot be saved is named and stays in the kept copy', async () => {
     const app = await onTheCopy()
     await recordOn(app)
@@ -368,7 +380,7 @@ describe('what the copies thrown away still hold', () => {
   })
 
   it('lists the hike recorded on each, and brings one back, shown at once', async () => {
-    await thrownAway(START, recordOn)
+    await thrownAway(START, (app) => recordOn(app))
     await thrownAway(START + DAY)
     const app = launched()
     const distanceMeters = expect.any(Number) as number
@@ -386,7 +398,7 @@ describe('what the copies thrown away still hold', () => {
   })
 
   it('says why a copy cannot be read, and lists the others', async () => {
-    await thrownAway(START, recordOn)
+    await thrownAway(START, (app) => recordOn(app))
     await thrownAway(START + DAY)
     writeFileSync(join(copiesFolder(), `kept-${START + DAY}`, 'onfoot.db'), 'not a database, as its first bytes tell whoever opens it')
     await expect(leftOnEach(launched())).resolves.toEqual([
@@ -623,7 +635,7 @@ describe('opening the app on the copy', () => {
     const id = await recordOn(app)
     await open(app)
     expectStays()
-    app.useRecordingStore.getState().setSession({ id, startedAt: START, linkedTrailId: null, pausedAt: START + 9000, pausedMs: 0, currentSegment: 0, segmentStartedAt: START, sport: 'hike' })
+    app.useRecordingStore.getState().setSession({ id, startedAt: START, linkedTrailId: null, pausedAt: START + 9000, pausedMs: 0, currentSegment: 0, segmentStartedAt: START, sport: 'hike', company: [] })
     mockPluggedIn = () => true
     await settled()
     expectStays()
@@ -644,7 +656,7 @@ describe('opening the app on the copy', () => {
     expect(theirs).toEqual({ side: 'owner', since: theirs.ownerTookBackAt, recording: true, ownerTookBackAt: expect.any(Number) })
     expect(theirs.ownerTookBackAt).toBeGreaterThanOrEqual(before)
 
-    app.useRecordingStore.getState().setSession({ id, startedAt: START, linkedTrailId: null, pausedAt: START + 9000, pausedMs: 0, currentSegment: 0, segmentStartedAt: START, sport: 'hike' })
+    app.useRecordingStore.getState().setSession({ id, startedAt: START, linkedTrailId: null, pausedAt: START + 9000, pausedMs: 0, currentSegment: 0, segmentStartedAt: START, sport: 'hike', company: [] })
     app.keepSidePublished({ databaseOpened: true })
     expect(published()).toEqual(theirs)
   })
@@ -657,7 +669,7 @@ describe('opening the app on the copy', () => {
 
     mockPluggedIn = () => true
     const app = launch()
-    app.useRecordingStore.getState().beginSession({ id, startedAt: START, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: START, sport: 'hike' })
+    app.useRecordingStore.getState().beginSession({ id, startedAt: START, linkedTrailId: null, pausedAt: null, pausedMs: 0, currentSegment: 0, segmentStartedAt: START, sport: 'hike', company: [] })
     app.useRecordingStore.getState().markResumeSettled()
     app.keepSidePublished({ databaseOpened: true })
     expect(published()).toEqual(theirs)
@@ -748,7 +760,7 @@ describe('the side published for adb', () => {
     const id = await recordOn(app)
     app.useRecordingStore.getState().markResumeSettled()
     expect(published()).toMatchObject({ recording: true })
-    app.useRecordingStore.getState().setSession({ id, startedAt: START, linkedTrailId: null, pausedAt: START + 1, pausedMs: 0, currentSegment: 0, segmentStartedAt: START, sport: 'hike' })
+    app.useRecordingStore.getState().setSession({ id, startedAt: START, linkedTrailId: null, pausedAt: START + 1, pausedMs: 0, currentSegment: 0, segmentStartedAt: START, sport: 'hike', company: [] })
     expect(published()).toMatchObject({ recording: true })
     app.useRecordingStore.getState().reset()
     expect(published()).toMatchObject({ recording: false })

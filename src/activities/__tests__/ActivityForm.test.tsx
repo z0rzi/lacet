@@ -18,17 +18,19 @@ import { IconButton } from '../../components/IconButton'
 import type { ActivityFormFields } from '../../data/activities/types'
 import { usePreferencesStore } from '../../settings/preferencesStore'
 import { lightColors } from '../../theme/colors'
+import { known, namesField } from '../../namedChoices/__tests__/support/namesField'
 import { NAMES_STORES } from '../../store/namesStore'
 import type { Sport } from '../../sport/sport'
 import { ActivityForm } from '../ActivityForm'
 
 const METRICS = { distanceMeters: 1200, durationSeconds: 900, elevationGainMeters: 80, elevationLossMeters: 75 }
 
-function form(initialSport: Sport, onSave: (values: ActivityFormFields) => Promise<void> = async () => {}) {
+function form(initialSport: Sport, onSave: (values: ActivityFormFields) => Promise<void> = async () => {}, company: readonly string[] = []) {
   return (
     <ActivityForm
       metrics={METRICS}
       initialSport={initialSport}
+      initialValues={{ people: company }}
       linkedTrailName="Ridge"
       startedAt={0}
       onSave={onSave}
@@ -38,8 +40,6 @@ function form(initialSport: Sport, onSave: (values: ActivityFormFields) => Promi
 }
 
 let root: ReactTestRenderer
-
-const DAY = 86_400_000
 
 beforeEach(() => {
   usePreferencesStore.setState({ featureSwitches: {} })
@@ -423,51 +423,6 @@ test('with every switchable feature off, the form is the sport, the name, Save a
   expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Save activity', 'Discard activity'])
 })
 
-// A names field's chips on the form, by the field's label and what one of its names is called.
-function namesField(label: string, noun: string) {
-  // The pressables labelled as a chip of the names, or as "+", in the order they show.
-  const nameChips = (root: ReactTestRenderer) =>
-    root.root.findAll(
-      (node) =>
-        typeof node.type !== 'string' &&
-        node.props.onPress !== undefined &&
-        (String(node.props.accessibilityLabel).startsWith(`${label} `) || node.props.accessibilityLabel === `Add a ${noun}`),
-      { deep: false },
-    )
-
-  const chipLabels = (root: ReactTestRenderer) => nameChips(root).map((chip) => chip.props.accessibilityLabel)
-
-  const selectedNames = (root: ReactTestRenderer) =>
-    nameChips(root).filter((chip) => chip.props.accessibilityState.selected).map((chip) => chip.props.accessibilityLabel)
-
-  const tapChip = (root: ReactTestRenderer, chipLabel: string) =>
-    act(() => {
-      nameChips(root).find((chip) => chip.props.accessibilityLabel === chipLabel)!.props.onPress()
-    })
-
-  const newNameBox = (root: ReactTestRenderer) =>
-    root.root.findAllByType(TextInput).find((box) => box.props.accessibilityLabel === `New ${noun}`)
-
-  function typeAndEnter(root: ReactTestRenderer, typed: string) {
-    tapChip(root, `Add a ${noun}`)
-    act(() => {
-      newNameBox(root)!.props.onChangeText(typed)
-    })
-    act(() => {
-      newNameBox(root)!.props.onSubmitEditing({ nativeEvent: { text: typed } })
-    })
-  }
-
-  return { chipLabels, selectedNames, tapChip, newNameBox, typeAndEnter }
-}
-
-// A known name, used on an activity each number of days ago.
-const known = (id: number, name: string, ...daysAgo: number[]) => ({
-  id,
-  name,
-  activityStarts: daysAgo.map((days) => Date.now() - days * DAY),
-})
-
 describe('who was there', () => {
   const { chipLabels, selectedNames, tapChip, newNameBox, typeAndEnter } = namesField('Who was there', 'companion')
 
@@ -680,11 +635,42 @@ describe('who was there', () => {
     expect(await savedPeople(root, onSave)).toEqual(['Ben', 'Zoé', 'Ana'])
   })
 
-  test('with People off, no chip is asked and no name is saved', async () => {
+  test("the recording's company opens selected, a name with no companion yet among them, and is saved untouched", async () => {
+    const onSave = jest.fn(async () => {})
+    act(() => {
+      root = create(form('hike', onSave, ['Zoé', 'Ana']))
+    })
+    expect(chipLabels(root)).toEqual(['Who was there Ben', 'Who was there Ana', 'Who was there Anouk', 'Who was there Zoé', 'Add a companion'])
+    expect(selectedNames(root)).toEqual(['Who was there Ana', 'Who was there Zoé'])
+    expect(await savedPeople(root, onSave)).toEqual(['Zoé', 'Ana'])
+  })
+
+  test("a tap unpicks one of the recording's company, another adds to it, and the save gives what is shown", async () => {
+    const onSave = jest.fn(async () => {})
+    act(() => {
+      root = create(form('hike', onSave, ['Zoé', 'Ana']))
+    })
+    tapChip(root, 'Who was there Ana')
+    tapChip(root, 'Who was there Ben')
+    expect(selectedNames(root)).toEqual(['Who was there Ben', 'Who was there Zoé'])
+    expect(await savedPeople(root, onSave)).toEqual(['Zoé', 'Ben'])
+  })
+
+  test("the whole of the recording's company can be unpicked", async () => {
+    const onSave = jest.fn(async () => {})
+    act(() => {
+      root = create(form('hike', onSave, ['Ana']))
+    })
+    tapChip(root, 'Who was there Ana')
+    expect(selectedNames(root)).toEqual([])
+    expect(await savedPeople(root, onSave)).toEqual([])
+  })
+
+  test("with People off, no chip is asked and no name is saved, the recording's company included", async () => {
     usePreferencesStore.setState({ featureSwitches: { people: false } })
     const onSave = jest.fn(async () => {})
     act(() => {
-      root = create(form('hike', onSave))
+      root = create(form('hike', onSave, ['Ana']))
     })
     expect(partsTopToBottom(root)).toEqual(['Sport *', 'Name *', 'Effort', 'Rating', 'Description', 'Save activity', 'Discard activity'])
     expect(chipLabels(root)).toEqual([])

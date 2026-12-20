@@ -15,11 +15,13 @@ import { useStartCountdown } from './useStartCountdown'
 
 // ▶ and the start sheet it presents. The prompts come before the sheet, so a sport is never chosen
 // for a start that is then refused; closing the sheet records nothing. The sheet starts by itself at
-// the end of its countdown, unless a sport is touched first.
+// the end of its countdown, unless a sport, a companion or "+" is touched first. The company starts
+// empty at each presentation and goes no further than a recording started.
 export function useStartSheet() {
   const router = useRouter()
   const ref = useRef<BottomSheetModal>(null)
   const [sport, setSport] = useState<Sport>(DEFAULT_SPORT)
+  const [company, setCompany] = useState<readonly string[]>([])
   // A presentation starts one recording: a tap as the countdown ends, or during the sheet's closing,
   // starts nothing more.
   const started = useRef(false)
@@ -42,13 +44,13 @@ export function useStartSheet() {
       started.current = true
       ref.current?.dismiss()
       try {
-        const result = await startFromSheet(sport, trigger)
+        const result = await startFromSheet(sport, company, trigger)
         if (result !== 'started') showNoStart(result)
       } catch (error) {
         actionThrew('start recording threw', 'Could not start recording', error, { step: 'start' })
       }
     },
-    [showNoStart, sport],
+    [showNoStart, sport, company],
   )
   const onDue = useCallback(() => void start('countdown'), [start])
   const { progress, begin, touch, cancel } = useStartCountdown(onDue)
@@ -61,6 +63,7 @@ export function useStartSheet() {
         return
       }
       setSport(startSheetSport(useMapStore.getState().selection, useTrailsStore.getState().trails, usePreferencesStore.getState().lastSport))
+      setCompany([])
       started.current = false
       ref.current?.present()
       begin()
@@ -77,7 +80,29 @@ export function useStartSheet() {
     [touch],
   )
 
+  const onCompanyChange = useCallback(
+    (names: readonly string[]) => {
+      touch()
+      setCompany(names)
+    },
+    [touch],
+  )
+
   const onStart = useCallback(() => void start('tap'), [start])
 
-  return { onPlay, sheet: { ref, sport, onSelect, form: 'start' as const, onStart, progress, onDismiss: cancel } }
+  return {
+    onPlay,
+    sheet: {
+      ref,
+      sport,
+      onSelect,
+      form: 'start' as const,
+      company,
+      onCompanyChange,
+      onNameBoxOpen: touch,
+      onStart,
+      progress,
+      onDismiss: cancel,
+    },
+  }
 }

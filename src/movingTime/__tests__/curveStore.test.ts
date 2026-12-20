@@ -9,27 +9,19 @@ import { nextFrame } from '../../async/nextFrame'
 import { activitiesRepository, type Activity, type NewActivityInput } from '../../data/activities'
 import { trailsRepository } from '../../data/trails'
 import { routeDisplay, trailAhead } from '../../elevation'
-import { logEvent } from '../../log'
 import type { Sport } from '../../sport/sport'
 import { useActivitiesStore } from '../../store/activitiesStore'
 import { useTrailsStore } from '../../store/trailsStore'
 import { formatTrailAhead } from '../../trails/format'
 import { selectCurve, useCurveStore } from '../curveStore'
-import { movingTimes } from '../personalCurve'
-import { overviewRow, saved, savedTrail, toblerFlatKmh } from './support/savedActivities'
+import { movingTimes } from '../movingTimes'
+import { changeActivities, forgetCurves, hideAll, holdReads, logged, saveHistory, settle, show } from './support/curveStore'
+import { saved, savedTrail, toblerFlatKmh } from './support/savedActivities'
 import { toblerSeconds, walk } from './support/walks'
 
 const repo = jest.mocked(activitiesRepository)
 const getTrail = jest.mocked(trailsRepository.getTrail)
 const frame = jest.mocked(nextFrame)
-const logged = (level: string) => jest.mocked(logEvent).mock.calls.filter((call) => call[0] === level)
-
-const saveHistory = (activities: Activity[]) => {
-  repo.listOverviewRows.mockImplementation(async () => activities.map(overviewRow))
-  repo.getActivity.mockImplementation(async (id) => activities.find((a) => a.id === id) ?? null)
-}
-
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 const curve = (sport: Sport) => selectCurve(sport)(useCurveStore.getState())
 // The time ratio to Tobler's the sport's curve gives on the flat.
 const factor = (sport: Sport) => {
@@ -41,20 +33,7 @@ const flatKmh = (f: number | null) => (f === null ? null : toblerFlatKmh / f)
 
 // What the card says is left of a flat trail of 25 km.
 const flatTrail = routeDisplay('trail', [walk([{ meters: 25000 }])], 0)!
-const endLine = (sport: Sport) => formatTrailAhead(trailAhead(flatTrail, 0, movingTimes(curve(sport), 1)))[0].text
-
-const changeActivities = () => useActivitiesStore.setState((s) => ({ version: s.version + 1 }))
-
-// What a screen does: it shows a sport's times until it goes.
-let shown: (() => void)[] = []
-const show = (sport: Sport) => {
-  const hide = useCurveStore.getState().watch(sport)
-  shown.push(hide)
-  return () => {
-    shown = shown.filter((other) => other !== hide)
-    hide()
-  }
-}
+const endLine = (sport: Sport) => formatTrailAhead(trailAhead(flatTrail, 0, movingTimes(curve(sport), 1, [])))[0].text
 
 // Saved hikes walked at 1.5 times Tobler's time and runs at 0.6.
 const history = [saved(1, 1.5, 'hike'), saved(2, 0.6, 'run')]
@@ -64,16 +43,10 @@ beforeEach(() => {
   frame.mockImplementation(async () => {})
   saveHistory(history)
   getTrail.mockResolvedValue(null)
-  // A version no earlier test read at: every sport is to be read again.
-  changeActivities()
-  useCurveStore.setState({ curves: {} })
+  forgetCurves()
 })
 
-afterEach(async () => {
-  shown.forEach((hide) => hide())
-  shown = []
-  await settle()
-})
+afterEach(hideAll)
 
 describe('reading a curve', () => {
   it('is read with no recording in progress, from the activities of the sport alone', async () => {
@@ -348,14 +321,6 @@ describe('an outing linked to a trail', () => {
 })
 
 describe('late reads', () => {
-  // Each read of the list waits to be answered with the activities saved at that moment.
-  const holdReads = () => {
-    const answers: ((activities: Activity[]) => void)[] = []
-    repo.listOverviewRows.mockImplementation(
-      () => new Promise((resolve) => answers.push((activities) => resolve(activities.map(overviewRow)))),
-    )
-    return answers
-  }
   it('a read overtaken by a later one is dropped', async () => {
     const all = [saved(1, 1.5), saved(3, 0.9)]
     saveHistory(all)

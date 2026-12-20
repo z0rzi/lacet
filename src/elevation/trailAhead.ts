@@ -8,14 +8,14 @@ const MIN_CLIMB_GRADE = 0.04
 const MAX_CLIMB_DROP_METERS = 10
 const CLIMB_FLAT_METERS = 300
 
-// The walker's moving times, as their caller reads them: the time over ground of one Slope band that
+// The moving times of an outing, as their caller reads them: the time over ground of one Slope band that
 // takes Tobler's `toblerSeconds`, and whether the times are Rough times.
 export interface MovingTimes {
   over: (band: StretchBand, toblerSeconds: number) => number
   rough: boolean
 }
 
-// A moving time is null where the walker has none.
+// A moving time is null where the outing has none.
 type ClimbAhead =
   | { kind: 'next'; distanceMeters: number; movingSeconds: number | null; heightMeters: number }
   | { kind: 'climbing'; heightMeters: number; movingSeconds: number | null }
@@ -50,7 +50,7 @@ function courseOf(display: RouteDisplay): Course {
 }
 
 // What is left of a trail from `alongMeters` along its profile, counted toward the trail's own end,
-// with the walker's moving times, if they have any.
+// with the moving times of the outing, if it has any.
 export function trailAhead(display: RouteDisplay, alongMeters: number, times: MovingTimes | null): TrailAhead {
   const { profile, climbs, stretches } = courseOf(display)
   const at = Math.min(alongMeters, profile.totalDistance)

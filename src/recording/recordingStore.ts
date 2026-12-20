@@ -68,6 +68,12 @@ export const useRecordingStore = create<RecordingStore>((set) => ({
   reset: () => set({ session: null, livePoints: [], interruption: null, ...CLEARED_STREAM }),
 }))
 
+const NO_COMPANY: readonly string[] = []
+
+// The company of the running session; empty with no session. Each write of the session holds a new
+// array of the same names: an effect that depends on them reads it through useShallow.
+export const selectCompany = (s: RecordingStore): readonly string[] => s.session?.company ?? NO_COMPANY
+
 export function currentRecordingPhase(): RecordingPhase {
   return recordingPhase(useRecordingStore.getState().session)
 }
