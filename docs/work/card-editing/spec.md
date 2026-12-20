@@ -151,8 +151,8 @@ A change that changes nothing stores and logs nothing.
   scrolling while dragging. It has not been run in this app: the Task that installs it does so first.
 - Passed over: `react-native-draggable-flatlist`, last published in May 2025, before reanimated 4.5;
   `react-native-reorderable-list`, a virtualised list that would be a second scroll in the card's, and
-  whose API is declared unstable; `react-native-reanimated-dnd`, last published in March 2026, whose
-  stated range starts at reanimated 4.2 and names no check against 4.5.
+  whose API is declared unstable; `react-native-reanimated-dnd`, last published in March 2026 and
+  developed against reanimated 4.2.1, before 4.5 was out.
 - The library lists a haptics package as an optional dependency. The app wants no haptics and no new
   native module: it must not end up linked into the build.
 - One shared component wraps the library: a reorder list, given its rows and told the new order. It is
@@ -185,7 +185,7 @@ One `info` line under `settings` per change, `card layout changed`, with the car
 
 - The features doc: the layout's three parts and its rules, the stored choices, the editor, a section's
   name, the long-press wrapper, the touch-list row of a new section.
-- The debug-log doc: the new line. The seams doc: the reorder list, if it lists each seam.
+- The debug-log doc: the new line. The seams doc: the reorder list's row.
 
 ## Testing Decisions
 
