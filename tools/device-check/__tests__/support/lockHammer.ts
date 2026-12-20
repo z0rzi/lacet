@@ -19,4 +19,4 @@ while (Date.now() < Number(until)) {
   }
   lock.release()
 }
-console.log(overlaps)
+process.stdout.write(String(overlaps))
