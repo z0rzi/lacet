@@ -33,6 +33,8 @@ Read in the code that day, before T-137's recolour:
 - The activity-sport spec (`docs/specs-archives/2026-12-02-activity-sport.md`, story 24) keeps one
   accent colour whatever the sport, "so that colour keeps meaning effort and difficulty".
 
+**Triage, 2026-12-20.** T-137's recolour landed (`d6f76ed9`, lacet-identity): the controls are green, from the logo's lace tips. Its first open decision below can now be judged on the phone.
+
 ## Open decisions
 
 - Settled (owner, 2026-12-16): the app's controls take a logo colour, done in T-137; this Ticket polishes it.

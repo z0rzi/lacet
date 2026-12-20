@@ -24,6 +24,8 @@ look-alike clone is the name (a trademark on "Lacet", later), not the licence.
 Checked the same day: the full git history (742 commits) holds no secret (no Mapbox token, `.env`,
 keystore or email address); the device-check fixtures were anonymised in every version.
 
+**Triage, 2026-12-20.** Still true: `LICENSE` is Expo's MIT text and `package.json` has no `license` field. The repo is now `z0rzi/lacet`, still public.
+
 ## Open decisions
 
 Settled, 2026-12-07 (owner): open source, priority `now` since the repo is already public.

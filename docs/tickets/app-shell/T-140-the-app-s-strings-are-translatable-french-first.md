@@ -46,6 +46,8 @@ activity-sport spec left the sport names' translation here. No other Ticket asks
 texts (the permission string, the recording notification), so that they are translated with "Lacet"
 already in them.
 
+**Triage, 2026-12-20.** The wait is over: T-137's rename landed (`d6f76ed9`, lacet-identity), so the permission string and the recording notification now carry "Lacet".
+
 ## Open decisions
 
 Settled, 2026-12-07 (owner): wanted before the first publication; French is the second language;

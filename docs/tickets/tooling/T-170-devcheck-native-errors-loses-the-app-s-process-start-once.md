@@ -1,7 +1,7 @@
 ---
 category: bug
 size: S
-triage: needs-investigation
+triage: rejected
 priority: later
 origin: agent
 filed: 2026-12-08
@@ -25,3 +25,27 @@ next dig compares the raw read of two runs, around the launch line, with and wit
 
 **Triage, 2026-12-10.** T-115 moves native errors off logcat's buffer; its reading from the capture may change or remove this bug.
 
+## Investigation (2026-12-20), on the owner's phone, reads only
+
+**Reproduced.** The app's process started at 14:46:41. At 15:01:39 `devcheck native-errors` printed
+`Lacet pid 26377, start not in logcat: no native errors`.
+
+**Cause.** `reportNativeErrors` reads three buffers in one `logcat` call, and `coldStartTime` looks in it for
+the debug-log mirror's `launch cold start` line, which is written to the `main` buffer. The buffers rotate
+apart, each 256 KiB:
+
+| Buffer | Oldest line, any process | Oldest line of the app's pid |
+| --- | --- | --- |
+| `main` | 14:59:14 (2.5 min back) | 14:59:58 |
+| `system` | 14:19:45 (42 min back) | 14:46:41, the process's start |
+| `crash` | the day before | none |
+
+So the read reaches back to the launch through `system` while `main`, where the start line and the errors are,
+holds the last minutes only. `start not in logcat` is then true of the errors too: a Mapbox or `ReactNativeJS`
+error older than `main` reaches is gone, and the report still says `no native errors`.
+
+**Ruled out:** the `--pid` filter (the line is absent without it too, `main` not reaching that far).
+
+## Rejected
+
+Duplicate of T-115, which moves `native-errors` off logcat's rotating buffer and now also asks it to say how far back its read reaches (owner, 2026-12-20).

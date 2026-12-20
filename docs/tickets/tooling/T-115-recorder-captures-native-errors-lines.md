@@ -22,6 +22,10 @@ capture; `-s` takes no wildcard, so `RNMBX*` needs another filter (the app's uid
 
 **Triage, 2026-12-10.** T-170 (native-errors loses the process start) reads the same logcat by `--pid`; reading from the capture may make it moot.
 
+**Triage, 2026-12-20.** T-170 is merged here (owner): its cause, found on the phone, is this Ticket's. `main`
+reached back 2.5 minutes while `system` reached 42, so a read of both looked as long as the second, and
+`start not in logcat` meant that the errors of the launch were out of reach too. The figures are in T-170.
+
 ## Brief
 
 **Summary:** The recorder keeps the native error lines beside the debug-log mirror, so `native-errors` reads a whole check, not logcat's last 45 s.
@@ -38,6 +42,7 @@ capture; `-s` takes no wildcard, so `RNMBX*` needs another filter (the app's uid
 - [ ] The recorder's logcat command keeps the four kinds of lines (test on the command built and on the filter)
 - [ ] `native-errors` with a capture running reports an error logged minutes earlier (test on a fixture capture)
 - [ ] Without a capture, it reads logcat as today
+- [ ] Its first line says from when its read holds the app's lines; a read that does not reach the process's start says so, in place of `no native errors` alone
 - [ ] `docs/` or the device-check skill text describing `native-errors` says where it reads from
 - [ ] `npm run verify` green
 
