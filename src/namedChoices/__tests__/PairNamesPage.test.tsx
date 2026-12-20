@@ -18,8 +18,9 @@ jest.mock('../../data/namedLinks', () => {
 
 import { BottomSheetModal } from '@gorhom/bottom-sheet'
 import type { ComponentType } from 'react'
-import { Alert, type AlertButton, Modal, Text, TextInput } from 'react-native'
+import { Alert, Modal, Text, TextInput } from 'react-native'
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer'
+import { choose, lastAlert } from '../../components/__tests__/support/lastAlert'
 import { namesRepository } from '../../data/namedLinks'
 import { FEATURES } from '../../features'
 import type { FeatureDeclaration, FeaturePageProps } from '../../features/feature'
@@ -49,7 +50,7 @@ const PAGES: Record<
 const PAIRS = Object.keys(PAGES) as NamedLinksPairCode[]
 
 let root: ReactTestRenderer
-const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {})
+jest.spyOn(Alert, 'alert').mockImplementation(() => {})
 
 beforeEach(() => {
   jest.clearAllMocks()
@@ -62,11 +63,6 @@ const texts = () => root.root.findAllByType(Text).map((node) => [node.props.chil
 
 const press = async (label: string, within: ReactTestInstance = root.root) => {
   await act(async () => within.findAll((node) => node.props.accessibilityLabel === label && typeof node.props.onPress === 'function')[0].props.onPress())
-}
-
-const lastAlert = () => {
-  const [title, message, buttons] = alert.mock.lastCall as [string, string, AlertButton[]]
-  return { title, message, button: (text: string) => buttons.find((b) => b.text === text)! }
 }
 
 describe.each(PAIRS)("the %s' page", (pair) => {
@@ -112,7 +108,7 @@ describe.each(PAIRS)("the %s' page", (pair) => {
     await press('Rename', root.root.findByType(BottomSheetModal))
     expect(lastAlert().title).toBe(`Merge ${Noun.toLowerCase()}`)
     expect(lastAlert().message).toBe(`Merge "${second}" into "${first}"? Every activity with "${second}" will list "${first}".`)
-    await act(async () => lastAlert().button('Merge').onPress?.())
+    await choose('Merge')
     expect(namesRepository(pair).merge).toHaveBeenCalledWith(2, 1)
     for (const other of others) expect(namesRepository(other).merge).not.toHaveBeenCalled()
   })
@@ -124,7 +120,7 @@ describe.each(PAIRS)("the %s' page", (pair) => {
     await press('Delete', root.root.findAllByType(Modal)[0])
     expect(lastAlert().title).toBe(`Delete ${Noun.toLowerCase()}`)
     expect(lastAlert().message).toBe(`Delete "${first}"? "${first}" is removed from 2 activities. The activities are kept.`)
-    await act(async () => lastAlert().button('Delete').onPress?.())
+    await choose('Delete')
     expect(namesRepository(pair).remove).toHaveBeenCalledWith(1)
     for (const other of others) expect(namesRepository(other).remove).not.toHaveBeenCalled()
   })

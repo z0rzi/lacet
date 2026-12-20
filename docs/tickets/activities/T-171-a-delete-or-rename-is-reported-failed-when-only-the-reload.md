@@ -26,6 +26,11 @@ To reproduce in Jest: mock the repository's delete to resolve and its list read 
 `await commit()`, whose `loadActivities` rejection reaches the caller. The same shape is in the
 trails store's remove and the companions store's rename, merge and delete. Seen only in code.
 
+**Note, 2026-12-20 (T-196).** A rename or a merge now also starts from a chip of the save form, where a
+false failure costs more than a wrong toast: the form keeps the old name selected, since it was told the
+rename failed, and the save then stores that old name again as a new companion or tag. Found by the review
+of T-196, by reading the code.
+
 ## Brief
 
 **Summary:** a write that committed is reported done, even when the reload that publishes it fails.

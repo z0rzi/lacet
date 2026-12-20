@@ -4,8 +4,9 @@ jest.mock('react-native-keyboard-controller', () => ({ KeyboardAwareScrollView: 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default)
 
 import { BottomSheetModal } from '@gorhom/bottom-sheet'
-import { Alert, type AlertButton, Modal, Text, TextInput } from 'react-native'
+import { Alert, Modal, Text, TextInput } from 'react-native'
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer'
+import { choose, lastAlert } from '../../components/__tests__/support/lastAlert'
 import { showToast } from '../../components/toast'
 import type { RenameOutcome } from '../../data/namedLinks/types'
 import type { ListedName, NameChanges } from '../nameChanges'
@@ -17,7 +18,7 @@ const ELODIE: ListedName = { id: 3, name: 'élodie', count: 0 }
 
 let root: ReactTestRenderer
 let changes: { [K in keyof NameChanges]: jest.Mock }
-const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {})
+jest.spyOn(Alert, 'alert').mockImplementation(() => {})
 const present = jest.spyOn(BottomSheetModal.prototype, 'present')
 const dismiss = jest.spyOn(BottomSheetModal.prototype, 'dismiss')
 
@@ -67,16 +68,6 @@ function type(text: string) {
   act(() => {
     nameBox().props.onChangeText(text)
   })
-}
-
-// The buttons of the last Alert, by their text.
-const lastAlert = () => {
-  const [title, message, buttons] = alert.mock.lastCall as [string, string, AlertButton[]]
-  return { title, message, button: (text: string) => buttons.find((b) => b.text === text)! }
-}
-
-const choose = async (text: string) => {
-  await act(async () => lastAlert().button(text).onPress?.())
 }
 
 async function openRename(name: string) {

@@ -2,7 +2,8 @@ import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { Pressable, StyleProp, StyleSheet, Text, ViewStyle } from 'react-native'
 import { useTheme } from '../theme/useTheme'
 
-// A chip's look: outlined in its colour, filled with it while selected.
+// A chip's look: outlined in its colour, filled with it while selected. What a long-press on it does
+// is offered to a screen reader by its label.
 export function ChipBody({
   label,
   icon,
@@ -10,6 +11,7 @@ export function ChipBody({
   accessibilityLabel,
   accessibilityState,
   onPress,
+  longPress,
   style,
 }: {
   label: string
@@ -18,6 +20,7 @@ export function ChipBody({
   accessibilityLabel: string
   accessibilityState: { selected: boolean }
   onPress: () => void
+  longPress?: { label: string; onLongPress: () => void }
   style?: StyleProp<ViewStyle>
 }) {
   const c = useTheme()
@@ -28,6 +31,9 @@ export function ChipBody({
       accessibilityLabel={accessibilityLabel}
       accessibilityState={accessibilityState}
       onPress={onPress}
+      onLongPress={longPress?.onLongPress}
+      accessibilityActions={longPress && [{ name: 'longpress', label: longPress.label }]}
+      onAccessibilityAction={longPress && (({ nativeEvent }) => nativeEvent.actionName === 'longpress' && longPress.onLongPress())}
       style={[styles.chip, { borderColor: color, backgroundColor: selected ? color : 'transparent' }, style]}
     >
       {icon && <MaterialCommunityIcons name={icon} size={18} color={content} />}

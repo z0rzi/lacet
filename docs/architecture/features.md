@@ -248,7 +248,10 @@ What several features use lives outside every feature folder:
 
 - the names kind, which a feature stored as names takes given its pair or its field: the names input
   (`src/activities/NamesInput.tsx`), its "+" and its box labelled by the field's noun ("Add a
-  companion", "New companion"), the save form holding which field's box is open, one at a time; the card's section of a links field (`NamesSection`,
+  companion", "New companion"), the save form holding which field's box is open, one at a time, and a
+  long-press on a chip renaming its name (`ChipRename`, `src/namedChoices/ChipRename.tsx`): a stored one
+  in its pair at once, through the sheet and the merge question the pair's page uses
+  (`StoredNameRename`), one not stored yet in the form's selection alone; the card's section of a links field (`NamesSection`,
   `src/card/NamesSection.tsx`), which reads the field's names from the card's subject in the section's props and draws them
   under its label with `LabelledNames` (`src/card/LabelledNames.tsx`), and nothing when there is
   none; the page of a pair's names (`PairNamesPage`, `src/namedChoices/PairNamesPage.tsx`), given the
@@ -265,7 +268,7 @@ What several features use lives outside every feature folder:
 - the stores (`src/store/`), among them the names stores: one factory gives a named-links pair's
   store, and `NAMES_STORES` (`src/store/namesStore.ts`) holds them by pair code, typed so that a pair
   without its store does not compile. The logged rename, merge and delete of a pair's names
-  (`loggedNameChanges`, `src/store/loggedNameChanges.ts`), which a feature's page takes, the uses registry (`src/store/namedUses.ts`), which a names input reads its pair's store
+  (`loggedNameChanges`, `src/store/loggedNameChanges.ts`), which a feature's page and a names input take, the uses registry (`src/store/namedUses.ts`), which a names input reads its pair's store
   through, and the launch loader (`src/store/loadStoresAtLaunch.ts`), which loads every pair's store
   with the others, all read that record; the log lines name the names by the field's noun;
 - the names repository, one interface given its pair (`src/data/namedLinks/`,

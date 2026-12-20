@@ -40,7 +40,18 @@ export function ActivityForm({
   const [entered, setEntered] = useState<EnteredValues>({})
   // The names field whose "+" is a text box: one at a time.
   const [openNames, setOpenNames] = useState<LinksField['code'] | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [leaving, setLeaving] = useState(false)
+  // The renames and merges being written: a save waits for them, or it would store the old name again.
+  const [nameWrites, setNameWrites] = useState(0)
+  const whileBusy = useCallback(async <T,>(write: () => Promise<T>): Promise<T> => {
+    setNameWrites((writes) => writes + 1)
+    try {
+      return await write()
+    } finally {
+      setNameWrites((writes) => writes - 1)
+    }
+  }, [])
+  const busy = leaving || nameWrites > 0
   const switches = usePreferencesStore((s) => s.featureSwitches)
   const name = saveFormName(typedName, sport, linkedTrailName, startedAt)
   const fieldValues = savedFieldValues(entered, switches)
@@ -52,7 +63,8 @@ export function ActivityForm({
   // names its pair knows.
   const fieldControl = (field: Field) => {
     if (field.storage === 'links') {
-      const onChange = (names: readonly string[]) => setEntered((prev) => ({ ...prev, [field.code]: names }))
+      const onChange = (change: (names: readonly string[]) => readonly string[]) =>
+        setEntered((prev) => ({ ...prev, [field.code]: change(prev[field.code] ?? []) }))
       // A box closing only closes its own, as its blur can come after another opened.
       const onClose = () => setOpenNames((open) => (open === field.code ? null : open))
       switch (field.input.kind) {
@@ -62,6 +74,7 @@ export function ActivityForm({
               field={field}
               value={entered[field.code] ?? []}
               onChange={onChange}
+              whileBusy={whileBusy}
               open={openNames === field.code}
               onOpen={() => setOpenNames(field.code)}
               onClose={onClose}
@@ -89,13 +102,13 @@ export function ActivityForm({
   }
 
   const handleSave = useCallback(async () => {
-    setBusy(true)
+    setLeaving(true)
     try {
       await onSave({ name: name.trim(), sport, ...fieldValues })
     } catch (error) {
       logEvent('error', 'error', 'saving the activity failed', { errorClass: errorClass(error) })
       Alert.alert('Could not save activity', 'Something went wrong while saving. Please try again.')
-      setBusy(false)
+      setLeaving(false)
     }
   }, [fieldValues, name, onSave, sport])
 
@@ -106,11 +119,11 @@ export function ActivityForm({
         text: 'Discard',
         style: 'destructive',
         onPress: () => {
-          setBusy(true)
+          setLeaving(true)
           onDiscard().catch((error) => {
             logEvent('error', 'error', 'discarding the activity failed', { errorClass: errorClass(error) })
             Alert.alert('Could not discard', 'Something went wrong. Please try again.')
-            setBusy(false)
+            setLeaving(false)
           })
         },
       },

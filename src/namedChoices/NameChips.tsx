@@ -10,6 +10,7 @@ import { isNameSelected } from './selection'
 // suggested under it, adds the typed name. The box turns back into "+" then, and when it is left
 // for another chip or another field, its text dropped. Whether the box is open is the form's, so
 // that a form opens one box at a time. A form keeps the suggestions above the keyboard with the box.
+// A long-press on a chip asks for its rename.
 export function NameChips({
   label,
   noun,
@@ -18,6 +19,7 @@ export function NameChips({
   suggestionsFor,
   onToggle,
   onAdd,
+  onRename,
   open,
   onOpen,
   onClose,
@@ -31,6 +33,7 @@ export function NameChips({
   suggestionsFor: (typed: string) => readonly string[]
   onToggle: (name: string) => void
   onAdd: (typed: string) => void
+  onRename: (name: string) => void
   // Whether the text box stands in for "+".
   open: boolean
   onOpen: () => void
@@ -50,6 +53,10 @@ export function NameChips({
     onToggle(name)
     onClose()
   }
+  const rename = (name: string) => {
+    onRename(name)
+    onClose()
+  }
   const suggestions = open ? suggestionsFor(typed) : []
 
   return (
@@ -63,6 +70,7 @@ export function NameChips({
             accessibilityLabel={`${label} ${name}`}
             accessibilityState={{ selected: isNameSelected(selected, name) }}
             onPress={() => toggle(name)}
+            longPress={{ label: 'Rename', onLongPress: () => rename(name) }}
           />
         ))}
         {open ? (
