@@ -1,15 +1,16 @@
 import { mkdirSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { day, pad } from './duration'
 
 const REPO_ROOT = join(__dirname, '..', '..')
-// One folder a day under it, each check's files numbered in it.
-export const EVIDENCE_ROOT = join(REPO_ROOT, '.scratch', 'device-checks')
+const evidenceIn = (checkout: string) => join(checkout, '.scratch', 'device-checks')
+// This checkout's evidence: one folder a day under it, each check's files numbered in it. The
+// environment puts it elsewhere for the toolkit's own tests, whose releases delete its snapshots.
+export const EVIDENCE_ROOT = process.env.DEVCHECK_EVIDENCE ?? evidenceIn(REPO_ROOT)
 
-const pad = (n: number) => String(n).padStart(2, '0')
-
-export function evidenceDir(now = new Date()): string {
-  const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-  const dir = join(EVIDENCE_ROOT, date)
+// Today's folder, in this checkout unless another is given.
+export function evidenceDir(checkout = REPO_ROOT): string {
+  const dir = join(checkout === REPO_ROOT ? EVIDENCE_ROOT : evidenceIn(checkout), day(Date.now()))
   mkdirSync(dir, { recursive: true })
   return dir
 }

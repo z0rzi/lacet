@@ -1,7 +1,10 @@
-import { REFUSED, STEPS, USAGE, UsageError } from '../commandLine'
-import { parseSteps, runSteps } from '../steps'
+import { UsageError } from '../commandArgs'
+import { LIST_COMMANDS, parseSteps as parseStepsRefusing, refusedSteps, runSteps, STEPS } from '../steps'
 import { focusedField } from '../typing'
+import { USAGE } from '../usageText'
 
+const REFUSED = refusedSteps(LIST_COMMANDS)
+const parseSteps = (texts: string[]) => parseStepsRefusing(texts, REFUSED)
 const commands = (texts: string[]) => parseSteps(texts).map((s) => s.command)
 
 describe('parseSteps', () => {
@@ -14,19 +17,19 @@ describe('parseSteps', () => {
   })
 
   it('keeps an escaped quote and a backslash inside double quotes, and a quoted word joined to a bare one', () => {
-    expect(commands([String.raw`type "say \"hi\" \\ there"`, String.raw`type it\'s`, `type DEVCHECK' 'walk`])).toEqual([
+    expect(commands([String.raw`type "say \"hi\" \\ there"`, String.raw`type it\'s`, `type ridge' 'walk`])).toEqual([
       { command: 'type', text: String.raw`say "hi" \ there` },
       { command: 'type', text: "it's" },
-      { command: 'type', text: 'DEVCHECK walk' },
+      { command: 'type', text: 'ridge walk' },
     ])
   })
 
   it('reads a name typed then Enter, which takes no argument', () => {
-    expect(commands(["type 'DEVCHECK Zoe'", 'enter'])).toEqual([{ command: 'type', text: 'DEVCHECK Zoe' }, { command: 'enter' }])
+    expect(commands(["type 'Zoe'", 'enter'])).toEqual([{ command: 'type', text: 'Zoe' }, { command: 'enter' }])
   })
 
   it('reads a field cleared then typed into, as a default name is replaced', () => {
-    expect(commands(['clear', "type 'DEVCHECK x'"])).toEqual([{ command: 'clear' }, { command: 'type', text: 'DEVCHECK x' }])
+    expect(commands(['clear', "type 'x'"])).toEqual([{ command: 'clear' }, { command: 'type', text: 'x' }])
   })
 
   it("reads a step's options as the command line does", () => {
@@ -55,7 +58,7 @@ describe('parseSteps', () => {
     ['a scroll with no way', 'scroll sideways', /step 2 \(scroll sideways\): expected scroll up\|down/],
     ['a burst out of range', 'frames sheet --count 40 --every 100', /step 2 .*--count must be/],
     ['text the phone cannot type', 'type café', /step 2 .*cannot type "é"/],
-    ['Enter given a text', "enter 'DEVCHECK Zoe'", /step 2 .*expected enter with no arguments/],
+    ['Enter given a text', "enter 'Zoe'", /step 2 .*expected enter with no arguments/],
     ['an unclosed quote', `tap 'Trails`, /step 2 .*quote is not closed/],
     ['an unknown command', 'tpa Trails', /step 2 \(tpa Trails\): unknown command "tpa"/],
     ['nothing', '  ', /step 2 .*: it is empty/],
@@ -67,12 +70,14 @@ describe('parseSteps', () => {
 
   it.each([
     ['walk to 300 --pace fast', /step 1 .*walk.*background/],
-    ['import-gpx DEVCHECK-x.gpx', /step 1 .*import-gpx.*on its own/],
-    ['stage-gpx DEVCHECK-x.gpx', /step 1 .*stage-gpx.*on its own/],
+    ['import-gpx x.gpx', /step 1 .*import-gpx.*on its own/],
+    ['stage-gpx x.gpx', /step 1 .*stage-gpx.*on its own/],
     ["record save 'x'", /step 1 .*record.*on its own/],
     ['record pause', /step 1 .*record.*on its own/],
     ['delete trail 5', /step 1 .*delete.*on its own/],
-    ['cleanup', /step 1 .*cleanup.*on its own/],
+    ['release', /step 1 .*release.*on its own/],
+    ['reserve', /step 1 .*reserve.*on its own/],
+    ['--as k7 labels', /step 1 .*unknown command "--as"/],
     ["build-has 'x'", /step 1 .*build-has.*background/],
     ['build', /step 1 .*build.*background/],
     ['do labels', /step 1 .*do.*another list/],
@@ -83,10 +88,6 @@ describe('parseSteps', () => {
 
   it('reads a flick, its duration defaulted', () => {
     expect(parseSteps(['flick 540,1300 540,2100'])[0].command).toEqual({ command: 'flick', from: { x: 540, y: 1300 }, to: { x: 540, y: 2100 }, ms: 80 })
-  })
-
-  it('refuses an empty list', () => {
-    expect(() => parseSteps([])).toThrow('do needs at least one step')
   })
 })
 

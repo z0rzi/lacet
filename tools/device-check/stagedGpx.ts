@@ -1,37 +1,34 @@
-import { deletionReport } from './deletionReport'
-import { isDevcheckName } from './devcheckData'
-import { gpxTitle } from './gpx'
 import { gpxFileName } from './routeSpec'
 
 // The phone's shared Download folder, the system file picker's Downloads: a file pushed there is
-// listed at once. Only the staged files cleanup deletes are the toolkit's; the rest is the owner's.
+// listed at once. Only the staged files `release` deletes are the toolkit's; the rest is the owner's.
 export const SHARED_DOWNLOAD = '/sdcard/Download'
 
-// The name gpxFileName gives a DEVCHECK title, and nothing else.
-const STAGED = /^DEVCHECK-[A-Za-z0-9-]+\.gpx$/
+// The prefix of every staged file, and of nothing else in that folder: `release` finds them by it.
+const STAGED_PREFIX = 'DEVCHECK-'
+const STAGED = new RegExp(`^${STAGED_PREFIX}[A-Za-z0-9-]+\\.gpx$`)
 
-// Where a GPX is staged for the picker: named after the trail its import makes, which must be a
-// DEVCHECK one so that cleanup removes it. An untitled GPX would name its trail after the staged
-// file, which no DEVCHECK name matches.
-export function stagedPath(xml: string): string {
-  const title = gpxTitle(xml, '')
-  if (title === '') throw new Error('the GPX has no title: the import would name the trail after the file, not DEVCHECK <name>')
-  if (!isDevcheckName(title)) throw new Error(`the trail would be named "${title}": only a GPX titled DEVCHECK is staged`)
-  const name = gpxFileName(title)
-  if (!STAGED.test(name)) throw new Error(`the title "${title}" holds no letter or digit after DEVCHECK to name the file by`)
-  return `${SHARED_DOWNLOAD}/${name}`
-}
+// Where the GPX of a trail of this name is staged for the picker.
+export const stagedPath = (name: string) => `${SHARED_DOWNLOAD}/${STAGED_PREFIX}${gpxFileName(name)}`
 
 // The staged files among an `ls -1` of the Download folder, by name.
 export function stagedFiles(listing: string): string[] {
   return listing.split(/\r?\n/).filter((name) => STAGED.test(name))
 }
 
-// Cleanup's part for shared storage: the staged files it deleted, and those still there after.
-export function stagedReport(staged: string[], left: string[]): { report: string; complete: boolean } {
-  return deletionReport(
-    staged.filter((name) => !left.includes(name)),
-    left,
-    { deleted: 'staged GPX deleted', failed: 'could not delete from shared storage:' },
-  )
+// What a cleaning step printed, and whether it left nothing behind.
+export interface Cleaned {
+  report: string
+  complete: boolean
+}
+
+// Release's part for shared storage: how many staged files it deleted and which, then, indented under their
+// heading, those still there after.
+export function stagedReport(staged: string[], left: string[]): Cleaned {
+  const deleted = staged.filter((name) => !left.includes(name))
+  const lines = [
+    `staged GPX deleted ${deleted.length}${deleted.length > 0 ? `: ${deleted.join(', ')}` : ''}`,
+    ...(left.length > 0 ? ['could not delete from shared storage:', ...left.map((name) => `  ${name}`)] : []),
+  ]
+  return { report: lines.join('\n'), complete: left.length === 0 }
 }

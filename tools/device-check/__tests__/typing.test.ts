@@ -16,24 +16,24 @@ function focusedOn(name: string, marker: string) {
 
 describe('typingScript', () => {
   it('types a text with spaces as one argument, the spaces kept', () => {
-    expect(typingScript('DEVCHECK ridge walk')).toBe("input text 'DEVCHECK ridge walk'")
+    expect(typingScript('ridge walk')).toEqual(["input text 'ridge walk'"])
   })
 
   it("hands quotes and the phone shell's own characters through as they are", () => {
-    expect(typingScript(`it's a "loop" $HOME \`x\` \\ ; & | * ~`)).toBe(`input text 'it'\\''s a "loop" $HOME \`x\` \\ ; & | * ~'`)
+    expect(typingScript(`it's a "loop" $HOME \`x\` \\ ; & | * ~`)).toEqual([`input text 'it'\\''s a "loop" $HOME \`x\` \\ ; & | * ~'`])
   })
 
   it('types a literal %s in two calls, since one call reads %s as a space', () => {
-    expect(typingScript('50%sure')).toBe("input text '50%' && input text 'sure'")
-    expect(typingScript('%%s')).toBe("input text '%%' && input text 's'")
+    expect(typingScript('50%sure')).toEqual(["input text '50%'", "input text 'sure'"])
+    expect(typingScript('%%s')).toEqual(["input text '%%'", "input text 's'"])
   })
 
   it('types a % before any other character in one call', () => {
-    expect(typingScript('100% up, 5%ish')).toBe("input text '100% up, 5%ish'")
+    expect(typingScript('100% up, 5%ish')).toEqual(["input text '100% up, 5%ish'"])
   })
 
   it('refuses a character the phone cannot type, naming it', () => {
-    expect(() => typingScript('DEVCHECK café')).toThrow('cannot type "é" (U+00E9)')
+    expect(() => typingScript('café')).toThrow('cannot type "é" (U+00E9)')
     expect(() => typingScript('summit 🏔')).toThrow('cannot type "🏔" (U+1F3D4)')
   })
 

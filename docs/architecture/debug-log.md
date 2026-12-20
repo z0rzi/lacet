@@ -95,10 +95,12 @@ no coordinate (below), so the mirror shows nothing the Share export does not.
   rendering (`section failed to render` (`warn`) `{ section, card }` beside the render error's own
   fields: the section's code and the card, `trail`, `recording` or `activity`, it was on; the rest of
   the card stays, the head's place blank, and the section is tried again, and logged again if it throws again, when another
-  subject is shown or the card comes back to this one), and every failure or refusal the user is told about in an alert or a toast:
+  subject is shown or the card comes back to this one), the check copy's tag that threw while drawing
+  (`the check copy tag was not drawn`), and every failure or refusal the user is told about in an alert or a toast:
   start, pause, resume and stop recording, opening an activity while recording, saving or
   discarding an activity, saving a trail, opening the file picker, importing a GPX file or measuring
-  its route, refreshing the trails or activities list, reloading the offline maps, deleting a trail or an activity, renaming, merging or
+  its route, refreshing the trails or activities list, reloading the offline maps, deleting a trail or an activity, going back from a check copy
+  (`the way back to the owner's data failed`), renaming, merging or
   deleting a companion or a tag (`renaming the tag failed`, `merging the tags failed`, `deleting the
   tag failed`, as the companion's, with its ids and the error's class), clearing the log, and the
   offline-download refusals (offline, not enough space, a trail with no route). A pack whose
@@ -111,6 +113,25 @@ no coordinate (below), so the mirror shows nothing the Share export does not.
   `{ errorClass }` when its core threw. No arguments and no reply data; an unknown hook is logged
   as `(unknown)`. A reply the receiver could not take logs `hook reply failed` (`warn`)
   `{ errorClass }` after the hook's own entry.
+  A change of side logs what goes wrong, each with its `{ errorClass }`:
+  `a failed check copy was not cleared`, `the recording on the check copy was not saved` and
+  `side not published` (`warn`), `restart on the other side failed` (`error`). A map downloaded on a
+  copy that could not be removed logs `offline maps of a check copy not removed` (`warn`)
+  `{ packs, errorClass }`, `packs` being how many stay (absent when what is left to remove could not
+  be read); each launch tries again and logs again until none stays. The way back waits 2 s for that
+  removal, then goes on and logs `offline maps removal not waited for` (`warn`) `{ boundMs }`. The
+  owner taking the phone back logs `the owner takes the phone back` `{ asked }`, `tag` or
+  `unplugged`, on the copy; one that did not go through is under `error`. As they act, and as the
+  app goes back whoever asked, `fake position stopped` `{ wasRunning }` or `fake position not
+  stopped` (`warn`) says whether the phone is back on real GPS; `the phone was not marked as the
+  owner's` (`warn`) says that a kill of the app would forget it. An app opened on the copy that stays
+  there for want of an answer logs `the battery was not read` or `the app stays on the check copy` (`warn`). At a launch, a copy
+  thrown away seven days ago that could not be deleted logs `an old check copy was not deleted`, or
+  `the old check copies were not looked for` (`warn`); the next launch tries again. A copy thrown
+  away that `recover` could not read logs `a kept check copy was not read`, and an activity brought
+  back from a copy that the lists do not show yet `the activity recovered is not shown yet`
+  (`warn`). Each of these warnings has its `{ errorClass }`. A check copy has a log of its own,
+  copied from the owner's: what is logged there stays there.
 
 ## The `fix batch` entry
 
@@ -311,7 +332,8 @@ Two kinds of entry keep a message, each for a reason the class cannot stand in f
   message the task manager or the heading module wrote. It describes the failure and carries no
   data, and the class alone would say nothing.
 - **Uncaught errors** (`installGlobalErrorHandler`) log `{ message, stack }`, and **render errors**
-  (`ErrorBoundary`, the one boundary class, around the whole app and around each section of a card)
+  (`ErrorBoundary`, the one boundary class, around the whole app, each section of a card and the check
+  copy's tag)
   `{ message, stack, componentStack }`. Nobody anticipated them, so these are their only trace, and
   no failure the user is told about lands here.
 
@@ -351,7 +373,7 @@ Over adb, `logcat -s ReactNativeJS` holds the mirror: every process of the app s
 buffer began (about 45 s at the default 256 KiB on the owner's phone, which its location and
 sensor services fill), nothing from before a reboot, and an entry past about 4 KB (a long stack)
 cut short. A device check keeps it longer through the recorder's capture, from up to ten minutes
-before its first command to its `cleanup`, which copies the capture into the check's evidence
+before its first command to its `release`, which copies the capture into the check's evidence
 folder. Clear empties the table,
 not logcat.
 

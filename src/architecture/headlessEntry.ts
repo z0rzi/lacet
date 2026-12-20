@@ -6,7 +6,10 @@ const BOOTSTRAP = 'src/bootstrap/index.ts'
 const RUNTIME_STARTED = 'src/bootstrap/runtimeStarted.ts'
 const ROUTES = 'expo-router/entry'
 const TASK = 'src/recording/locationTask.ts'
+const OPENED_SIDE = 'src/data/side/openedSide.ts'
 const ROUTE_DIR = 'app/'
+// A database opened on any name or folder but the opened side's: the two sides share the name.
+const SIDELESS_OPEN = /\bopenDatabase(?:Sync|Async)\s*\((?!\s*openedSide\.databaseName\s*,[^)]*\bopenedSide\.databaseDirectory\b)/
 const TIMER_CALL = /\b(?:setTimeout|setInterval)\s*\(/
 // A headless start mounts no view and its JS timers stay paused: the task's graph holds no map, no UI
 // and no timer, which would hang the delivery.
@@ -52,6 +55,9 @@ export function findHeadlessEntryViolations({ main, entry, files }: HeadlessEntr
   for (const file of files.filter((f) => reached.has(f.path))) {
     for (const rule of NOT_HEADLESS.filter((r) => r.matches(file))) {
       violations.push(`${TASK} reaches ${file.path}, ${rule.label} -> keep the task's graph headless`)
+    }
+    if (SIDELESS_OPEN.test(file.content)) {
+      violations.push(`${file.path} opens the database without asking ${OPENED_SIDE} -> open openedSide.databaseName in openedSide.databaseDirectory, in a background start too`)
     }
   }
   return violations

@@ -23,6 +23,12 @@ export function classifyForeground(dumpsysActivities: string): Foreground {
   return { kind: 'other', activity }
 }
 
+// A shell command, run on the phone, printing when the app was last installed.
+export const installTimeCommand = `dumpsys package ${APP_PACKAGE} | grep lastUpdateTime`
+
+// From that command, `YYYY-MM-DD HH:MM:SS` on the phone's clock; null when it gives none.
+export const installTimeIn = (output: string): string | null => /lastUpdateTime=(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)/.exec(output)?.[1] ?? null
+
 export type FixIntake = 'taking-fixes' | 'not-taking-fixes' | 'unreadable'
 
 // From `dumpsys activity services <package>`: the app takes fixes exactly while its location

@@ -44,4 +44,4 @@ a device is added here in the change that handles it.
 
 Mapbox reports style, source and layer errors in logcat, not in the JS console of a release build:
 `devcheck native-errors` (the device-check skill's preflight), or
-`adb logcat -d -v time | grep -i mapbox`.
+`devcheck adb logcat -d -v time | grep -i mapbox`, with the code of a reservation.

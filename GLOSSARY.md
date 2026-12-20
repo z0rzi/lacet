@@ -162,7 +162,8 @@ _Avoid_: person, friend, participant, member
 **Tag**:
 A word of the walker's own given to an activity on the save form, such as "sunrise" or "with the
 dog": what kind of outing it was, as opposed to a companion, who is someone. The plate beside a
-pin, which gives the distance, is not one.
+pin, which gives the distance, is not one, nor is the "Check copy" tag at the top of the screen during
+a device check.
 _Avoid_: label, category, keyword
 
 **Intended sport**:
@@ -232,6 +233,16 @@ _Avoid_: ticket (for a slice of work), work item, sub-issue, step
 A run of the app on the owner's phone, driven by an agent, that confirms a claim with what the
 phone shows.
 _Avoid_: device test, manual test, QA
+
+**Reservation**:
+One agent's exclusive use of the owner's phone, taken on purpose before it runs anything there and
+given back when it is done.
+_Avoid_: claim (what a device check confirms), lock, lease
+
+**Check copy**:
+The copy of the owner's data the app works on for the length of a Reservation. Agents change anything
+on it, and it is thrown away at the end; the owner's own data is never touched.
+_Avoid_: backup (nothing is put back from it), sandbox, test data, snapshot (a file a check reads)
 
 **Check hook**:
 A command a device check sends the app to set up, tear down or read its state without the screen.

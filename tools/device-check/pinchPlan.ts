@@ -27,11 +27,18 @@ const EV = { syn: 0, key: 1, abs: 3 }
 const CODE = { slot: 0x2f, touchMajor: 0x30, x: 0x35, y: 0x36, tracking: 0x39, pressure: 0x3a, btnTouch: 0x14a }
 const TOUCH_MAJOR = 6
 
-// One `adb shell` line of `sendevent`s writing the plan to the panel as two protocol B slots.
-export function pinchScript(panel: Touchscreen, display: DisplaySize, plan: PinchPlan): string {
-  const lines: string[] = []
+// The `adb shell` commands writing the plan to the panel as two protocol B slots, by `sendevent`s: one a
+// frame, the first putting both fingers down, and the one that lifts them.
+export function pinchScript(panel: Touchscreen, display: DisplaySize, plan: PinchPlan): { frames: string[]; lift: string } {
+  let lines: string[] = []
   const ev = (type: number, code: number, value: number) => lines.push(`sendevent ${panel.device} ${type} ${code} ${value}`)
-  const sync = () => ev(EV.syn, 0, 0)
+  // Ends what was written since the last one as one report of the panel.
+  const report = () => {
+    ev(EV.syn, 0, 0)
+    const command = lines.join('; ')
+    lines = []
+    return command
+  }
   const position = (p: Point) => {
     ev(EV.abs, CODE.x, toDeviceUnits(p.x, display.width, panel.x))
     ev(EV.abs, CODE.y, toDeviceUnits(p.y, display.height, panel.y))
@@ -47,19 +54,18 @@ export function pinchScript(panel: Touchscreen, display: DisplaySize, plan: Pinc
     if (panel.pressure) ev(EV.abs, CODE.pressure, panel.pressure.min + Math.round((panel.pressure.max - panel.pressure.min) / 2))
   })
   if (panel.btnTouch) ev(EV.key, CODE.btnTouch, 1)
-  sync()
-  for (const fingers of moves) {
+  const pressed = report()
+  const moved = moves.map((fingers) => {
     fingers.forEach((finger, slot) => {
       ev(EV.abs, CODE.slot, slot)
       position(finger)
     })
-    sync()
-  }
+    return report()
+  })
   for (const slot of [0, 1]) {
     ev(EV.abs, CODE.slot, slot)
     ev(EV.abs, CODE.tracking, -1)
   }
   if (panel.btnTouch) ev(EV.key, CODE.btnTouch, 0)
-  sync()
-  return lines.join('; ')
+  return { frames: [pressed, ...moved], lift: report() }
 }

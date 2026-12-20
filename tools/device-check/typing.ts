@@ -16,14 +16,13 @@ function refuseUntypable(text: string): void {
   }
 }
 
-// One `adb shell` line typing the text into the focused field. `input text` takes one argument and
+// The `adb shell` commands typing the text into the focused field. `input text` takes one argument and
 // reads `%s` in it as a space, so a literal `%s` is cut between two calls.
-export function typingScript(text: string): string {
+export function typingScript(text: string): string[] {
   refuseUntypable(text)
   return text
     .split(/(?<=%)(?=s)/)
     .map((part) => `input text ${quote(part)}`)
-    .join(' && ')
 }
 
 // Keys sent with no text field focused reach whichever control has the focus: the field that has

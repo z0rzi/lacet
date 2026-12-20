@@ -17,7 +17,7 @@ jest.mock('react-native', () => {
   return Object.create(Object.getPrototypeOf(actual), descriptors)
 })
 
-import { isAppActive, onAppLeavesForeground, whenAppActive } from '../appActivity'
+import { isAppActive, onAppLeavesForeground, onAppOpened, whenAppActive } from '../appActivity'
 
 beforeEach(() => {
   jest.clearAllMocks()
@@ -29,6 +29,28 @@ describe('appActivity', () => {
     expect(isAppActive()).toBe(false)
     mockCurrentState = 'active'
     expect(isAppActive()).toBe(true)
+  })
+
+  it('tells of the app opened now when it is in front already, then at each return to the front', () => {
+    const remove = jest.fn()
+    let handler: (state: string) => void = () => {}
+    mockAddEventListener.mockImplementation((_type: string, listener: (state: string) => void) => {
+      handler = listener
+      return { remove }
+    })
+    const opened = jest.fn()
+    onAppOpened(opened)
+    expect(opened).not.toHaveBeenCalled()
+    handler('active')
+    expect(opened).toHaveBeenCalledTimes(1)
+    handler('background')
+    expect(opened).toHaveBeenCalledTimes(1)
+
+    mockCurrentState = 'active'
+    const stop = onAppOpened(opened)
+    expect(opened).toHaveBeenCalledTimes(2)
+    stop()
+    expect(remove).toHaveBeenCalledTimes(1)
   })
 
   it('resolves at once when the app is already active', async () => {

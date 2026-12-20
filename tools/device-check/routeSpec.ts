@@ -1,4 +1,3 @@
-import { devcheckName } from './devcheckData'
 import { slug } from './evidence'
 import { destination, type LatLng, type RoutePoint } from './geometry'
 
@@ -47,6 +46,5 @@ export function routePoints(stretches: Stretch[], start: RouteStart): RoutePoint
   return points
 }
 
-export function gpxFileName(name: string): string {
-  return `${slug(devcheckName(name))}.gpx`
-}
+// Never opens on a digit, as numbered evidence does, nor is empty, whatever the name.
+export const gpxFileName = (name: string) => `${slug(`route ${name}`)}.gpx`

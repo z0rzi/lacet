@@ -2,6 +2,7 @@ import { serial, shell } from './adb'
 import { pinchScript, planPinch } from './pinchPlan'
 import { displaySize, refuseWhileMoving, requireForeground } from './screen'
 import type { Point } from './screenPoint'
+import { gestureOnCopy } from './sendOnCopy'
 import { findTouchscreen } from './touchscreen'
 
 const PINCH_TIMEOUT_MS = 30_000
@@ -15,7 +16,8 @@ export async function zoom(direction: 'in' | 'out', at: Point | undefined, steps
   const point = at ?? { x: Math.round(display.width / 2), y: Math.round(display.height / 2) }
   const plan = planPinch(direction, point, steps, display)
   await requireForeground()
-  await shell(pinchScript(panel, display, plan), PINCH_TIMEOUT_MS)
+  const { frames, lift } = pinchScript(panel, display, plan)
+  await gestureOnCopy([...frames, lift], lift, PINCH_TIMEOUT_MS)
   const [first, last] = [plan[0], plan[plan.length - 1]]
   return `pinched ${direction} at ${point.x},${point.y}: fingers ${first[1].y - first[0].y} px to ${last[1].y - last[0].y} px apart in ${steps} steps, on ${panel.device}`
 }

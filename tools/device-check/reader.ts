@@ -22,9 +22,11 @@ import { windowStartCommand } from './logcat'
 import { underStartLock } from './phoneStore'
 
 // The reader answers HTTP on the phone's port, reached through an adb forward of the same port on
-// the host. One server per phone, shared by every worktree.
+// the host. One server per phone, shared by every worktree. The environment gives another port on the
+// host for the toolkit's own tests, which never reach the owner's phone.
 const PORT = 6790
-const BASE = `http://127.0.0.1:${PORT}`
+const HOST_PORT = Number(process.env.DEVCHECK_READER_PORT ?? PORT)
+const BASE = `http://127.0.0.1:${HOST_PORT}`
 const INSTRUMENTATION = `${READER_TEST_PACKAGE}/androidx.test.runner.AndroidJUnitRunner`
 // Without DISABLE_SUPPRESS_ACCESSIBILITY_SERVICES the server unbinds the owner's accessibility
 // services for as long as it runs.
@@ -57,18 +59,18 @@ const confirmPhone = () => shell('true')
 
 function portHolder(): string {
   try {
-    return execFileSync('ss', ['-Hltnp', `sport = :${PORT}`], { encoding: 'utf8' }).trim() || 'unknown'
+    return execFileSync('ss', ['-Hltnp', `sport = :${HOST_PORT}`], { encoding: 'utf8' }).trim() || 'unknown'
   } catch {
     return 'unknown'
   }
 }
 
 async function ensureForward(serial: string): Promise<void> {
-  if ((await adb(['forward', '--list'])).includes(`${serial} tcp:${PORT} tcp:${PORT}`)) return
+  if ((await adb(['forward', '--list'])).includes(`${serial} tcp:${HOST_PORT} tcp:${PORT}`)) return
   try {
-    await adb(['forward', `tcp:${PORT}`, `tcp:${PORT}`])
+    await adb(['forward', `tcp:${HOST_PORT}`, `tcp:${PORT}`])
   } catch (error) {
-    if (error instanceof AdbFailed) throw new Error(`the reader's port ${PORT} cannot be forwarded on this machine (holder: ${portHolder()}): ${error.stderr.trim()}`)
+    if (error instanceof AdbFailed) throw new Error(`the reader's port ${HOST_PORT} cannot be forwarded on this machine (holder: ${portHolder()}): ${error.stderr.trim()}`)
     throw error
   }
 }

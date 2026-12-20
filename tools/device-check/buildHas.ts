@@ -5,15 +5,13 @@ import { join } from 'node:path'
 import { adb, serial, shell, TIMEOUT } from './adb'
 import { buildVerdict, identityOf, launchFromCapture, type IdentityRead } from './buildIdentity'
 import { hookData } from './hookData'
-import { APP_PACKAGE } from './phoneState'
+import { APP_PACKAGE, installTimeCommand, installTimeIn } from './phoneState'
 import { capturePath } from './phoneStore'
 import { NoHooks } from './sendHook'
 import { holdsCommit, resolveCommit, workingTree } from './workingTree'
 
-// The package's `lastUpdateTime`, `YYYY-MM-DD HH:MM:SS` on the phone's clock; null when it is not installed.
-async function installedAt(): Promise<string | null> {
-  return /lastUpdateTime=(.*)/.exec(await shell(`dumpsys package ${APP_PACKAGE} | grep lastUpdateTime || true`))?.[1]?.trim() ?? null
-}
+// When the app was last installed, on the phone's clock; null when it is not.
+const installedAt = async () => installTimeIn(await shell(`${installTimeCommand} || true`))
 
 // Whether the installed APK's JS bundle carries a string the change introduced. Hermes keeps
 // strings and function names, not constant names.
@@ -55,7 +53,7 @@ export async function buildHolds(rev: string): Promise<{ held: boolean; report: 
   const wanted = resolveCommit(rev)
   if (wanted === null) throw new Error(`"${rev}" names no commit in this repository`)
   const installed = await installedAt()
-  if (installed === null) throw new Error(`${APP_PACKAGE} is not installed`)
+  if (installed === null) throw new Error(`${APP_PACKAGE} is not installed, or the phone does not say when it was`)
   const read = await installedIdentity(installed)
   const identity = read.from === 'state' ? read.identity : read.launch?.identity
   const holds = identity ? holdsCommit(wanted, identity.commit) : null

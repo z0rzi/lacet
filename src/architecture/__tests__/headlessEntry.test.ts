@@ -103,6 +103,43 @@ describe('the background task is defined first in every runtime', () => {
     expect(findHeadlessEntryViolations(fixture)).toHaveLength(1)
   })
 
+  const CLIENT = 'src/data/db/client.ts'
+  const SIDE = 'src/data/side/openedSide.ts'
+  const CHOICE = 'src/checkHooks/chosenSide.ts'
+  const withDatabase = (client: string, choice: string): HeadlessEntry => {
+    const fixture = withFile('src/recording/recordingStore.ts', "import { db } from '../data/db/client'")
+    const side = "require('../../checkHooks/chosenSide') as typeof import('../../checkHooks/chosenSide')"
+    fixture.files.push({ path: CLIENT, content: client }, { path: SIDE, content: side }, { path: CHOICE, content: choice })
+    return fixture
+  }
+  const OPENS_THE_SIDE = "import { openedSide } from '../side/openedSide'\nopenDatabaseSync(openedSide.databaseName, undefined, openedSide.databaseDirectory)"
+
+  test('passes a database opened on the side chosen before it', () => {
+    expect(findHeadlessEntryViolations(withDatabase(OPENS_THE_SIDE, ''))).toEqual([])
+  })
+
+  test('flags a database the task opens without the side being known', () => {
+    expect(findHeadlessEntryViolations(withDatabase("openDatabaseSync('onfoot.db')", ''))).toEqual([
+      expect.stringContaining(`${CLIENT} opens the database`),
+    ])
+  })
+
+  test('flags a database opened by a name of its own beside an import of the side', () => {
+    const client = "import { openedSide } from '../side/openedSide'\nopenDatabaseSync('onfoot.db')"
+    expect(findHeadlessEntryViolations(withDatabase(client, ''))).toEqual([expect.stringContaining(`${CLIENT} opens the database`)])
+  })
+
+  test("flags a database opened by the side's name alone, which the owner's data and a check copy share", () => {
+    const client = "import { openedSide } from '../side/openedSide'\nopenDatabaseSync(openedSide.databaseName)"
+    expect(findHeadlessEntryViolations(withDatabase(client, ''))).toEqual([expect.stringContaining(`${CLIENT} opens the database`)])
+  })
+
+  test('flags a choice of side that waits on a timer, though it is loaded through a guarded require', () => {
+    expect(findHeadlessEntryViolations(withDatabase(OPENS_THE_SIDE, 'setTimeout(choose, 10)'))).toEqual([
+      expect.stringContaining(`reaches ${CHOICE}`),
+    ])
+  })
+
   test('a timer outside the task graph is not flagged', () => {
     const stopwatch = 'export const tick = () => setInterval(render, 1000)'
     expect(findHeadlessEntryViolations(withFile('src/recording/useResumeRecording.ts', stopwatch))).toEqual([])

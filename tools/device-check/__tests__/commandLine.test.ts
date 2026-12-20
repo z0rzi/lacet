@@ -1,22 +1,59 @@
 jest.mock('../hookData', () => ({ hookData: jest.fn(async () => ({ sessionId: 42, activityId: 31 })) }))
 
+import { UsageError } from '../commandArgs'
+import { needOf, parseCommand, readCode, REGISTRY, runCommand, startsTheRecorder } from '../commandLine'
 import { hookData } from '../hookData'
-import { parseCommand, parseVideo, runCommand, startsTheRecorder, USAGE, UsageError } from '../commandLine'
+import { USAGE } from '../usageText'
 
 describe('startsTheRecorder', () => {
-  it.each([['build-has', 'OnFootLog'], ['labels'], ['log'], ['walk', 'to', 'end', '--pace', 'walk']])(
+  it.each([['build-has', 'OnFootLog'], ['labels'], ['log'], ['adb', 'shell', 'ls'], ['walk', 'to', 'end', '--pace', 'walk']])(
     'starts it for %s, which reaches the phone',
     (...argv) => {
       expect(startsTheRecorder(parseCommand(argv))).toBe(true)
     },
   )
 
-  it.each([['route', 'DEVCHECK flat', '200'], ['walk', 'status'], ['walk', 'stop'], ['cleanup'], ['build']])(
-    'leaves it alone for %s, which writes a file, stops the recorder, closes a check after cleanup or builds',
+  it.each([['route', 'flat', '200'], ['walk', 'status'], ['walk', 'stop'], ['reserve'], ['queue'], ['release'], ['build'], ['recover']])(
+    'leaves it alone for %s, which writes a file, reserves, runs with no reservation, stops the recorder, ends a walk or builds',
     (...argv) => {
       expect(startsTheRecorder(parseCommand(argv))).toBe(false)
     },
   )
+})
+
+describe('what a command needs', () => {
+  it('is the reservation for every command that uses the phone, reads included', () => {
+    expect(needOf(parseCommand(['labels']))).toBe('reservation')
+    expect(needOf(parseCommand(['walk', 'status']))).toBe('reservation')
+    expect(needOf(parseCommand(['build']))).toBe('reservation')
+    expect(needOf(parseCommand(['release']))).toBe('reservation')
+  })
+
+  it('is the copy too for those that drive the app, write to it or move the position', () => {
+    expect(needOf(parseCommand(['tap', 'Save']))).toBe('copy')
+    expect(needOf(parseCommand(['walk', 'to', 'end']))).toBe('copy')
+    expect(needOf(parseCommand(['record', 'pause']))).toBe('copy')
+  })
+
+  it('is nothing for those that run before one reserves', () => {
+    const free = Object.entries(REGISTRY).filter(([, { needs }]) => needs === 'nothing')
+    expect(free.map(([kind]) => kind).sort()).toEqual(['queue', 'recover', 'reserve', 'route'])
+  })
+})
+
+describe('the code', () => {
+  it("is read before the command's words", () => {
+    expect(readCode(['--as', 'k7', 'tap', 'Save'])).toEqual({ code: 'k7', words: ['tap', 'Save'] })
+  })
+
+  it('is none when the line starts with the command', () => {
+    expect(readCode(['tap', '--as'])).toEqual({ code: null, words: ['tap', '--as'] })
+    expect(readCode([])).toEqual({ code: null, words: [] })
+  })
+
+  it('is refused when missing after --as', () => {
+    expect(() => readCode(['--as'])).toThrow(new UsageError('--as takes the code `devcheck reserve` printed'))
+  })
 })
 
 describe('parseCommand', () => {
@@ -34,6 +71,11 @@ describe('parseCommand', () => {
     [['walk'], 'unknown walk action ""'],
     [['wlak', 'to', 'end'], 'unknown command "wlak"'],
     [[], 'no command'],
+    [['cleanup'], 'unknown command "cleanup"'],
+    [['reserve', 'k7'], 'expected reserve with no arguments'],
+    [['queue', 'k7'], 'expected queue with no arguments'],
+    [['release', 'k7'], 'expected release with no arguments'],
+    [['adb'], 'expected adb <argument>...'],
   ])('refuses %j', (argv, message) => {
     expect(() => parseCommand(argv)).toThrow(message)
   })
@@ -51,12 +93,12 @@ describe('build-has', () => {
 
 describe('import-gpx', () => {
   it("reads the difficulty as the app names it, Easy unless told", () => {
-    expect(parseCommand(['import-gpx', 'DEVCHECK-climb.gpx', '--difficulty', 'Medium'])).toEqual({ command: 'import-gpx', file: 'DEVCHECK-climb.gpx', difficulty: 'medium', sport: 'hike' })
-    expect(parseCommand(['import-gpx', 'DEVCHECK-climb.gpx'])).toEqual({ command: 'import-gpx', file: 'DEVCHECK-climb.gpx', difficulty: 'easy', sport: 'hike' })
+    expect(parseCommand(['import-gpx', 'climb.gpx', '--difficulty', 'Medium'])).toEqual({ command: 'import-gpx', file: 'climb.gpx', difficulty: 'medium', sport: 'hike' })
+    expect(parseCommand(['import-gpx', 'climb.gpx'])).toEqual({ command: 'import-gpx', file: 'climb.gpx', difficulty: 'easy', sport: 'hike' })
   })
 
   it('imports for the sport given, a hike unless told', () => {
-    expect(parseCommand(['import-gpx', 'DEVCHECK-climb.gpx', '--sport', 'ride'])).toEqual({ command: 'import-gpx', file: 'DEVCHECK-climb.gpx', difficulty: 'easy', sport: 'ride' })
+    expect(parseCommand(['import-gpx', 'climb.gpx', '--sport', 'ride'])).toEqual({ command: 'import-gpx', file: 'climb.gpx', difficulty: 'easy', sport: 'ride' })
   })
 
   it('refuses a difficulty or a sport the app does not have', () => {
@@ -67,7 +109,7 @@ describe('import-gpx', () => {
 
 describe('stage-gpx', () => {
   it('reads the file to stage', () => {
-    expect(parseCommand(['stage-gpx', 'DEVCHECK-climb.gpx'])).toEqual({ command: 'stage-gpx', file: 'DEVCHECK-climb.gpx' })
+    expect(parseCommand(['stage-gpx', 'climb.gpx'])).toEqual({ command: 'stage-gpx', file: 'climb.gpx' })
   })
 
   it('refuses no file, or two', () => {
@@ -76,7 +118,7 @@ describe('stage-gpx', () => {
   })
 
   it('starts the recorder: it reaches the phone', () => {
-    expect(startsTheRecorder(parseCommand(['stage-gpx', 'DEVCHECK-climb.gpx']))).toBe(true)
+    expect(startsTheRecorder(parseCommand(['stage-gpx', 'climb.gpx']))).toBe(true)
   })
 })
 
@@ -93,10 +135,26 @@ describe('delete', () => {
   })
 
   it.each([
-    [['delete', 'trail', 'DEVCHECK climb'], 'the id must be a whole number, as `list` gives it'],
+    [['delete', 'trail', 'climb'], 'the id must be a whole number, as `list` gives it'],
     [['delete', 'trail', '1.5'], 'the id must be a whole number, as `list` gives it'],
     [['delete', 'route', '5'], 'expected delete trail|activity <id>'],
     [['delete', 'trail'], 'expected delete trail|activity <id>'],
+  ])('refuses %j', (argv, message) => {
+    expect(() => parseCommand(argv)).toThrow(message)
+  })
+})
+
+describe('recover', () => {
+  it('lists with no number, and adds the one given', () => {
+    expect(parseCommand(['recover'])).toEqual({ command: 'recover', number: null })
+    expect(parseCommand(['recover', '12'])).toEqual({ command: 'recover', number: 12 })
+  })
+
+  it.each([
+    [['recover', 'hike'], 'the number must be one `recover` gives'],
+    [['recover', '0'], 'the number must be one `recover` gives'],
+    [['recover', '1.5'], 'the number must be one `recover` gives'],
+    [['recover', '1', '2'], 'expected recover [<n>]'],
   ])('refuses %j', (argv, message) => {
     expect(() => parseCommand(argv)).toThrow(message)
   })
@@ -113,42 +171,42 @@ describe('record', () => {
     expect(parseCommand(['record', 'start'])).toEqual({ command: 'record-start', sport: 'hike' })
   })
 
-  it('saves under the DEVCHECK name, with the effort the app reads, none when none is given', () => {
+  it('saves under the name given, with the effort the app reads, none when none is given', () => {
     expect(parseCommand(['record', 'save', 'climb', '--effort', 'Hard'])).toEqual({
       command: 'record-save',
-      name: 'DEVCHECK climb',
+      name: 'climb',
       effort: 'hard',
       names: { people: [], tags: [] },
     })
-    expect(parseCommand(['record', 'save', 'DEVCHECK climb'])).toStrictEqual({
+    expect(parseCommand(['record', 'save', 'Col de la Croix'])).toStrictEqual({
       command: 'record-save',
-      name: 'DEVCHECK climb',
+      name: 'Col de la Croix',
       effort: undefined,
       sport: undefined,
       names: { people: [], tags: [] },
     })
   })
 
-  it('saves with each companion --with names, under its DEVCHECK name', () => {
-    expect(parseCommand(['record', 'save', 'climb', '--with', 'Ana', '--with', 'DEVCHECK Ben'])).toMatchObject({
+  it('saves with each companion --with names', () => {
+    expect(parseCommand(['record', 'save', 'climb', '--with', 'Ana', '--with', 'Ben'])).toMatchObject({
       command: 'record-save',
-      name: 'DEVCHECK climb',
-      names: { people: ['DEVCHECK Ana', 'DEVCHECK Ben'], tags: [] },
+      name: 'climb',
+      names: { people: ['Ana', 'Ben'], tags: [] },
     })
   })
 
-  it('saves with each tag --tag names, under its DEVCHECK name', () => {
-    expect(parseCommand(['record', 'save', 'climb', '--tag', 'snow', '--tag', 'DEVCHECK dawn'])).toMatchObject({
+  it('saves with each tag --tag names', () => {
+    expect(parseCommand(['record', 'save', 'climb', '--tag', 'snow', '--tag', 'dawn'])).toMatchObject({
       command: 'record-save',
-      names: { people: [], tags: ['DEVCHECK snow', 'DEVCHECK dawn'] },
+      names: { people: [], tags: ['snow', 'dawn'] },
     })
   })
 
   it('sends the companions and the tags to the save hook, none when none is given', async () => {
     await expect(runCommand(parseCommand(['record', 'save', 'climb', '--with', 'Ana', '--tag', 'snow', '--tag', 'dawn']))).resolves.toBe(
-      'agent session 42 saved as activity 31',
+      'recording 42 saved as activity 31',
     )
-    expect(hookData).toHaveBeenLastCalledWith('record-save', expect.objectContaining({ name: 'DEVCHECK climb', people: ['DEVCHECK Ana'], tags: ['DEVCHECK snow', 'DEVCHECK dawn'] }))
+    expect(hookData).toHaveBeenLastCalledWith('record-save', expect.objectContaining({ name: 'climb', people: ['Ana'], tags: ['snow', 'dawn'] }))
     await runCommand(parseCommand(['record', 'save', 'climb']))
     expect(hookData).toHaveBeenLastCalledWith('record-save', expect.objectContaining({ people: [], tags: [] }))
   })
@@ -158,17 +216,17 @@ describe('record', () => {
     const at = lines.findIndex((line) => line.trim().startsWith('record save '))
     expect(lines[at]).toContain('[--tag <name>]...')
     const help = lines.slice(at + 1, lines.findIndex((line, i) => i > at && /^ {2}[a-z]/.test(line))).join(' ')
-    expect(help).toMatch(/the tag DEVCHECK <name> of\s+each --tag/)
+    expect(help).toMatch(/the tag each --tag\s+names/)
   })
 
   it("saves with the sport given, the recording's when none is", () => {
     expect(parseCommand(['record', 'save', 'climb', '--sport', 'ride'])).toEqual({
       command: 'record-save',
-      name: 'DEVCHECK climb',
+      name: 'climb',
       sport: 'ride',
       names: { people: [], tags: [] },
     })
-    expect(parseCommand(['record', 'save', 'climb'])).toEqual({ command: 'record-save', name: 'DEVCHECK climb', sport: undefined, names: { people: [], tags: [] } })
+    expect(parseCommand(['record', 'save', 'climb'])).toEqual({ command: 'record-save', name: 'climb', sport: undefined, names: { people: [], tags: [] } })
   })
 
   it.each([
@@ -201,7 +259,7 @@ describe('the read and select hooks', () => {
     [['list', 'trail'], 'expected list trails|activities'],
     [['select', 'trail'], 'expected select trail|activity <id>'],
     [['select', 'trails', '5'], 'expected select trail|activity <id>'],
-    [['select', 'trail', 'DEVCHECK climb'], 'the id must be a whole number, as `list` gives it'],
+    [['select', 'trail', 'climb'], 'the id must be a whole number, as `list` gives it'],
     [['select', 'trail', '1.5'], 'the id must be a whole number, as `list` gives it'],
     [['clear-selection', 'trail'], 'expected clear-selection with no arguments'],
   ])('refuses %j', (argv, message) => {
@@ -234,26 +292,6 @@ describe('drag', () => {
     [['drag', 'scrub', '200,1800', '800,1790', '--hold', '0.5'], '--hold must be a whole number of milliseconds from 0 to 10000'],
   ])('refuses %j', (argv, message) => {
     const parse = () => parseCommand(argv)
-    expect(parse).toThrow(UsageError)
-    expect(parse).toThrow(message)
-  })
-})
-
-describe('parseVideo', () => {
-  it('reads the name, the steps and the default tail', () => {
-    expect(parseVideo(['flick-card', 'labels', 'flick 540,1300 540,2100'])).toEqual({ name: 'flick-card', tailMs: 1000, steps: ['labels', 'flick 540,1300 540,2100'] })
-  })
-
-  it('reads a tail given', () => {
-    expect(parseVideo(['flick-card', '--tail', '0', 'labels']).tailMs).toBe(0)
-  })
-
-  it.each([
-    [[], /expected video <name>/],
-    [['flick-card'], /expected video <name>/],
-    [['flick-card', '--tail', '20000', 'labels'], /--tail must be a whole number of milliseconds from 0 to 10000/],
-  ])('refuses %j', (argv, message) => {
-    const parse = () => parseVideo(argv)
     expect(parse).toThrow(UsageError)
     expect(parse).toThrow(message)
   })

@@ -196,8 +196,8 @@ the icons keep the launch's colour until a cold start. Found and measured in T-4
 
 **If dropped:** the status bar icons stop following a live dark/light switch, the Map's bar over
 Satellite or Outdoors, and a pushed screen's `style="auto"`: each keeps the colour of the launch. To
-see it, after a light launch `adb shell cmd uimode night yes` must turn the icons light on Trails
-and Settings (`apr=` in `adb shell dumpsys window` loses `LIGHT_STATUS_BARS`); on the map,
+see it, after a light launch `devcheck adb shell cmd uimode night yes` must turn the icons light on Trails
+and Settings (`apr=` in `devcheck adb shell dumpsys window` loses `LIGHT_STATUS_BARS`); on the map,
 Satellite gives light icons and Outdoors dark ones; a cold start in dark gives dark icons over the
 Outdoors map. keyboard-controller 1.24.0 (read 2026-11-25) still has the upstream `setStyle`.
 
@@ -254,7 +254,7 @@ a native patch is also what appears in logcat when the guarded path runs, so the
 on a device:
 
 ```bash
-adb logcat -d | grep onfoot-patch
+devcheck adb logcat -d | grep onfoot-patch
 ```
 
 A JS-only patch (`@gorhom/bottom-sheet`) is compiled into the JS bundle, not the dex, and its markers

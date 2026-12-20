@@ -1,4 +1,4 @@
-import { broadcastCommand, cleanupReport, parseBroadcast, stateReport } from '../hookReply'
+import { broadcastCommand, parseBroadcast, stateReport } from '../hookReply'
 
 const BROADCASTING = 'Broadcasting: Intent { act=com.zorzi.onfootrn.CHECK_HOOK flg=0x10400000 pkg=com.zorzi.onfootrn (has extras) }'
 
@@ -10,8 +10,8 @@ describe("a hook's broadcast", () => {
   })
 
   it("quotes arguments for the phone's shell", () => {
-    expect(broadcastCommand('select', { name: "DEVCHECK it's" })).toBe(
-      `am broadcast -a com.zorzi.onfootrn.CHECK_HOOK -p com.zorzi.onfootrn --receiver-foreground --es hook 'select' --es args '{"name":"DEVCHECK it'\\''s"}'`,
+    expect(broadcastCommand('select', { name: "it's" })).toBe(
+      `am broadcast -a com.zorzi.onfootrn.CHECK_HOOK -p com.zorzi.onfootrn --receiver-foreground --es hook 'select' --es args '{"name":"it'\\''s"}'`,
     )
   })
 })
@@ -51,10 +51,11 @@ describe("the state hook's answer, printed", () => {
   const identity = { commit: 'c7f942b1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7', uncommitted: '', fingerprint: '5f0c1a2b3c4d' }
 
   it('gives each reading on a line of its own', () => {
-    const data = { screen: '/', selection: { kind: 'trail', id: 7 }, mapMode: 'trail', followMode: 'off', recording: 'idle', build: identity }
+    const data = { screen: '/', side: 'copy', selection: { kind: 'trail', id: 7 }, mapMode: 'trail', followMode: 'off', recording: 'idle', build: identity }
     expect(stateReport(data)).toBe(
       [
         'screen: /',
+        'data: check copy',
         'selection: trail 7',
         'map mode: trail',
         'follow mode: off',
@@ -67,22 +68,9 @@ describe("the state hook's answer, printed", () => {
   it('says when nothing is selected and the build names no identity', () => {
     const data = { screen: '/settings', selection: null, mapMode: 'recording', followMode: 'position', recording: 'paused', agentSession: false, build: null }
     expect(stateReport(data)).toBe(
-      ['screen: /settings', 'selection: none', 'map mode: recording', 'follow mode: position', 'recording: paused, not an agent session', 'build: no identity (not made by `devcheck build`)'].join(
+      ['screen: /settings', "data: the owner's", 'selection: none', 'map mode: recording', 'follow mode: position', 'recording: paused, not an agent session', 'build: no identity (not made by `devcheck build`)'].join(
         '\n',
       ),
     )
-  })
-})
-
-describe("the cleanup hook's answer, printed", () => {
-  it('says so when nothing was left to delete', () => {
-    expect(cleanupReport({ deleted: [], failed: [] })).toEqual({ report: 'deleted 0', complete: true })
-  })
-
-  it('is complete when every DEVCHECK item went', () => {
-    expect(cleanupReport({ deleted: [{ kind: 'trail', id: 5, name: 'DEVCHECK climb' }], failed: [] })).toEqual({
-      report: 'deleted 1: trail 5 "DEVCHECK climb"',
-      complete: true,
-    })
   })
 })

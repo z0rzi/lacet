@@ -5,9 +5,15 @@ import { useOfflineController } from '../map/provider'
 import { appCores, loadingNow } from './appCores'
 import { createDispatcher, deliverReply } from './dispatcher'
 import { HOOKS } from './hooks'
+import { deleteOldCopies } from './keptCopies'
+import { removeLeftoverMaps } from './offlineMaps'
+import { keepSidePublished } from './publishedSide'
+import { restartOnOtherSide } from './restart'
+import { goBackOnceOpenedUnplugged } from './unpluggedOpening'
 
-// Mounted outside the launch gate, so it answers `not-ready` from the app's first render.
-export function CheckHookDispatcher() {
+// Mounted outside the launch gate, so it answers `not-ready` from the app's first render, and beside
+// the database error screen, so the way back is open from a copy that does not open.
+export function CheckHookDispatcher({ databaseError }: { databaseError?: string }) {
   const pathname = usePathname()
   const controller = useOfflineController()
   const screen = useRef(pathname)
@@ -16,16 +22,24 @@ export function CheckHookDispatcher() {
     screen.current = pathname
   }, [pathname])
 
+  useEffect(() => keepSidePublished({ databaseOpened: databaseError === undefined }), [databaseError])
+
+  useEffect(() => goBackOnceOpenedUnplugged({ databaseOpened: databaseError === undefined }), [databaseError])
+
+  useEffect(() => void removeLeftoverMaps(), [])
+
+  useEffect(deleteOldCopies, [])
+
   useEffect(() => {
     const dispatch = createDispatcher({
       hooks: HOOKS,
       cores: appCores(controller),
-      app: () => ({ screen: screen.current, loading: loadingNow() }),
+      app: () => ({ screen: screen.current, loading: loadingNow(), databaseError }),
     })
     // The dispatcher answers every request and never rejects; a reply that throws is logged.
-    const sub = addCheckHookListener((request, reply) => void deliverReply(dispatch(request), reply))
+    const sub = addCheckHookListener((request, reply) => void deliverReply(dispatch(request), reply, restartOnOtherSide))
     return () => sub.remove()
-  }, [controller])
+  }, [controller, databaseError])
 
   return null
 }

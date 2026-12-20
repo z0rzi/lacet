@@ -288,6 +288,7 @@ export interface OfflinePackInfo {
 // to check — see docs/adr/0002-offline-is-a-provider-requirement.md.
 export interface OfflineController {
   downloadPack(descriptor: OfflinePackDescriptor): Promise<void>
+  // Best effort: it may resolve with the pack still there, which only a listing tells.
   deletePack(id: string): Promise<void>
   resumePack(id: string): Promise<void>
   listPacks(): Promise<OfflinePackInfo[]>

@@ -1,34 +1,29 @@
-import { serial, shell } from './adb'
+import { serial } from './adb'
 import { settledText, settleAfter } from './look'
 import { readScreen, requireForeground } from './screen'
+import { sendOnCopy } from './sendOnCopy'
 import type { UiNode } from './uiDump'
 import { clearScript, enterScript, focusedField, typingScript } from './typing'
 
-// Sends the `adb shell` line `scriptFor` gives for the screen in front, read once before it, and
+// Sends the `adb shell` commands `scriptFor` gives for the screen in front, read once before them, and
 // returns that read.
-async function sendFor(scriptFor: (screen: UiNode[]) => string): Promise<UiNode[]> {
+async function sendFor(scriptFor: (screen: UiNode[]) => string[]): Promise<UiNode[]> {
   const id = await serial()
   await requireForeground()
   const { nodes } = await readScreen(id)
-  await shell(scriptFor(nodes))
+  await sendOnCopy(scriptFor(nodes))
   return nodes
 }
 
 // Presses the back key, then waits for the screen to settle as a tap with no outcome named does.
 export async function back(): Promise<string> {
-  return settledText('pressed back', await settleAfter(await sendFor(() => 'input keyevent KEYCODE_BACK')))
+  return settledText('pressed back', await settleAfter(await sendFor(() => ['input keyevent KEYCODE_BACK'])))
 }
 
 // Presses Enter in the field that has the focus, then waits as `back` does; refused, with no key
 // sent, when no text field has it.
 export async function enter(): Promise<string> {
-  return settledText('pressed Enter', await settleAfter(await sendFor(enterScript)))
-}
-
-// Closes the on-screen keyboard; the screen under it stays as it is.
-export async function hideKeyboard(): Promise<void> {
-  await requireForeground()
-  await shell('input keyevent KEYCODE_ESCAPE')
+  return settledText('pressed Enter', await settleAfter(await sendFor((screen) => [enterScript(screen)])))
 }
 
 // Types into the field that has the focus; refused, with no key sent, when no text field has it.
@@ -43,6 +38,6 @@ export async function typeText(text: string): Promise<string> {
 
 // Empties the field that has the focus; refused, with no key sent, as typing is.
 export async function clear(): Promise<string> {
-  await sendFor(clearScript)
+  await sendFor((screen) => [clearScript(screen)])
   return 'cleared the focused field'
 }

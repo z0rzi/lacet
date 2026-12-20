@@ -4,6 +4,7 @@ import { adb, quote, shell, TIMEOUT } from './adb'
 import { EVIDENCE_ROOT, evidenceDir } from './evidence'
 import { hookData } from './hookData'
 import { HOOK_FOLDER } from './phoneState'
+import { SIDE_FILE } from './publishedSide'
 import { isSnapshotFile, pulledNames, snapshotFiles } from './snapshotFiles'
 
 // The app's database and preferences pulled into the evidence folder, then deleted on the phone,
@@ -19,7 +20,7 @@ export async function snapshot(): Promise<string> {
   } finally {
     await shell(`rm -f ${quote(onPhone.database)} ${quote(onPhone.preferences)}`)
   }
-  return [`database: ${pulled.database}`, `preferences: ${pulled.preferences}`, 'deleted on the phone; `cleanup` deletes them here'].join('\n')
+  return [`database: ${pulled.database}`, `preferences: ${pulled.preferences}`, 'deleted on the phone; `release` deletes them here'].join('\n')
 }
 
 function evidenceSnapshots(): string[] {
@@ -30,11 +31,16 @@ function evidenceSnapshots(): string[] {
     .flatMap((dir) => readdirSync(dir).filter(isSnapshotFile).map((name) => join(dir, name)))
 }
 
-// Cleanup's part for snapshots: every one in the evidence folders deleted, and the hook folder
-// emptied, the GPX files pushed for an import included.
-export async function clearSnapshots(): Promise<string> {
+// Release's part for snapshots: every one in the evidence folders deleted.
+export function clearSnapshots(): string {
   const found = evidenceSnapshots()
   for (const path of found) rmSync(path, { force: true })
-  await shell(`rm -rf ${quote(HOOK_FOLDER)}/*`)
-  return `snapshot files deleted from the evidence: ${found.length}; hook folder emptied`
+  return `snapshot files deleted from the evidence: ${found.length}`
+}
+
+// The hook folder emptied of the snapshots and the GPX files a command that died left there. The side the
+// app publishes there stays.
+export async function clearHookFolder(): Promise<string> {
+  await shell(`for file in ${quote(HOOK_FOLDER)}/*; do [ "$file" = ${quote(SIDE_FILE)} ] || rm -rf "$file"; done`)
+  return 'hook folder emptied'
 }

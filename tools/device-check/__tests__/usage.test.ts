@@ -1,4 +1,4 @@
-import { USAGE } from '../commandLine'
+import { USAGE } from '../usageText'
 import { skillSection } from './support/skillText'
 
 // A command signature, `walk to <mark|end> --pace ... [--route FILE]`, read as the command it names
@@ -30,5 +30,20 @@ function skillCommands(): Map<string, string> {
 describe("the toolkit's usage text and the skill's command table", () => {
   it('list the same commands with the same options', () => {
     expect(Object.fromEntries(skillCommands())).toEqual(Object.fromEntries(usageCommands()))
+  })
+})
+
+describe('the usage text', () => {
+  it('shows where the code goes, and how the phone is taken and given back', () => {
+    expect(USAGE).toMatch(/^devcheck \[--as <code>\] <command>/)
+    expect([...usageCommands().keys()]).toEqual(expect.arrayContaining(['reserve', 'queue', 'release']))
+  })
+
+  it('names the commands that take no code', () => {
+    expect(USAGE).toContain('every command but `reserve`, `queue`, `route`, and `recover` takes the code')
+  })
+
+  it('names no cleanup', () => {
+    expect(USAGE).not.toMatch(/cleanup/)
   })
 })

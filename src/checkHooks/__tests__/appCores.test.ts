@@ -5,21 +5,16 @@ jest.mock('../../log', () => ({
 }))
 jest.mock('../../data/trails', () => ({ trailsRepository: {} }))
 jest.mock('../../data/activities', () => ({ activitiesRepository: {} }))
-jest.mock('../../data/namedLinks', () => {
-  const repositories = { companions: { list: jest.fn() }, tags: { list: jest.fn() } }
-  return { namesRepository: (pair: keyof typeof repositories) => repositories[pair] }
-})
-jest.mock('../../store/loggedNameChanges', () => {
-  const changes = { remove: jest.fn(async () => {}) }
-  return { loggedNameChanges: jest.fn(() => changes) }
-})
-jest.mock('../../recording/mapRecording', () => ({ ...jest.requireActual('../../recording/mapRecording'), saveRecording: jest.fn(async () => 31) }))
+jest.mock('../../data/namedLinks', () => ({ namesRepository: () => ({}) }))
 jest.mock('../../../modules/check-hooks', () => ({ hookFolder: jest.fn() }))
 jest.mock('../../trails/deleteTrail', () => ({ deleteTrail: jest.fn(async () => ({ wasRecordedAlong: false })) }))
 jest.mock('../../activities/deleteActivity', () => ({ deleteActivity: jest.fn(async () => {}) }))
 jest.mock('../../trails/importTrail', () => ({ importTrail: jest.fn(async () => ({ ok: true, id: 31 })) }))
 // The snapshot's files are native: the hook folder, the database engine, the app's storage.
 jest.mock('../snapshot', () => ({ takeSnapshot: jest.fn() }))
+jest.mock('../makeCopy', () => ({ makeCheckCopy: jest.fn() }))
+jest.mock('../keptCopies', () => ({ keptCopyTimes: jest.fn(), leftOnCopy: jest.fn(), recoverActivity: jest.fn() }))
+jest.mock('../goBack', () => ({ goBackToOwnersData: jest.fn() }))
 jest.mock('expo-constants', () => ({
   __esModule: true,
   default: { expoConfig: { version: '1.0.0', extra: { build: { commit: 'c7f942b', uncommitted: '', fingerprint: '5f0c1a2b' } } } },
@@ -32,8 +27,6 @@ import { deleteTrail } from '../../trails/deleteTrail'
 import { importTrail } from '../../trails/importTrail'
 import { useOfflineStore } from '../../map/offline/offlineStore'
 import { useRecordingStore } from '../../recording/recordingStore'
-import { namesRepository } from '../../data/namedLinks'
-import { loggedNameChanges } from '../../store/loggedNameChanges'
 import { useActivitiesStore } from '../../store/activitiesStore'
 import { NAMES_STORES } from '../../store/namesStore'
 import { useMapStore } from '../../store/mapStore'
@@ -88,44 +81,12 @@ describe("the write hooks' cores, bound to the app's", () => {
     expect(deleteActivity).toHaveBeenCalledWith(12)
   })
 
-  it('deletes a companion as the People page does', async () => {
-    await cores.deleteItem('companion', 4)
-    expect(loggedNameChanges).toHaveBeenCalledWith('companions')
-    expect(loggedNameChanges('companions').remove).toHaveBeenCalledWith(4)
-  })
-
-  it('deletes a tag as the Tags page does', async () => {
-    await cores.deleteItem('tag', 6)
-    expect(loggedNameChanges).toHaveBeenCalledWith('tags')
-    expect(loggedNameChanges('tags').remove).toHaveBeenCalledWith(6)
-  })
-
-  it('saves a recording, then reads the companions and the tags it named, so cleanup finds them', async () => {
-    NAMES_STORES.companions.setState({ names: [] })
-    NAMES_STORES.tags.setState({ names: [] })
-    jest.mocked(namesRepository('companions').list).mockResolvedValue([{ id: 4, name: 'DEVCHECK Ana', activityStarts: [1] }])
-    jest.mocked(namesRepository('tags').list).mockResolvedValue([{ id: 6, name: 'DEVCHECK snow', activityStarts: [1] }])
-    const recording = { session, segments: [] }
-    const fields = { name: 'DEVCHECK climb', sport: 'hike' as const, effort: null, rating: null, weather: null, comments: null, people: ['DEVCHECK Ana'], tags: ['DEVCHECK snow'] }
-    await expect(cores.saveRecording(recording, fields)).resolves.toBe(31)
-    expect(cores.listed('companion')).toMatchObject([{ id: 4, name: 'DEVCHECK Ana' }])
-    expect(cores.listed('tag')).toMatchObject([{ id: 6, name: 'DEVCHECK snow' }])
-  })
-
-  it.each(['companions', 'tags'] as const)('fails a save whose %s cannot be read, rather than letting cleanup read an old list', async (pair) => {
-    jest.mocked(namesRepository('companions').list).mockResolvedValue([])
-    jest.mocked(namesRepository('tags').list).mockResolvedValue([])
-    jest.mocked(namesRepository(pair).list).mockRejectedValue(new Error('disk'))
-    const recording = { session, segments: [] }
-    await expect(cores.saveRecording(recording, { name: 'DEVCHECK climb', sport: 'hike', effort: null, rating: null, weather: null, comments: null, people: [], tags: [] })).rejects.toThrow('disk')
-  })
-
   it('imports a file of the hook folder by its URI', async () => {
     jest.mocked(hookFolder).mockReturnValue('/storage/emulated/0/Android/data/com.zorzi.onfootrn/files/hooks')
-    await expect(cores.importTrail({ file: 'import.gpx', name: 'DEVCHECK climb', difficulty: 'hard', sport: 'run' })).resolves.toEqual({ ok: true, id: 31 })
+    await expect(cores.importTrail({ file: 'import.gpx', name: 'climb', difficulty: 'hard', sport: 'run' })).resolves.toEqual({ ok: true, id: 31 })
     expect(importTrail).toHaveBeenCalledWith({
       uri: 'file:///storage/emulated/0/Android/data/com.zorzi.onfootrn/files/hooks/import.gpx',
-      name: 'DEVCHECK climb',
+      name: 'climb',
       difficulty: 'hard',
       sport: 'run',
     })
@@ -133,7 +94,7 @@ describe("the write hooks' cores, bound to the app's", () => {
 
   it('fails an import while shared storage is unmounted', async () => {
     jest.mocked(hookFolder).mockReturnValue(null)
-    await expect(cores.importTrail({ file: 'import.gpx', name: 'DEVCHECK climb', difficulty: 'hard', sport: 'hike' })).rejects.toThrow(
+    await expect(cores.importTrail({ file: 'import.gpx', name: 'climb', difficulty: 'hard', sport: 'hike' })).rejects.toThrow(
       'the hook folder is unavailable: shared storage is not mounted',
     )
   })
@@ -175,19 +136,9 @@ describe('what the app still loads, read from the stores', () => {
 describe('the items the list hook reads', () => {
   it('are the trails store for trails and the activities store for activities', () => {
     const overview = { metrics: { distanceMeters: 0, durationSeconds: 0, elevationGainMeters: 0, elevationLossMeters: 0 }, createdAt: 1, overviewGeometry: null, start: null }
-    useTrailsStore.setState({ trails: [{ ...overview, id: 5, name: 'DEVCHECK climb', difficulty: 'easy', sport: 'hike' }] })
+    useTrailsStore.setState({ trails: [{ ...overview, id: 5, name: 'climb', difficulty: 'easy', sport: 'hike' }] })
     useActivitiesStore.setState({ activities: [{ ...overview, id: 12, name: 'Sunday walk', effort: 'easy', rating: null, weather: null, sport: 'hike', comments: null, people: [], tags: [], linkedTrailId: null, startedAt: 1 }] })
-    expect(cores.listed('trail')).toMatchObject([{ id: 5, name: 'DEVCHECK climb' }])
+    expect(cores.listed('trail')).toMatchObject([{ id: 5, name: 'climb' }])
     expect(cores.listed('activity')).toMatchObject([{ id: 12, name: 'Sunday walk' }])
-  })
-
-  it('are the companions store for companions, which cleanup deletes', () => {
-    NAMES_STORES.companions.setState({ names: [{ id: 4, name: 'DEVCHECK Ana', activityStarts: [] }] })
-    expect(cores.listed('companion')).toMatchObject([{ id: 4, name: 'DEVCHECK Ana' }])
-  })
-
-  it('are the tags store for tags, which cleanup deletes', () => {
-    NAMES_STORES.tags.setState({ names: [{ id: 6, name: 'DEVCHECK snow', activityStarts: [] }] })
-    expect(cores.listed('tag')).toMatchObject([{ id: 6, name: 'DEVCHECK snow' }])
   })
 })

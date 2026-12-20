@@ -2,9 +2,9 @@
 jest.mock('../../../src/log', () => ({ ...jest.requireActual('../../../src/log/errorClass'), logEvent: jest.fn() }))
 
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { haversineMeters } from '../../../src/data/geo/metrics'
 import { buildElevationProfile } from '../../../src/elevation/profile'
 import { NO_PROGRESS, indexTrail, stepAlongTrail } from '../../../src/elevation/trailProgress'
@@ -16,20 +16,20 @@ import { appLogEntries } from '../appLog'
 import { IDENTITY_ENV, identityEnv, launchFromCapture } from '../buildIdentity'
 import { captureLine, parseCapture } from '../capture'
 import { buildRoute, destination, type RoutePoint } from '../geometry'
+import { MOCK_SERVICE } from '../walk'
 import { PACES, planJump, planMove, type Fix } from '../walkPlan'
 import { createDispatcher } from '../../../src/checkHooks/dispatcher'
 import { HOOKS, type Cores } from '../../../src/checkHooks/hooks'
 import { replyText, type HookReply } from '../../../src/checkHooks/reply'
-import { cleanupReport, deleteReport, importReport, listReport, parseBroadcast, recordReport, stateReport } from '../hookReply'
+import { deleteReport, goBackReport, importReport, isBusy, keptCopiesIn, leftOnCopyIn, listReport, parseBroadcast, recordReport, recoverReport, stateReport } from '../hookReply'
+import { onlyOnCopy, outcomeOnCopy, publishedSideIn, SIDE_FILE } from '../publishedSide'
 import { snapshotFiles } from '../snapshotFiles'
 import { EFFORTS as APP_EFFORTS } from '../../../src/features/effort/effort'
 import { DIFFICULTIES as APP_DIFFICULTIES } from '../../../src/trails/difficulty'
-import { isDevcheckName as appIsDevcheckName } from '../../../src/checkHooks/hook'
 import { DEFAULT_SPORT as APP_DEFAULT_SPORT, SPORT_CODES as APP_SPORTS } from '../../../src/sport/sport'
-import { DEFAULT_SPORT, DIFFICULTIES, EFFORTS, parseCommand, SPORTS } from '../commandLine'
-import { devcheckName, isDevcheckName } from '../devcheckData'
-import { NAME_NOUNS } from '../confirmRefusal'
 import { LINKS_FIELDS } from '../../../src/fields/storedFields'
+import { parseCommand } from '../commandLine'
+import { DEFAULT_SPORT, DIFFICULTIES, EFFORTS, SPORTS } from '../writeCommands'
 
 // A walked route through the app's own pipeline: the location service's distance interval, the fix
 // gate, then trail matching. If a change to either makes a planned walk record as something else
@@ -156,7 +156,7 @@ describe("the toolkit's reading of a check hook's reply", () => {
     `Broadcasting: Intent { act=com.zorzi.onfootrn.CHECK_HOOK flg=0x10400000 pkg=com.zorzi.onfootrn (has extras) }\nBroadcast completed: result=1, data="${replyText(reply)}"\n`
 
   it.each<HookReply>([
-    { reply: 'ok', data: { id: 3, name: 'DEVCHECK "quoted" climb' } },
+    { reply: 'ok', data: { id: 3, name: '"quoted" climb' } },
     { reply: 'refused', reason: 'the map must be in front, not /activity/save' },
     { reply: 'not-ready', loading: ['launch', 'offline packs'] },
   ])('reads back what the app wrote: $reply', (reply) => {
@@ -166,24 +166,31 @@ describe("the toolkit's reading of a check hook's reply", () => {
   const build = { commit: 'c7f942b1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7', uncommitted: '9a8b7c6d5e4f', fingerprint: '5f0c1a2b3c4d' }
   const trails = [
     { id: 3, name: 'Tour du Canigou' },
-    { id: 5, name: 'DEVCHECK "quoted" climb' },
-    { id: 9, name: 'DEVCHECK flat' },
+    { id: 5, name: 'climb' },
   ]
   const files = {
     database: '/storage/emulated/0/Android/data/com.zorzi.onfootrn/files/hooks/snapshot.db',
     preferences: '/storage/emulated/0/Android/data/com.zorzi.onfootrn/files/hooks/snapshot-preferences.json',
   }
-  // The agent session is 42; a session 40 is the owner's.
+  // The agent session is 42; a session 40 was started on the screen.
   const appWith = (recording: 'idle' | 'recording' | 'paused', sessionId = 42): Cores => {
     let live = recording === 'idle' ? null : { id: sessionId, paused: recording === 'paused' }
     return {
+      side: () => 'copy',
+      publishSide: () => undefined,
       readState: () => ({ selection: { kind: 'activity', id: 12 }, mapMode: 'activity', followMode: 'off', recording, build }),
       recordingPhase: () => recording,
-      listed: (kind) => ({ trail: trails, activity: [{ id: 12, name: 'Sunday walk' }], companion: [{ id: 4, name: 'DEVCHECK Ana' }], tag: [{ id: 6, name: 'DEVCHECK snow' }] })[kind],
+      listed: (kind) => ({ trail: trails, activity: [{ id: 12, name: 'Sunday walk' }] })[kind],
       showTrail: () => ({ kind: 'shown' }),
       showActivity: () => ({ kind: 'shown' }),
       clearSelection: () => undefined,
       takeSnapshot: () => Promise.resolve(files),
+      makeCheckCopy: async () => {},
+      goBackToOwnersData: async () => ({ savedActivity: null, notSaved: null }),
+      keptCopyTimes: () => [1787400000000, 1787300000000],
+      leftOnCopy: async (copy) =>
+        copy === 1787300000000 ? { copy, unreadable: 'made by a newer build' } : { copy, activities: [{ id: 20, name: 'Morning "hike"', distanceMeters: 11800.5 }], unsavedRecording: true },
+      recoverActivity: async ({ copy, id }) => ({ id: 31, name: `${id} of ${copy}`, added: id === 20 }),
       liveSession: () => live,
       agentSession: { read: async () => 42, keep: async () => {}, drop: async () => {} },
       startRecording: async () => {
@@ -214,35 +221,58 @@ describe("the toolkit's reading of a check hook's reply", () => {
   }
   const dataOf = (hook: string, args: Record<string, unknown> = {}) => answered(appWith('idle'), hook, args)
 
-  it("prints the app's list hook answer: the DEVCHECK items, and a count of the others", async () => {
-    expect(listReport('trail', await dataOf('list', { kind: 'trail' }))).toBe(
-      ['5  DEVCHECK "quoted" climb', '9  DEVCHECK flat', 'and 1 trail not named DEVCHECK'].join('\n'),
-    )
-    expect(listReport('activity', await dataOf('list', { kind: 'activity' }))).toBe(
-      ['no DEVCHECK activities', 'and 1 activity not named DEVCHECK'].join('\n'),
-    )
+  it("prints the app's list hook answer: how many items, and their ids", async () => {
+    expect(listReport('trail', await dataOf('list', { kind: 'trail' }))).toBe('2 trails: 3, 5')
+    expect(listReport('activity', await dataOf('list', { kind: 'activity' }))).toBe('1 activity: 12')
+    expect(listReport('activity', await answered({ ...appWith('idle'), listed: () => [] }, 'list', { kind: 'activity' }))).toBe('no activities')
+  })
+
+  it('says that a build which lists its items another way is to be built again, rather than that there are none', () => {
+    expect(() => listReport('trail', { devcheck: [], others: 3 })).toThrow('the installed build is not of this toolkit: `devcheck build` installs one that is')
   })
 
   it("prints the app's import-gpx and delete answers", async () => {
-    expect(importReport(await dataOf('import-gpx', { file: 'import.gpx', name: 'DEVCHECK climb', difficulty: 'easy', sport: 'ride' }))).toBe('imported trail 31 "DEVCHECK climb"')
-    expect(deleteReport(await dataOf('delete', { kind: 'trail', id: 5 }))).toBe('deleted trail 5 "DEVCHECK "quoted" climb"')
+    expect(importReport(await dataOf('import-gpx', { file: 'import.gpx', name: 'Col de la "Croix"', difficulty: 'easy', sport: 'ride' }))).toBe('imported trail 31 "Col de la "Croix""')
+    expect(deleteReport(await dataOf('delete', { kind: 'trail', id: 5 }))).toBe('deleted trail 5')
   })
 
-  it("prints the app's cleanup answer, what it could not delete apart", async () => {
-    expect(cleanupReport(await dataOf('cleanup'))).toEqual({
-      report: [
-        'deleted 3: trail 5 "DEVCHECK "quoted" climb", companion 4 "DEVCHECK Ana", tag 6 "DEVCHECK snow"',
-        'could not delete:',
-        '  trail 9 "DEVCHECK flat": database is locked',
-      ].join('\n'),
-      complete: false,
+  it("prints the app's go-back answer, and what became of the recording live on the copy", async () => {
+    expect(goBackReport(await dataOf('go-back'))).toBe("the check copy is thrown away: the app is back on the owner's data")
+    const wentBack = (went: Awaited<ReturnType<Cores['goBackToOwnersData']>>) => answered({ ...appWith('recording'), goBackToOwnersData: async () => went }, 'go-back')
+    expect(goBackReport(await wentBack({ savedActivity: 31, notSaved: null }))).toContain('; the recording live on it is saved there')
+    expect(goBackReport(await wentBack({ savedActivity: null, notSaved: 'disk full' }))).toContain('; the recording live on it could not be saved there: disk full')
+  })
+
+  it("reads the app's answers on the activities left on check copies", async () => {
+    const onOwnersData: Cores = { ...appWith('idle'), side: () => 'owner' }
+    const copies = keptCopiesIn(await answered(onOwnersData, 'recover-copies'))
+    expect(copies).toEqual(onOwnersData.keptCopyTimes())
+    for (const copy of copies) expect(leftOnCopyIn(await answered(onOwnersData, 'recover-list', { copy }))).toEqual(await onOwnersData.leftOnCopy(copy))
+    const added = (id: number) => answered(onOwnersData, 'recover-add', { copy: 1787400000000, id })
+    expect(recoverReport(await added(20))).toBe('added "20 of 1787400000000" to the owner\'s data, as activity 31')
+    expect(recoverReport(await added(21))).toBe('nothing added: the owner\'s data already holds it, as activity 31 "21 of 1787400000000"')
+  })
+
+  it('tells a hook refused for another one still running', async () => {
+    let finish = (_: typeof files) => {}
+    const dispatch = createDispatcher({
+      hooks: HOOKS,
+      cores: { ...appWith('idle'), takeSnapshot: () => new Promise((resolve) => (finish = resolve)) },
+      app: () => ({ screen: '/', loading: [] }),
     })
+    const running = dispatch({ hook: 'snapshot', args: '{}' })
+    const busy = await dispatch({ hook: 'state', args: '{}' })
+    finish(files)
+    await running
+    expect(busy.reply === 'refused' && isBusy(busy.reason)).toBe(true)
+    expect(isBusy('the database did not open: file is not a database')).toBe(false)
   })
 
   it("prints the app's state hook answer", async () => {
     expect(stateReport(await dataOf('state'))).toBe(
       [
         'screen: /',
+        'data: check copy',
         'selection: activity 12',
         'map mode: activity',
         'follow mode: off',
@@ -258,22 +288,77 @@ describe("the toolkit's reading of a check hook's reply", () => {
   })
 
   it.each([
-    ['record-start', 'idle', {}, 'agent session 42 started'],
-    ['record-start', 'idle', { sport: 'ride' }, 'agent session 42 started'],
-    ['record-pause', 'recording', {}, 'agent session 42 paused'],
-    ['record-resume', 'paused', {}, 'agent session 42 resumed'],
-    ['record-discard', 'paused', {}, 'agent session 42 discarded'],
-    ['record-save', 'paused', { name: 'DEVCHECK climb', effort: 'easy' }, 'agent session 42 saved as activity 31'],
-    ['record-save', 'paused', { name: 'DEVCHECK climb' }, 'agent session 42 saved as activity 31'],
-    ['record-save', 'paused', { name: 'DEVCHECK climb', effort: 'easy', sport: 'ride' }, 'agent session 42 saved as activity 31'],
-    ['record-save', 'paused', { name: 'DEVCHECK climb', people: ['DEVCHECK Ana'] }, 'agent session 42 saved as activity 31'],
-    ['record-save', 'paused', { name: 'DEVCHECK climb', people: ['DEVCHECK Ana'], tags: ['DEVCHECK snow'] }, 'agent session 42 saved as activity 31'],
+    ['record-start', 'idle', {}, 'recording 42 started'],
+    ['record-start', 'idle', { sport: 'ride' }, 'recording 42 started'],
+    ['record-pause', 'recording', {}, 'recording 42 paused'],
+    ['record-resume', 'paused', {}, 'recording 42 resumed'],
+    ['record-discard', 'paused', {}, 'recording 42 discarded'],
+    ['record-save', 'paused', { name: 'climb', effort: 'easy' }, 'recording 42 saved as activity 31'],
+    ['record-save', 'paused', { name: 'climb' }, 'recording 42 saved as activity 31'],
+    ['record-save', 'paused', { name: 'climb', effort: 'easy', sport: 'ride' }, 'recording 42 saved as activity 31'],
+    ['record-save', 'paused', { name: 'climb', people: ['Ana'] }, 'recording 42 saved as activity 31'],
+    ['record-save', 'paused', { name: 'climb', people: ['Ana'], tags: ['snow'] }, 'recording 42 saved as activity 31'],
   ] as const)("prints the app's %s answer", async (hook, recording, args, printedAnswer) => {
     expect(recordReport(hook, await answered(appWith(recording), hook, args))).toBe(printedAnswer)
   })
 
   it("reads the paths of the app's snapshot hook answer", async () => {
     expect(snapshotFiles(await dataOf('snapshot'))).toEqual(files)
+  })
+})
+
+// What the app's writer puts in the hook folder, on this side and with this recording.
+function publishedBy(side: 'owner' | 'copy', recording: 'idle' | 'paused' | null, byOwner: number | null): { name: string; text: string } {
+  const written: { name: string; text: string }[] = []
+  jest.isolateModules(() => {
+    jest.doMock('../../../src/checkHooks/hookFolder', () => ({ writeHookFile: (name: string, text: string) => written.push({ name, text }) }))
+    jest.doMock('../../../src/checkHooks/checkCopies', () => ({ openCopy: () => (side === 'copy' ? { path: '/copy', since: 1 } : null), lastReturns: () => ({ any: byOwner, byOwner }), ownerTookBackAt: () => null }))
+    jest.doMock('../../../src/data/side/openedSide', () => ({ openedSide: { name: side } }))
+    jest.doMock('../../../src/recording/recordingStore', () => ({
+      useRecordingStore: { getState: () => ({ resumeSettled: recording !== null }) },
+      currentRecordingPhase: () => recording,
+    }))
+    const { publishSide } = jest.requireActual('../../../src/checkHooks/publishedSide') as typeof import('../../../src/checkHooks/publishedSide')
+    publishSide()
+  })
+  return written[0]
+}
+
+describe("the toolkit's reading of the side the app publishes", () => {
+  it.each([
+    ['owner', 'idle', false, null],
+    ['owner', 'paused', true, 1_787_400_000_000],
+    ['copy', 'idle', false, null],
+    ['copy', null, null, 1_787_400_000_000],
+  ] as const)('reads back the side %s with a recording %s, from the file it is in', (side, recording, live, tookBackAt) => {
+    const { name, text } = publishedBy(side, recording, tookBackAt)
+    expect(SIDE_FILE).toMatch(new RegExp(`/hooks/${name}$`))
+    const output = `written=2026-12-19 10:00:01\nnow=1787400060\n${text}\ninstalled=lastUpdateTime=2026-12-19 10:00:00\n`
+    expect(publishedSideIn(output)).toEqual({ side, since: side === 'copy' ? 1 : tookBackAt, recording: live, ownerTookBack: tookBackAt && { at: tookBackAt, ago: 60_000 } })
+  })
+})
+
+it("sends what only a copy takes by the side the app's own writer publishes", () => {
+  const dir = mkdtempSync(join(tmpdir(), 'devcheck-side-'))
+  try {
+    const sentOn = (side: 'owner' | 'copy') => {
+      mkdirSync(join(dir, dirname(SIDE_FILE)), { recursive: true })
+      writeFileSync(join(dir, SIDE_FILE), publishedBy(side, 'idle', null).text)
+      return spawnSync('sh', ['-c', onlyOnCopy(['true']).replaceAll('/sdcard', `${dir}/sdcard`)], { encoding: 'utf8' }).stdout
+    }
+    expect([sentOn('copy'), sentOn('owner')].map(outcomeOnCopy)).toEqual(['sent', 'not sent'])
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+describe('the service that fakes the position', () => {
+  const androidOf = (path: string) => readFileSync(join(__dirname, '..', '..', '..', 'modules', 'check-hooks', 'android', 'src', 'main', path), 'utf8')
+
+  it('is stopped by the app under the name the toolkit starts it by, its package visible to the app', () => {
+    const [name, service] = MOCK_SERVICE.split('/')
+    expect(androidOf('java/expo/modules/checkhooks/CheckHooksModule.kt')).toContain(`ComponentName("${name}", "${name}${service}")`)
+    expect(androidOf('AndroidManifest.xml')).toContain(`<package android:name="${name}" />`)
   })
 })
 
@@ -288,24 +373,9 @@ describe("the toolkit's copies of the app's values", () => {
     expect(DEFAULT_SPORT).toBe(APP_DEFAULT_SPORT)
   })
 
-  it.each(['DEVCHECK climb', 'DEVCHECK ', 'DEVCHECKclimb', 'devcheck climb', 'Col de la Croix DEVCHECK', ''])(
-    'tells a DEVCHECK name as the app does: %j',
-    (name) => {
-      expect(isDevcheckName(name)).toBe(appIsDevcheckName(name))
-    },
-  )
-
-  it("guards the confirmations of every kind of name the app's links fields declare", () => {
-    expect([...NAME_NOUNS].sort()).toEqual(LINKS_FIELDS.map((field) => field.noun.one).sort())
-  })
-
   it("gives record save the names of every links field of the app, by the field's code", () => {
     expect(parseCommand(['record', 'save', 'climb'])).toEqual(
       expect.objectContaining({ names: Object.fromEntries(LINKS_FIELDS.map((field) => [field.code, []])) }),
     )
-  })
-
-  it('names what it creates so that the app writes it', () => {
-    expect(appIsDevcheckName(devcheckName('hooks'))).toBe(true)
   })
 })

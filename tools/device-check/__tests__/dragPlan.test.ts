@@ -5,7 +5,7 @@ const display = { width: 1080, height: 2400 }
 describe('planDrag', () => {
   it('puts the finger down at the first point, moves it to the second in ten even steps and leaves it there', () => {
     const { pressAndMove } = planDrag({ x: 200, y: 1800 }, { x: 800, y: 1790 }, display)
-    expect(pressAndMove.split(' && ')).toEqual([
+    expect(pressAndMove).toEqual([
       'input motionevent DOWN 200 1800',
       'input motionevent MOVE 260 1799',
       'input motionevent MOVE 320 1798',

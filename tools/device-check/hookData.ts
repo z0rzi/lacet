@@ -1,5 +1,5 @@
 import { shell, sleep } from './adb'
-import { broadcastCommand, parseBroadcast } from './hookReply'
+import { broadcastCommand, isBusy, parseBroadcast } from './hookReply'
 import { launchOnFoot, onFootInFront } from './screen'
 import { sendHook, type HookIo } from './sendHook'
 
@@ -14,9 +14,19 @@ const phone: HookIo = {
   now: Date.now,
 }
 
+export class HookRefused extends Error {
+  // Refused for another hook still running, not for what it asks.
+  readonly busy: boolean
+
+  constructor(hook: string, reason: string) {
+    super(`${hook} refused: ${reason}`)
+    this.busy = isBusy(reason)
+  }
+}
+
 // A check hook's data; a refusal fails the command with the app's reason.
 export async function hookData(hook: string, args: Record<string, unknown> = {}): Promise<unknown> {
   const answer = await sendHook(hook, args, phone)
-  if (answer.reply === 'refused') throw new Error(`${hook} refused: ${answer.reason}`)
+  if (answer.reply === 'refused') throw new HookRefused(hook, answer.reason)
   return answer.data
 }

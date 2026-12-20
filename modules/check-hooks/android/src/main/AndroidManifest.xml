@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- The app that fakes the position during a device check, which the module stops. -->
+  <queries>
+    <package android:name="io.appium.settings" />
+  </queries>
+</manifest>

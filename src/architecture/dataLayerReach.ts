@@ -7,21 +7,30 @@ import { SourceFile } from './sourceScan'
 // stores and the database client in with them.
 const DATA_LAYER = 'src/data/'
 
-// The directories outside the data layer it may load at runtime, each for its reason. A new one is a
-// deliberate entry here, never a way around a UI module, a store or a components file below.
-const DATA_LAYER_MAY_REACH: { dir: string; rationale: string }[] = [
+// The directories and files outside the data layer it may load at runtime, each for its reason. A new
+// one is a deliberate entry here, never a way around a UI module, a store or a components file below.
+const DATA_LAYER_MAY_REACH: { prefix: string; rationale: string }[] = [
   {
-    dir: 'src/features/',
+    prefix: 'src/features/',
     rationale:
       "The feature list and the declarations: what a feature is and how its fields are stored, as data the data layer reads. The folders also hold each feature's components and what they use: the never-reached rules below keep out the components and whatever reaches a UI module or a store.",
   },
   {
-    dir: 'src/fields/',
+    prefix: 'src/fields/',
     rationale: "The field registry: the data layer reads and writes an activity's field values through its functions.",
   },
   {
-    dir: 'src/sport/',
+    prefix: 'src/sport/',
     rationale: 'The sport module: the codes a sport is stored as, read when an activity is mapped.',
+  },
+  {
+    prefix: 'src/checkHooks/chosenSide.ts',
+    rationale:
+      "The check hooks' choice of the side to open, which the data layer loads in a build made with their flag alone.",
+  },
+  {
+    prefix: 'src/checkHooks/checkCopies.ts',
+    rationale: 'What the check copies on the phone are, which that choice reads before the database opens.',
   },
 ]
 
@@ -42,7 +51,7 @@ export interface DataLayerReachViolation {
 const violationReason = (path: string): string | null => {
   const never = NEVER_REACHED.find((rule) => rule.matches(path))
   if (never) return never.label
-  if (path.startsWith(DATA_LAYER) || DATA_LAYER_MAY_REACH.some(({ dir }) => path.startsWith(dir))) return null
+  if (path.startsWith(DATA_LAYER) || DATA_LAYER_MAY_REACH.some(({ prefix }) => path.startsWith(prefix))) return null
   return `under ${path.slice(0, path.lastIndexOf('/') + 1)}, outside the allow-list`
 }
 

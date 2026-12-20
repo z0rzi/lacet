@@ -21,6 +21,13 @@ export const SEAMS: Seam[] = [
       'Only src/data/db owns the database engine; domain and UI code depend on repository interfaces and leaf types, never the engine.',
   },
   {
+    name: 'settings-storage',
+    tokens: ['@react-native-async-storage/async-storage'],
+    allow: ['src/data/settings/'],
+    rationale:
+      'Only src/data/settings owns the key-value store: it keeps each setting on the side of the data the app opened, which a direct call would miss.',
+  },
+  {
     name: 'net',
     tokens: ['@react-native-community/netinfo'],
     allow: ['src/net/'],

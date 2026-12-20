@@ -37,10 +37,12 @@ describe('planPinch', () => {
 })
 
 describe('pinchScript', () => {
+  const eventsOf = ({ frames, lift }: ReturnType<typeof pinchScript>) => [...frames, lift].flatMap((command) => command.split('; '))
+
   const panel = findTouchscreen(readFileSync(join(__dirname, '..', 'fixtures', 'getevent-pl.txt'), 'utf8'))!
 
   it('writes both fingers down, their moves and the lift to the panel, in its own units', () => {
-    const lines = pinchScript(panel, display, planPinch('in', centre, 1, display)).split('; ')
+    const lines = eventsOf(pinchScript(panel, display, planPinch('in', centre, 1, display)))
     const ev = (codes: string) => `sendevent /dev/input/event5 ${codes}`
     expect(lines).toEqual([
       ev('3 47 0'), ev('3 57 65534'), ev('3 53 2160'), ev('3 54 4400'), ev('3 48 6'),
@@ -55,6 +57,13 @@ describe('pinchScript', () => {
     ])
   })
 
+  it('gives the frames one by one, and the lift on its own', () => {
+    const { frames, lift } = pinchScript(panel, display, planPinch('in', centre, 3, display))
+    expect(frames).toHaveLength(4)
+    expect(frames.map((frame) => frame.split('; ').at(-1))).toEqual(Array(4).fill('sendevent /dev/input/event5 0 0 0'))
+    expect(lift.split('; ').filter((event) => event.endsWith(' 3 57 -1'))).toHaveLength(2)
+  })
+
   it('sends pressure and leaves out BTN_TOUCH and touch size as the panel declares them', () => {
     const other: Touchscreen = {
       device: '/dev/input/event2',
@@ -65,7 +74,7 @@ describe('pinchScript', () => {
       pressure: { min: 0, max: 255 },
       btnTouch: false,
     }
-    const lines = pinchScript(other, display, planPinch('out', centre, 1, display)).split('; ')
+    const lines = eventsOf(pinchScript(other, display, planPinch('out', centre, 1, display)))
     expect(lines.slice(0, 5)).toEqual([
       'sendevent /dev/input/event2 3 47 0',
       'sendevent /dev/input/event2 3 57 14',

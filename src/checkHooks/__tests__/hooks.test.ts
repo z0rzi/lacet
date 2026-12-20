@@ -18,26 +18,49 @@ const files = {
 
 const TRAILS = [
   { id: 3, name: 'Tour du Canigou' },
-  { id: 5, name: 'DEVCHECK climb' },
-  { id: 8, name: 'DEVCHECKER' },
-  { id: 9, name: 'DEVCHECK flat' },
+  { id: 5, name: 'climb' },
+  { id: 9, name: 'flat' },
 ]
 const ACTIVITIES = [{ id: 12, name: 'Sunday walk' }]
+
+const LEFT = { copy: 1787400000000, activities: [{ id: 20, name: 'Morning hike', distanceMeters: 11800.5 }], unsavedRecording: false }
 
 // The app as the recording hooks see it: one recording at most, and the agent session a hook kept.
 let live: { id: number; paused: boolean } | null
 let kept: number | null
+let side: 'owner' | 'copy'
 let calls: string[]
 
 function fakeCores(recording: RecordingPhase = 'idle') {
   return {
+    side: () => side,
+    publishSide: jest.fn(),
     readState: () => read,
     recordingPhase: () => recording,
-    listed: (kind: Parameters<Cores['listed']>[0]) => (kind === 'trail' ? TRAILS : kind === 'activity' ? ACTIVITIES : []),
+    listed: (kind: 'trail' | 'activity') => (kind === 'trail' ? TRAILS : ACTIVITIES),
     showTrail: jest.fn<ReturnType<Cores['showTrail']>, [number]>(() => ({ kind: 'shown' })),
     showActivity: jest.fn<ReturnType<Cores['showActivity']>, [number]>(() => ({ kind: 'shown' })),
     clearSelection: jest.fn(),
     takeSnapshot: () => Promise.resolve(files),
+    makeCheckCopy: jest.fn(async () => {
+      calls.push('copy')
+    }),
+    goBackToOwnersData: jest.fn<ReturnType<Cores['goBackToOwnersData']>, []>(async () => {
+      calls.push('go back')
+      return { savedActivity: null, notSaved: null }
+    }),
+    keptCopyTimes: jest.fn(() => {
+      calls.push('look for the copies')
+      return [1787400000000, 1787300000000]
+    }),
+    leftOnCopy: jest.fn(async (copy: number) => {
+      calls.push(`read ${copy}`)
+      return LEFT
+    }),
+    recoverActivity: jest.fn(async ({ copy, id }: { copy: number; id: number }) => {
+      calls.push(`recover ${id} of ${copy}`)
+      return { id: 31, name: 'Morning hike', added: true }
+    }),
     deleteItem: () => Promise.reject(new Error('no delete expected')),
     importTrail: () => Promise.reject(new Error('no import expected')),
     liveSession: () => live,
@@ -96,6 +119,7 @@ let cores: ReturnType<typeof fakeCores>
 beforeEach(() => {
   live = null
   kept = null
+  side = 'copy'
   calls = []
   cores = fakeCores()
 })
@@ -106,24 +130,34 @@ const anAgentSession = (paused = false) => {
   live = { id: 42, paused }
   kept = 42
 }
-const theOwnersSession = (paused = false) => {
+const aSessionStartedOnScreen = (paused = false) => {
   live = { id: 40, paused }
   kept = null
 }
 
 describe('state', () => {
+  it('publishes the side again, for a toolkit that deleted the file', async () => {
+    await dispatch('state')
+    expect(cores.publishSide).toHaveBeenCalledTimes(1)
+  })
+
   it('answers with the screen in front and what the readers say', async () => {
     await expect(dispatch('state', {}, '/settings/log')).resolves.toEqual({
       reply: 'ok',
-      data: { screen: '/settings/log', ...read, agentSession: false },
+      data: { screen: '/settings/log', side: 'copy', ...read, agentSession: false },
     })
   })
 
   it('says whether the recording live is an agent session', async () => {
     anAgentSession()
     await expect(dispatch('state')).resolves.toMatchObject({ data: { agentSession: true } })
-    theOwnersSession()
+    aSessionStartedOnScreen()
     await expect(dispatch('state')).resolves.toMatchObject({ data: { agentSession: false } })
+  })
+
+  it('says which side of the data the app is on', async () => {
+    side = 'owner'
+    await expect(dispatch('state')).resolves.toMatchObject({ data: { side: 'owner' } })
   })
 
   it('is a read: it answers whatever screen is in front', async () => {
@@ -135,19 +169,91 @@ describe('state', () => {
   })
 })
 
-describe('list', () => {
-  it('gives the DEVCHECK items by id and name, and only a count of the others', async () => {
-    await expect(dispatch('list', { kind: 'trail' })).resolves.toEqual({
-      reply: 'ok',
-      data: {
-        devcheck: [
-          { id: 5, name: 'DEVCHECK climb' },
-          { id: 9, name: 'DEVCHECK flat' },
-        ],
-        others: 2,
-      },
+describe('make-copy', () => {
+  beforeEach(() => {
+    side = 'owner'
+  })
+
+  it('makes the copy, then has the app restart, whatever screen is in front', async () => {
+    await expect(dispatch('make-copy', {}, '/settings')).resolves.toEqual({ reply: 'ok', data: null, restarts: true })
+    expect(calls).toEqual(['copy'])
+  })
+
+  it.each(['recording', 'paused'] as const)('is refused while a recording is live (%s)', async (phase) => {
+    await expect(dispatchTo(fakeCores(phase))('make-copy')).resolves.toEqual({
+      reply: 'refused',
+      reason: 'a recording is live: the check copy is made once it has ended',
     })
-    await expect(dispatch('list', { kind: 'activity' })).resolves.toEqual({ reply: 'ok', data: { devcheck: [], others: 1 } })
+    expect(calls).toEqual([])
+  })
+
+  it('is refused on a copy', async () => {
+    side = 'copy'
+    await expect(dispatch('make-copy')).resolves.toEqual({ reply: 'refused', reason: "the app is on a check copy, not on the owner's data" })
+    expect(calls).toEqual([])
+  })
+
+  it('that fails answers with the cause, and the app does not restart', async () => {
+    cores.makeCheckCopy.mockRejectedValue(new Error('database or disk is full'))
+    await expect(dispatch('make-copy')).resolves.toEqual({ reply: 'refused', reason: 'database or disk is full' })
+  })
+})
+
+describe('go-back', () => {
+  it('goes back from the copy as the agent, says what became of a live recording, then has the app restart', async () => {
+    cores.goBackToOwnersData.mockResolvedValue({ savedActivity: 31, notSaved: null })
+    await expect(dispatch('go-back', {}, '/activity/save')).resolves.toEqual({ reply: 'ok', data: { savedActivity: 31, notSaved: null }, restarts: true })
+    expect(cores.goBackToOwnersData).toHaveBeenCalledWith('agent')
+  })
+
+  it("is refused on the owner's data", async () => {
+    side = 'owner'
+    await expect(dispatch('go-back')).resolves.toEqual({ reply: 'refused', reason: "the app is on the owner's data, not on a check copy" })
+    expect(calls).toEqual([])
+  })
+})
+
+describe("bringing back what a check copy thrown away holds", () => {
+  const ADD = { copy: 1787400000000, id: 20 }
+  const HOOKS_OF_IT: [string, object][] = [['recover-copies', {}], ['recover-list', { copy: ADD.copy }], ['recover-add', ADD]]
+
+  beforeEach(() => {
+    side = 'owner'
+  })
+
+  it("names the kept copies, lists what one holds, and adds one to the owner's data, whatever screen is in front", async () => {
+    await expect(dispatch('recover-copies', {}, '/settings')).resolves.toEqual({ reply: 'ok', data: { copies: [1787400000000, 1787300000000] } })
+    await expect(dispatch('recover-list', { copy: ADD.copy }, '/settings')).resolves.toEqual({ reply: 'ok', data: LEFT })
+    await expect(dispatch('recover-add', ADD, '/settings')).resolves.toEqual({ reply: 'ok', data: { id: 31, name: 'Morning hike', added: true } })
+    expect(calls).toEqual(['look for the copies', 'read 1787400000000', 'recover 20 of 1787400000000'])
+  })
+
+  it.each(HOOKS_OF_IT)('%s is refused on a copy', async (name, args) => {
+    side = 'copy'
+    await expect(dispatch(name, args)).resolves.toEqual({ reply: 'refused', reason: "the app is on a check copy, not on the owner's data" })
+    expect(calls).toEqual([])
+  })
+
+  it.each(HOOKS_OF_IT.flatMap(([name, args]) => (['recording', 'paused'] as const).map((phase) => [name, phase, args] as const)))('%s is refused while the owner records (%s)', async (name, phase, args) => {
+    await expect(dispatchTo(fakeCores(phase))(name, args)).resolves.toEqual({ reply: 'refused', reason: 'a recording is live: nothing is recovered until it has ended' })
+    expect(calls).toEqual([])
+  })
+
+  it.each([{}, { copy: '1' }, { copy: 1.5 }, ADD])('refuses to list with %j, naming the argument', async (args) => {
+    await expect(dispatch('recover-list', args)).resolves.toEqual({ reply: 'refused', reason: 'expected { copy: <integer> }' })
+    expect(calls).toEqual([])
+  })
+
+  it.each([{}, { id: 20 }, { ...ADD, id: '20' }, { ...ADD, copy: 1.5 }, { ...ADD, name: 'x' }])('refuses to add %j, naming the arguments', async (args) => {
+    await expect(dispatch('recover-add', args)).resolves.toEqual({ reply: 'refused', reason: 'expected { copy: <integer>, id: <integer> }' })
+    expect(calls).toEqual([])
+  })
+})
+
+describe('list', () => {
+  it('gives the id of every item, and no name, which may be the owner\'s', async () => {
+    await expect(dispatch('list', { kind: 'trail' })).resolves.toEqual({ reply: 'ok', data: { ids: [3, 5, 9] } })
+    await expect(dispatch('list', { kind: 'activity' })).resolves.toEqual({ reply: 'ok', data: { ids: [12] } })
   })
 
   it('is a read: it answers while recording, whatever screen is in front', async () => {
@@ -254,91 +360,100 @@ describe('snapshot', () => {
 })
 
 // The write hooks: the phone's items as the stores hold them, edited by the cores as the app's would.
-let items: Record<'trail' | 'activity' | 'companion' | 'tag', { id: number; name: string }[]>
+let items: { trail: { id: number; name: string }[]; activity: { id: number; name: string }[] }
 let deleted: string[]
 let imported: Parameters<Cores['importTrail']>[0][]
 
-const writeCores: Cores = {
-  ...fakeCores(),
-  listed: (kind) => items[kind],
-  deleteItem: async (kind, id) => {
-    if (id === 66) throw new Error('database is locked')
-    deleted.push(`${kind} ${id}`)
-    items[kind] = items[kind].filter((item) => item.id !== id)
-  },
-  importTrail: async (request) => {
-    if (request.file === 'corrupt.gpx') return { ok: false, failure: 'format' }
-    imported.push(request)
-    return { ok: true, id: 31 }
-  },
-}
-
-const write = dispatchTo(writeCores)
-const OWNER_RECORDING = 'a recording a hook did not start is live: hooks never touch it'
-const ownersNames = /Croix|Morning|Morel|sunrise/
+// The cores of the moment, recording included, with deletes and imports that work.
+const write = (hook: string, args: unknown = {}, screen: string | null = '/') =>
+  dispatchTo({
+    ...cores,
+    listed: (kind) => items[kind],
+    deleteItem: async (kind, id) => {
+      if (id === 66) throw new Error('database is locked')
+      deleted.push(`${kind} ${id}`)
+      items[kind] = items[kind].filter((item) => item.id !== id)
+    },
+    importTrail: async (request) => {
+      if (request.file === 'corrupt.gpx') return { ok: false, failure: 'format' }
+      imported.push(request)
+      return { ok: true, id: 31 }
+    },
+  })(hook, args, screen)
 
 beforeEach(() => {
   items = {
     trail: [
-      { id: 5, name: 'DEVCHECK climb' },
       { id: 6, name: 'Col de la Croix' },
       { id: 66, name: 'DEVCHECK locked' },
     ],
-    activity: [
-      { id: 12, name: 'DEVCHECK walk' },
-      { id: 13, name: 'Morning hike' },
-    ],
-    companion: [
-      { id: 2, name: 'Ana Morel' },
-      { id: 4, name: 'DEVCHECK Ana' },
-    ],
-    tag: [
-      { id: 3, name: 'sunrise' },
-      { id: 4, name: 'DEVCHECK snow' },
-    ],
+    activity: [{ id: 13, name: 'Morning hike' }],
   }
   deleted = []
   imported = []
 })
 
-describe('delete', () => {
-  it('deletes a DEVCHECK trail or activity by its id, and names it', async () => {
-    await expect(write('delete', { kind: 'trail', id: 5 })).resolves.toEqual({
-      reply: 'ok',
-      data: { kind: 'trail', id: 5, name: 'DEVCHECK climb' },
-    })
-    await expect(write('delete', { kind: 'activity', id: 12 })).resolves.toMatchObject({ reply: 'ok' })
-    expect(deleted).toEqual(['trail 5', 'activity 12'])
+describe('the side of the data each hook works on', () => {
+  // Every hook that changes something, under names with and without the prefix of the staged files.
+  const CHANGES: [string, Record<string, unknown>][] = [
+    ['record-start', {}],
+    ['record-pause', {}],
+    ['record-resume', {}],
+    ['record-discard', {}],
+    ['record-save', { name: 'Sunday walk', people: ['Ana'], tags: ['snow'] }],
+    ['record-save', { name: 'DEVCHECK climb', people: ['DEVCHECK Ana'], tags: ['DEVCHECK snow'] }],
+    ['select', { kind: 'trail', id: 6 }],
+    ['clear-selection', {}],
+    ['delete', { kind: 'trail', id: 6 }],
+    ['delete', { kind: 'activity', id: 13 }],
+    ['import-gpx', { file: 'import.gpx', name: 'Col de la Croix', difficulty: 'medium' }],
+    ['import-gpx', { file: 'import.gpx', name: 'DEVCHECK climb', difficulty: 'medium' }],
+  ]
+  const READS = ['state', 'list', 'snapshot']
+  const SIDE_CHANGES = ['make-copy', 'go-back']
+  // The one write to the owner's data, and the two reads that list what it can add.
+  const RECOVERY = ['recover-copies', 'recover-list', 'recover-add']
+
+  it('is said of every hook the app answers', () => {
+    expect([...new Set([...CHANGES.map(([name]) => name), ...READS, ...SIDE_CHANGES, ...RECOVERY])].sort()).toEqual(Object.keys(HOOKS).sort())
   })
 
-  it("refuses the owner's item without naming it", async () => {
-    const answer = await write('delete', { kind: 'trail', id: 6 })
-    expect(answer).toEqual({ reply: 'refused', reason: 'an item not named "DEVCHECK …": only DEVCHECK items are written' })
-    expect(JSON.stringify(answer)).not.toMatch(ownersNames)
-    expect(deleted).toEqual([])
+  it.each(CHANGES)("has %s refused on the owner's data, and nothing changed: %j", async (name, args) => {
+    side = 'owner'
+    anAgentSession(true)
+    await expect(write(name, args)).resolves.toEqual({ reply: 'refused', reason: "the app is on the owner's data, not on a check copy" })
+    expect({ calls, deleted, imported, kept, live }).toEqual({ calls: [], deleted: [], imported: [], kept: 42, live: { id: 42, paused: true } })
+    expect(cores.showTrail).not.toHaveBeenCalled()
+    expect(cores.clearSelection).not.toHaveBeenCalled()
+  })
+
+  it.each(CHANGES)('has %s run on the copy: %j', async (name, args) => {
+    if (name !== 'record-start') aSessionStartedOnScreen(true)
+    await expect(write(name, args)).resolves.toMatchObject({ reply: 'ok' })
+  })
+})
+
+describe('delete', () => {
+  it('deletes a trail or an activity by its id, whatever its name, and does not say the name', async () => {
+    await expect(write('delete', { kind: 'trail', id: 6 })).resolves.toEqual({ reply: 'ok', data: { kind: 'trail', id: 6 } })
+    await expect(write('delete', { kind: 'activity', id: 13 })).resolves.toEqual({ reply: 'ok', data: { kind: 'activity', id: 13 } })
+    expect(deleted).toEqual(['trail 6', 'activity 13'])
+  })
+
+  it('answers a delete that fails with the cause', async () => {
+    await expect(write('delete', { kind: 'trail', id: 66 })).resolves.toEqual({ reply: 'refused', reason: 'database is locked' })
   })
 
   it('refuses an id the app does not hold', async () => {
-    await expect(write('delete', { kind: 'activity', id: 5 })).resolves.toEqual({ reply: 'refused', reason: 'no activity 5' })
+    await expect(write('delete', { kind: 'activity', id: 6 })).resolves.toEqual({ reply: 'refused', reason: 'no activity 6' })
   })
 
   it('refuses with another screen in front', async () => {
-    await expect(write('delete', { kind: 'trail', id: 5 }, '/trails')).resolves.toEqual({
+    await expect(write('delete', { kind: 'trail', id: 6 }, '/trails')).resolves.toEqual({
       reply: 'refused',
       reason: 'the map must be in front, not /trails',
     })
     expect(deleted).toEqual([])
-  })
-
-  it.each([false, true])('refuses while a recording a hook did not start is live, paused: %s', async (paused) => {
-    theOwnersSession(paused)
-    await expect(write('delete', { kind: 'trail', id: 5 })).resolves.toEqual({ reply: 'refused', reason: OWNER_RECORDING })
-    expect(deleted).toEqual([])
-  })
-
-  it('deletes during an agent session', async () => {
-    anAgentSession()
-    await expect(write('delete', { kind: 'trail', id: 5 })).resolves.toMatchObject({ reply: 'ok' })
   })
 
   it.each([[{ kind: 'route', id: 5 }], [{ kind: 'trail' }], [{ kind: 'trail', id: '5' }], [{ kind: 'trail', id: 5.5 }]])('refuses the arguments %j', async (args) => {
@@ -347,10 +462,10 @@ describe('delete', () => {
 })
 
 describe('import-gpx', () => {
-  const request = { file: 'import.gpx', name: 'DEVCHECK climb', difficulty: 'medium' }
+  const request = { file: 'import.gpx', name: 'Col de la Croix', difficulty: 'medium' }
 
   it('imports the GPX the toolkit pushed, under the name it gives, and answers its id', async () => {
-    await expect(write('import-gpx', request)).resolves.toEqual({ reply: 'ok', data: { id: 31, name: 'DEVCHECK climb' } })
+    await expect(write('import-gpx', request)).resolves.toEqual({ reply: 'ok', data: { id: 31, name: 'Col de la Croix' } })
     expect(imported).toEqual([{ ...request, sport: 'hike' }])
   })
 
@@ -360,23 +475,9 @@ describe('import-gpx', () => {
     expect(imported.map((trail) => trail.sport)).toEqual(['ride', 'hike'])
   })
 
-  it('refuses a name not starting with DEVCHECK before anything is written', async () => {
-    const answer = await write('import-gpx', { ...request, name: 'Col de la Croix' })
-    expect(answer).toEqual({ reply: 'refused', reason: 'an item not named "DEVCHECK …": only DEVCHECK items are written' })
-    expect(JSON.stringify(answer)).not.toMatch(ownersNames)
-    expect(imported).toEqual([])
-  })
-
-  it('refuses with another screen in front, and while recording', async () => {
+  it('refuses with another screen in front', async () => {
     await expect(write('import-gpx', request, '/trail/new')).resolves.toMatchObject({ reason: 'the map must be in front, not /trail/new' })
-    theOwnersSession()
-    await expect(write('import-gpx', request)).resolves.toMatchObject({ reason: OWNER_RECORDING })
     expect(imported).toEqual([])
-  })
-
-  it('imports during an agent session', async () => {
-    anAgentSession()
-    await expect(write('import-gpx', request)).resolves.toMatchObject({ reply: 'ok' })
   })
 
   it("refuses a file the app cannot import, with the screen's reason", async () => {
@@ -391,6 +492,7 @@ describe('import-gpx', () => {
     [{ ...request, file: '..' }, 'expected the name of a file in the hook folder'],
     [{ ...request, file: 3 }, 'expected the name of a file in the hook folder'],
     [{ ...request, name: undefined }, 'expected a name'],
+    [{ ...request, name: ' ' }, 'expected a name'],
     [{ ...request, difficulty: 'Medium' }, 'expected difficulty "easy", "medium" or "hard"'],
     [{ ...request, description: 'x' }, 'unknown arguments: description'],
     [{ ...request, sport: 'unicycle' }, 'sport must be one of walk, hike, run, trail-run, ride'],
@@ -398,56 +500,6 @@ describe('import-gpx', () => {
   ])('refuses the arguments %j', async (args, reason) => {
     await expect(write('import-gpx', args)).resolves.toEqual({ reply: 'refused', reason })
     expect(imported).toEqual([])
-  })
-})
-
-describe('cleanup', () => {
-  it("deletes every DEVCHECK activity, then trail, then companion, then tag, and leaves the owner's items", async () => {
-    items.trail.push({ id: 7, name: 'DEVCHECK flat' }, { id: 8, name: 'DEVCHECKS mine' })
-    items.companion.push({ id: 66, name: 'DEVCHECK locked' })
-    items.tag.push({ id: 66, name: 'DEVCHECK locked' })
-    await expect(write('cleanup')).resolves.toEqual({
-      reply: 'ok',
-      data: {
-        deleted: [
-          { kind: 'activity', id: 12, name: 'DEVCHECK walk' },
-          { kind: 'trail', id: 5, name: 'DEVCHECK climb' },
-          { kind: 'trail', id: 7, name: 'DEVCHECK flat' },
-          { kind: 'companion', id: 4, name: 'DEVCHECK Ana' },
-          { kind: 'tag', id: 4, name: 'DEVCHECK snow' },
-        ],
-        failed: [
-          { kind: 'trail', id: 66, name: 'DEVCHECK locked', reason: 'database is locked' },
-          { kind: 'companion', id: 66, name: 'DEVCHECK locked', reason: 'database is locked' },
-          { kind: 'tag', id: 66, name: 'DEVCHECK locked', reason: 'database is locked' },
-        ],
-      },
-    })
-    expect(deleted).toEqual(['activity 12', 'trail 5', 'trail 7', 'companion 4', 'tag 4'])
-    expect(items.trail.map((t) => t.name)).toEqual(['Col de la Croix', 'DEVCHECK locked', 'DEVCHECKS mine'])
-    expect(items.activity.map((a) => a.name)).toEqual(['Morning hike'])
-    expect(items.companion.map((c) => c.name)).toEqual(['Ana Morel', 'DEVCHECK locked'])
-    expect(items.tag.map((t) => t.name)).toEqual(['sunrise', 'DEVCHECK locked'])
-  })
-
-  it("never names the owner's items", async () => {
-    expect(JSON.stringify(await write('cleanup'))).not.toMatch(ownersNames)
-  })
-
-  it('answers nothing deleted when no DEVCHECK item is left', async () => {
-    items = { trail: [{ id: 6, name: 'Col de la Croix' }], activity: [], companion: [{ id: 2, name: 'Ana Morel' }], tag: [{ id: 3, name: 'sunrise' }] }
-    await expect(write('cleanup')).resolves.toEqual({ reply: 'ok', data: { deleted: [], failed: [] } })
-  })
-
-  it('refuses with another screen in front, and while recording', async () => {
-    await expect(write('cleanup', {}, '/activities')).resolves.toMatchObject({ reason: 'the map must be in front, not /activities' })
-    theOwnersSession(true)
-    await expect(write('cleanup')).resolves.toMatchObject({ reason: OWNER_RECORDING })
-    expect(deleted).toEqual([])
-  })
-
-  it('takes no arguments', async () => {
-    await expect(write('cleanup', { kind: 'trail' })).resolves.toEqual({ reply: 'refused', reason: 'this hook takes no arguments' })
   })
 })
 
@@ -497,7 +549,7 @@ describe('record-start', () => {
   })
 })
 
-describe('the hooks on an agent session', () => {
+describe('the hooks on the live recording', () => {
   it('pauses it', async () => {
     anAgentSession()
     await expect(dispatch('record-pause')).resolves.toEqual({ reply: 'ok', data: { sessionId: 42 } })
@@ -525,111 +577,93 @@ describe('the hooks on an agent session', () => {
 
   it('saves it paused, the trail followed linked first, and forgets it', async () => {
     anAgentSession(true)
-    await expect(dispatch('record-save', { name: 'DEVCHECK climb', effort: 'hard' })).resolves.toEqual({
+    await expect(dispatch('record-save', { name: 'climb', effort: 'hard' })).resolves.toEqual({
       reply: 'ok',
       data: { sessionId: 42, activityId: 31 },
     })
     expect(calls).toEqual(['stop for save', 'load', 'save 42'])
-    expect(cores.saveRecording).toHaveBeenCalledWith(expect.anything(), { name: 'DEVCHECK climb', effort: 'hard', rating: null, weather: null, sport: 'walk', comments: null, people: [], tags: [] })
+    expect(cores.saveRecording).toHaveBeenCalledWith(expect.anything(), { name: 'climb', effort: 'hard', rating: null, weather: null, sport: 'walk', comments: null, people: [], tags: [] })
     expect(kept).toBeNull()
   })
 
-  it('saves it with the DEVCHECK companions given', async () => {
+  it('saves it with the companions given', async () => {
     anAgentSession(true)
-    await expect(dispatch('record-save', { name: 'DEVCHECK climb', people: ['DEVCHECK Ana', 'DEVCHECK Ben'] })).resolves.toMatchObject({ reply: 'ok' })
-    expect(cores.saveRecording).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ people: ['DEVCHECK Ana', 'DEVCHECK Ben'] }))
+    await expect(dispatch('record-save', { name: 'climb', people: ['Ana', 'Ben'] })).resolves.toMatchObject({ reply: 'ok' })
+    expect(cores.saveRecording).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ people: ['Ana', 'Ben'] }))
   })
 
   it('saves with no companion when none is given', async () => {
     anAgentSession(true)
-    await dispatch('record-save', { name: 'DEVCHECK climb' })
+    await dispatch('record-save', { name: 'climb' })
     expect(cores.saveRecording).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ people: [] }))
   })
 
-  it('saves only DEVCHECK companions, never quoting the name refused', async () => {
+  it('saves it with the tags given, beside its companions', async () => {
     anAgentSession(true)
-    const answer = await dispatch('record-save', { name: 'DEVCHECK climb', people: ['DEVCHECK Ana', 'Ana Morel'] })
-    expect(answer).toEqual({ reply: 'refused', reason: 'an item not named "DEVCHECK …": only DEVCHECK items are written' })
-    expect(calls).toEqual([])
-  })
-
-  it('saves it with the DEVCHECK tags given, beside its companions', async () => {
-    anAgentSession(true)
-    await expect(dispatch('record-save', { name: 'DEVCHECK climb', people: ['DEVCHECK Ana'], tags: ['DEVCHECK snow', 'DEVCHECK dawn'] })).resolves.toMatchObject({ reply: 'ok' })
-    expect(cores.saveRecording).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ people: ['DEVCHECK Ana'], tags: ['DEVCHECK snow', 'DEVCHECK dawn'] }))
+    await expect(dispatch('record-save', { name: 'climb', people: ['Ana'], tags: ['snow', 'dawn'] })).resolves.toMatchObject({ reply: 'ok' })
+    expect(cores.saveRecording).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ people: ['Ana'], tags: ['snow', 'dawn'] }))
   })
 
   it('saves with no tag when none is given', async () => {
     anAgentSession(true)
-    await dispatch('record-save', { name: 'DEVCHECK climb', people: ['DEVCHECK Ana'] })
+    await dispatch('record-save', { name: 'climb', people: ['Ana'] })
     expect(cores.saveRecording).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ tags: [] }))
-  })
-
-  it('saves only DEVCHECK tags, refusing the whole save, never quoting the name refused', async () => {
-    anAgentSession(true)
-    const answer = await dispatch('record-save', { name: 'DEVCHECK climb', people: ['DEVCHECK Ana'], tags: ['DEVCHECK snow', 'snow'] })
-    expect(answer).toEqual({ reply: 'refused', reason: 'an item not named "DEVCHECK …": only DEVCHECK items are written' })
-    expect(calls).toEqual([])
   })
 
   it('saves with no effort when none is given', async () => {
     anAgentSession(true)
-    await expect(dispatch('record-save', { name: 'DEVCHECK climb' })).resolves.toMatchObject({ reply: 'ok' })
+    await expect(dispatch('record-save', { name: 'climb' })).resolves.toMatchObject({ reply: 'ok' })
     expect(cores.saveRecording).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ effort: null }))
   })
 
   it("keeps the recording's sport when no sport is given", async () => {
     anAgentSession(true)
-    await dispatch('record-save', { name: 'DEVCHECK climb', effort: 'easy' })
+    await dispatch('record-save', { name: 'climb', effort: 'easy' })
     expect(cores.saveRecording).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ sport: 'walk' }))
   })
 
   it("replaces the recording's sport with the one given", async () => {
     anAgentSession(true)
-    await expect(dispatch('record-save', { name: 'DEVCHECK climb', effort: 'easy', sport: 'ride' })).resolves.toMatchObject({ reply: 'ok' })
+    await expect(dispatch('record-save', { name: 'climb', effort: 'easy', sport: 'ride' })).resolves.toMatchObject({ reply: 'ok' })
     expect(cores.saveRecording).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ sport: 'ride' }))
   })
 
-  it('saves only a paused session', async () => {
+  it('saves only a paused recording', async () => {
     anAgentSession()
-    await expect(dispatch('record-save', { name: 'DEVCHECK climb', effort: 'easy' })).resolves.toEqual({
+    await expect(dispatch('record-save', { name: 'climb', effort: 'easy' })).resolves.toEqual({
       reply: 'refused',
-      reason: 'only a paused agent session is saved; pause it first',
+      reason: 'only a paused recording is saved; pause it first',
     })
     expect(calls).toEqual([])
   })
 
-  it('saves only under a DEVCHECK name, never quoting it', async () => {
-    anAgentSession(true)
-    const answer = await dispatch('record-save', { name: 'Mont Blanc', effort: 'easy' })
-    expect(answer).toEqual({ reply: 'refused', reason: 'an item not named "DEVCHECK …": only DEVCHECK items are written' })
-    expect(calls).toEqual([])
-  })
-
   it.each([
-    [{ effort: 'easy' }, 'name must be a string'],
-    [{ name: 'DEVCHECK climb', effort: 'brutal' }, 'effort must be one of easy, moderate, hard, max'],
-    [{ name: 'DEVCHECK climb', effort: null }, 'effort must be one of easy, moderate, hard, max'],
-    [{ name: 'DEVCHECK climb', effort: 'easy', comments: 'x' }, 'unknown arguments: comments'],
-    [{ name: 'DEVCHECK climb', effort: 'easy', sport: 'unicycle' }, 'sport must be one of walk, hike, run, trail-run, ride'],
-    [{ name: 'DEVCHECK climb', effort: 'easy', sport: null }, 'sport must be one of walk, hike, run, trail-run, ride'],
-    [{ name: 'DEVCHECK climb', people: 'DEVCHECK Ana' }, 'people must be a list of names'],
-    [{ name: 'DEVCHECK climb', people: ['DEVCHECK Ana', 3] }, 'people must be a list of names'],
-    [{ name: 'DEVCHECK climb', people: null }, 'people must be a list of names'],
-    [{ name: 'DEVCHECK climb', tags: 'DEVCHECK snow' }, 'tags must be a list of names'],
-    [{ name: 'DEVCHECK climb', tags: ['DEVCHECK snow', 3] }, 'tags must be a list of names'],
-    [{ name: 'DEVCHECK climb', tags: null }, 'tags must be a list of names'],
+    [{ effort: 'easy' }, 'expected a name'],
+    [{ name: '', effort: 'easy' }, 'expected a name'],
+    [{ name: 'climb', people: [' '] }, 'people must be a list of names'],
+    [{ name: 'climb', effort: 'brutal' }, 'effort must be one of easy, moderate, hard, max'],
+    [{ name: 'climb', effort: null }, 'effort must be one of easy, moderate, hard, max'],
+    [{ name: 'climb', effort: 'easy', comments: 'x' }, 'unknown arguments: comments'],
+    [{ name: 'climb', effort: 'easy', sport: 'unicycle' }, 'sport must be one of walk, hike, run, trail-run, ride'],
+    [{ name: 'climb', effort: 'easy', sport: null }, 'sport must be one of walk, hike, run, trail-run, ride'],
+    [{ name: 'climb', people: 'Ana' }, 'people must be a list of names'],
+    [{ name: 'climb', people: ['Ana', 3] }, 'people must be a list of names'],
+    [{ name: 'climb', people: null }, 'people must be a list of names'],
+    [{ name: 'climb', tags: [' '] }, 'tags must be a list of names'],
+    [{ name: 'climb', tags: 'snow' }, 'tags must be a list of names'],
+    [{ name: 'climb', tags: ['snow', 3] }, 'tags must be a list of names'],
+    [{ name: 'climb', tags: null }, 'tags must be a list of names'],
   ])('refuses a save with malformed arguments: %j', async (args, reason) => {
     anAgentSession(true)
     await expect(dispatch('record-save', args)).resolves.toEqual({ reply: 'refused', reason })
   })
 
-  it('refuses a save whose session ended under it', async () => {
+  it('refuses a save whose recording ended under it', async () => {
     anAgentSession(true)
     jest.mocked(cores.loadRecording).mockResolvedValue(null)
-    await expect(dispatch('record-save', { name: 'DEVCHECK climb', effort: 'easy' })).resolves.toEqual({
+    await expect(dispatch('record-save', { name: 'climb', effort: 'easy' })).resolves.toEqual({
       reply: 'refused',
-      reason: 'the agent session ended before its save',
+      reason: 'the recording ended before its save',
     })
     expect(kept).toBe(42)
   })
@@ -640,23 +674,12 @@ describe('every recording hook but start', () => {
     ['record-pause', {}],
     ['record-resume', {}],
     ['record-discard', {}],
-    ['record-save', { name: 'DEVCHECK climb', effort: 'easy' }],
+    ['record-save', { name: 'climb', effort: 'easy' }],
   ]
 
-  it.each(hooks)('%s refuses a recording a hook did not start', async (name, args) => {
-    theOwnersSession(true)
-    await expect(dispatch(name, args)).resolves.toEqual({
-      reply: 'refused',
-      reason: 'a recording a hook did not start is live: hooks never touch it',
-    })
-    expect(calls).toEqual([])
-  })
-
-  it.each(hooks)('%s refuses a session that only shares a kept id that ended', async (name, args) => {
-    live = { id: 43, paused: true }
-    kept = 42
-    await expect(dispatch(name, args)).resolves.toMatchObject({ reply: 'refused' })
-    expect(calls).toEqual([])
+  it.each(hooks)('%s acts on a recording started on the screen', async (name, args) => {
+    aSessionStartedOnScreen(true)
+    await expect(dispatch(name, args)).resolves.toMatchObject({ reply: 'ok', data: { sessionId: 40 } })
   })
 
   it.each(hooks)('%s refuses with no recording live', async (name, args) => {

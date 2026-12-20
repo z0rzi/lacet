@@ -1,11 +1,12 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
-import { adbBuffer, serial, shell, sleep, TIMEOUT } from './adb'
+import { adbBuffer, serial, sleep, TIMEOUT } from './adb'
 import { evidenceDir, nextShotBase, slug } from './evidence'
 import { ffmpeg } from './ffmpeg'
 import { allowedForeground, keyboardArea, readScreen, requireForeground, UNREADABLE_FRONT, type ScreenRead } from './screen'
 import { ReaderAnsweredError } from './reader'
 import { scrollSwipe, type ScrollDirection } from './scrollPlan'
+import { sendOnCopy } from './sendOnCopy'
 import { notReached, outcomeAtCap, outcomeReport, reached, tapOutcome, type Expected, type TapOutcome } from './tapOutcome'
 import { tapTarget, targetAtCap } from './tapTarget'
 import { centre, cropFilter, findByLabel, labelsLine, parseUiDump, summaryLine, type Bounds, type UiNode } from './uiDump'
@@ -58,7 +59,7 @@ export function crop(ref: string, label: string): string {
 // Taps the middle of bounds just read from a dump.
 async function tapAt(bounds: Bounds, holdMs?: number): Promise<{ x: number; y: number }> {
   const { x, y } = centre(bounds)
-  await shell(holdMs !== undefined ? `input swipe ${x} ${y} ${x} ${y} ${holdMs}` : `input tap ${x} ${y}`)
+  await sendOnCopy([holdMs !== undefined ? `input swipe ${x} ${y} ${x} ${y} ${holdMs}` : `input tap ${x} ${y}`])
   return { x, y }
 }
 
@@ -154,7 +155,7 @@ export const settledText = (done: string, after: Polled<TapOutcome>) => outcomeT
 async function swipe(nodes: UiNode[], direction: ScrollDirection): Promise<boolean> {
   const plan = scrollSwipe(nodes, direction, await keyboardArea())
   if (plan === null) return false
-  await shell(`input swipe ${plan.x} ${plan.from} ${plan.x} ${plan.to} ${plan.ms}`)
+  await sendOnCopy([`input swipe ${plan.x} ${plan.from} ${plan.x} ${plan.to} ${plan.ms}`])
   return true
 }
 

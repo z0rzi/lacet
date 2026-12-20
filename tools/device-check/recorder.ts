@@ -3,11 +3,12 @@ import { closeSync, copyFileSync, existsSync, openSync, readFileSync, rmSync } f
 import { join } from 'node:path'
 import { sleep } from './adb'
 import { evidenceDir, nextShotBase } from './evidence'
-import { capturePath, clearRecorderLock, recordedRecorder, recorderErrorsPath, recorderFailurePath, runningRecorder, underStartLock } from './phoneStore'
+import { capturePath, clearRecorderLock, deadRecorder, recorderErrorsPath, recorderFailurePath, runningRecorder, underStartLock } from './phoneStore'
+import { signalGroup } from './processes'
 
 // The recorder keeps the app's debug log on the host for the whole of a check
 // (`recorderProcess.ts`). One per phone, shared by every worktree, started by the first command that
-// reaches the phone and stopped by `cleanup`.
+// reaches the phone and stopped by `release`.
 const PROCESS = join(__dirname, 'recorderProcess.ts')
 const START_TIMEOUT_MS = 20_000
 const STOP_TIMEOUT_MS = 5_000
@@ -34,13 +35,7 @@ function startErrors(serial: string): string {
 }
 
 // The recorder leads a process group of its own, so killing the group takes its adb children too.
-function killGroup(pid: number): void {
-  try {
-    process.kill(-pid, 'SIGTERM')
-  } catch {
-    // The group is already gone.
-  }
-}
+const killGroup = (pid: number) => signalGroup(pid, 'SIGTERM')
 
 // Detached, under the toolkit's own runtime (tsx's loader is in `execArgv`); done once the recorder
 // holds its lock, which it takes after copying in logcat's buffer.
@@ -83,13 +78,13 @@ export async function ensureRecorder(serial: string): Promise<void> {
 export interface StoppedRecorder {
   // Where the capture was kept in the evidence folder; null when there was none.
   kept: string | null
-  // The cause a recorder that died before `cleanup` left; null when it ran to the end.
+  // The cause a recorder that died before `release` left; null when it ran to the end.
   failure: string | null
 }
 
-// Stops the recorder, then moves the capture into the evidence folder as the next numbered file,
-// so the next check starts a fresh one.
-export async function stopRecorder(serial: string): Promise<StoppedRecorder> {
+// Stops the recorder, then moves the capture into the evidence folder of the checkout it was made for,
+// this one unless told, as the next numbered file, so the next check starts a fresh one.
+export async function stopRecorder(serial: string, checkout?: string): Promise<StoppedRecorder> {
   const pid = runningRecorder(serial)
   if (pid !== null) {
     killGroup(pid)
@@ -99,7 +94,7 @@ export async function stopRecorder(serial: string): Promise<StoppedRecorder> {
       await sleep(POLL_MS)
     }
   } else {
-    const stale = recordedRecorder(serial)
+    const stale = deadRecorder(serial)
     if (stale !== null) killGroup(stale)
   }
   clearRecorderLock(serial)
@@ -107,7 +102,7 @@ export async function stopRecorder(serial: string): Promise<StoppedRecorder> {
   const failure = takeFailure(serial)
   const capture = capturePath(serial)
   if (!existsSync(capture)) return { kept: null, failure }
-  const dir = evidenceDir()
+  const dir = evidenceDir(checkout)
   const kept = join(dir, `${nextShotBase(dir, 'app-log')}.txt`)
   copyFileSync(capture, kept)
   rmSync(capture)

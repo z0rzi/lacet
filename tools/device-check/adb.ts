@@ -48,6 +48,13 @@ function runRaw(args: string[], timeoutMs: number): Promise<Raw> {
 
 export const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
+// Whether adb reaches the phone now, the one with this serial when given, without waiting for a lost
+// one.
+export async function phoneAnswers(id?: string): Promise<boolean> {
+  const state = await runRaw([...(id === undefined ? [] : ['-s', id]), 'get-state'], TIMEOUT.shell)
+  return state.ok && state.stdout.toString().trim() === 'device'
+}
+
 // For the whole run: one `adb reconnect`, never `kill-server` (another agent may be using the
 // server), and 4 minutes of waiting for the device across every drop.
 let reconnected = false
@@ -62,8 +69,7 @@ async function recover(): Promise<void> {
   const started = Date.now()
   try {
     while (Date.now() - started < recoveryLeftMs) {
-      const state = await runRaw(['get-state'], TIMEOUT.shell)
-      if (state.ok && state.stdout.toString().trim() === 'device') {
+      if (await phoneAnswers()) {
         process.stderr.write('phone back\n')
         return
       }
@@ -75,12 +81,13 @@ async function recover(): Promise<void> {
   }
 }
 
-// Runs one adb command with a timeout. A lost phone is recovered once and the call retried;
-// a command that fails on a present phone throws AdbFailed.
-export async function adbBuffer(args: string[], timeoutMs = TIMEOUT.shell): Promise<Buffer> {
+// Runs one adb command with a timeout. A lost phone is recovered once and the call retried, unless it is
+// to run once at most; a command that fails on a present phone throws AdbFailed.
+export async function adbBuffer(args: string[], timeoutMs = TIMEOUT.shell, { once = false } = {}): Promise<Buffer> {
   let result = await runRaw(args, timeoutMs)
   if (!result.ok && isPhoneLost(result)) {
     await recover()
+    if (once) throw new Error('the phone dropped off during the command, which may have run in part')
     result = await runRaw(args, timeoutMs)
     if (!result.ok && isPhoneLost(result)) throw new PhoneGone()
   }
@@ -94,8 +101,21 @@ export async function adb(args: string[], timeoutMs = TIMEOUT.shell): Promise<st
 
 export const shell = (command: string, timeoutMs = TIMEOUT.shell) => adb(['shell', command], timeoutMs)
 
+// For a command that must not run again after a part of it did.
+export const shellOnce = async (command: string, timeoutMs?: number) => (await adbBuffer(['shell', command], timeoutMs, { once: true })).toString()
+
 // A word for the phone's own shell, which `adb shell` hands the command line to.
 export const quote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`
+
+// The answer to a question put to the phone, or `away` at once when it is away, the one with this serial
+// when given: for a run that goes on without the phone. Only one that drops as it answers is waited for.
+export async function askIfThere<T>(question: () => Promise<T>, away: T, id?: string): Promise<T> {
+  if (!(await phoneAnswers(id))) return away
+  return question().catch((error: unknown) => {
+    if (error instanceof PhoneGone) return away
+    throw error
+  })
+}
 
 let knownSerial: string | null = null
 

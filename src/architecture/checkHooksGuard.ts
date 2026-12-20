@@ -1,14 +1,19 @@
 import { SourceFile } from './sourceScan'
 
-// The check hooks' code reaches a bundle only through one require, in a branch whose test is the
-// literal flag the bundler inlines: with the flag unset the branch, the require and everything under
+// The files of src/checkHooks/ the app may load, each by a require in a branch whose test is the literal
+// flag the bundler inlines: with the flag unset the branch, the require and everything under
 // src/checkHooks/ are dropped. Any other reference, an import above all, puts them in every build.
-const INSIDE = ['src/checkHooks/', 'modules/check-hooks/']
+const GUARDED_ENTRIES = ['CheckHookDispatcher', 'chosenSide', 'offlineMaps', 'CheckCopyTag']
+
+// The hooks' own code: their part of the data layer lies in the one directory that may import the engine.
+const INSIDE = ['src/checkHooks/', 'modules/check-hooks/', 'src/data/db/checkHooks/']
 
 const REFERENCE = /(?:from|import|require\()\s*\(?\s*['"][^'"]*(?:checkHooks|check-hooks)(?:\/[^'"]*)?['"]/
 
-const GUARDED_REQUIRE =
-  /process\.env\.EXPO_PUBLIC_DEBUG_CHECK_HOOKS === '1'\s*\?\s*(?:\/\/[^\n]*\n\s*)?\(require\('([^']*\/checkHooks\/CheckHookDispatcher)'\) as typeof import\('\1'\)\)/g
+const GUARDED_REQUIRE = new RegExp(
+  String.raw`process\.env\.EXPO_PUBLIC_DEBUG_CHECK_HOOKS === '1'\s*\?\s*(?:\/\/[^\n]*\n\s*)?\(require\('([^']*\/checkHooks\/(?:${GUARDED_ENTRIES.join('|')}))'\) as typeof import\('\1'\)\)`,
+  'g',
+)
 
 export function findUnguardedCheckHooks(files: SourceFile[]): string[] {
   return files

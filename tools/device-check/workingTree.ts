@@ -31,6 +31,9 @@ export function workingTree(): { commit: string; uncommitted: string | null } {
   return { commit: gitText(['rev-parse', 'HEAD']), uncommitted: uncommittedHash(diff.stdout, untracked.map(untrackedFile)) }
 }
 
+// The branch the checkout stands on, or its commit when it stands on none.
+export const branchName = () => gitText(['branch', '--show-current']) || `detached at ${gitText(['rev-parse', '--short', 'HEAD'])}`
+
 // The full commit a revision names, or null when it names none here.
 export function resolveCommit(rev: string): string | null {
   const { status, stdout } = git(['rev-parse', '--verify', '--quiet', `${rev}^{commit}`])

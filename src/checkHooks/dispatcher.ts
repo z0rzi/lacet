@@ -42,9 +42,18 @@ export function createDispatcher<C>({ hooks, cores, app }: DispatchContext<C>) {
       return { reply: 'refused', reason: 'busy: another hook is running; send it again' }
     }
     const view = app()
-    if (view.loading.length > 0) {
-      log(name, 'not-ready')
-      return { reply: 'not-ready', loading: view.loading }
+    const { waitsOnlyFor } = hook
+    if (view.databaseError !== undefined) {
+      if (!waitsOnlyFor) {
+        log(name, 'refused')
+        return { reply: 'refused', reason: `the database did not open: ${view.databaseError}` }
+      }
+    } else {
+      const loading = view.loading.filter((step) => !waitsOnlyFor || waitsOnlyFor.includes(step))
+      if (loading.length > 0) {
+        log(name, 'not-ready')
+        return { reply: 'not-ready', loading }
+      }
     }
     const parsed = argumentsOf(args)
     if (!parsed) {
@@ -66,12 +75,23 @@ export function createDispatcher<C>({ hooks, cores, app }: DispatchContext<C>) {
 }
 
 // A throw of the receiver's reply reaches neither adb, whose broadcast ends at its deadline, nor
-// the dispatcher, which has answered: only the log learns of it.
-export async function deliverReply(answer: Promise<HookReply>, deliver: (text: string) => void): Promise<void> {
+// the dispatcher, which has answered: only the log learns of it. The restart a hook asks for comes
+// after its reply, which the restart would lose.
+export async function deliverReply(
+  answer: Promise<HookReply>,
+  deliver: (text: string) => void,
+  restart: () => Promise<void>,
+): Promise<void> {
   const reply = await answer
   try {
     deliver(replyText(reply))
   } catch (error) {
     logEvent('warn', 'hooks', 'hook reply failed', { errorClass: errorClass(error) })
+  }
+  if (reply.reply !== 'ok' || !reply.restarts) return
+  try {
+    await restart()
+  } catch (error) {
+    logEvent('error', 'hooks', 'restart on the other side failed', { errorClass: errorClass(error) })
   }
 }

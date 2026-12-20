@@ -2,32 +2,27 @@ jest.mock('../../log', () => ({ ...jest.requireActual('../../log/errorClass'), l
 
 import { logEvent } from '../../log'
 import { createDispatcher, deliverReply } from '../dispatcher'
-import { devcheckOnly, hook, mapInFront, noOwnerRecording, ok, refused, type AppView, type LiveSession } from '../hook'
+import { hook, mapInFront, ok, okThenRestart, onCheckCopy, refused, type AppView } from '../hook'
 import type { Loading } from '../reply'
 
 interface FakeCores {
-  trailName(id: number): Promise<string | null>
+  side(): 'owner' | 'copy'
   deleteTrail(id: number): Promise<'deleted' | 'gone'>
   slow(): Promise<string>
-  liveSession(): LiveSession | null
-  agentSession: { read(): Promise<number | null> }
 }
 
 const deleted: number[] = []
 let releaseSlow: (value: string) => void = () => {}
-let live: LiveSession | null = null
-let agentSessionId: number | null = null
+let side: 'owner' | 'copy' = 'copy'
 
 const cores: FakeCores = {
-  trailName: async (id) => ({ 1: 'DEVCHECK climb', 2: 'Col de la Croix' } as Record<number, string>)[id] ?? null,
+  side: () => side,
   deleteTrail: async (id) => {
     if (id === 3) return 'gone'
     deleted.push(id)
     return 'deleted'
   },
   slow: () => new Promise((resolve) => (releaseSlow = resolve)),
-  liveSession: () => live,
-  agentSession: { read: async () => agentSessionId },
 }
 
 const trailId = (args: Record<string, unknown>): { id: number } => {
@@ -43,13 +38,19 @@ const HOOKS = {
   }),
   'delete-trail': hook<{ id: number }, FakeCores>({
     parse: trailId,
-    guards: [mapInFront, noOwnerRecording, devcheckOnly(async ({ id }, c) => [(await c.trailName(id)) ?? `DEVCHECK #${id}`])],
+    guards: [onCheckCopy, mapInFront],
     run: async ({ id }, c) => ((await c.deleteTrail(id)) === 'deleted' ? ok({ id }) : refused(`no trail ${id}`)),
   }),
   slow: hook<object, FakeCores>({
     parse: () => ({}),
     guards: [],
     run: async (_args, c) => ok(await c.slow()),
+  }),
+  'change-side': hook<object, FakeCores>({
+    parse: () => ({}),
+    guards: [],
+    waitsOnlyFor: ['recording'],
+    run: () => okThenRestart({ saved: 31 }),
   }),
   broken: hook<object, FakeCores>({
     parse: () => ({}),
@@ -73,8 +74,7 @@ function createDispatcherUnderTest() {
 beforeEach(() => {
   jest.mocked(logEvent).mockClear()
   deleted.length = 0
-  live = null
-  agentSessionId = null
+  side = 'copy'
   dispatcher = null
   view = { screen: '/', loading: [] }
 })
@@ -134,11 +134,33 @@ describe('readiness', () => {
     },
   )
 
+  it('has a hook that waits for one thing wait for that alone', async () => {
+    view = { screen: '/', loading: ['trails', 'recording'] }
+    await expect(dispatch('change-side')).resolves.toEqual({ reply: 'not-ready', loading: ['recording'] })
+    view = { screen: '/', loading: ['trails', 'offline packs'] }
+    await expect(dispatch('change-side')).resolves.toMatchObject({ reply: 'ok' })
+  })
+
   it('runs nothing before the app is ready', async () => {
     view = { screen: '/', loading: ['trails'] }
     await dispatch('delete-trail', { id: 1 })
     expect(deleted).toEqual([])
   })
+})
+
+describe("an app whose database did not open", () => {
+  beforeEach(() => {
+    view = { screen: null, loading: ['launch', 'trails'], databaseError: 'file is not a database' }
+  })
+
+  it('refuses a hook with that cause, rather than answering not-ready for ever', async () => {
+    await expect(dispatch('ping')).resolves.toEqual({ reply: 'refused', reason: 'the database did not open: file is not a database' })
+  })
+
+  it('runs the hook that does without it', async () => {
+    await expect(dispatch('change-side')).resolves.toMatchObject({ reply: 'ok', data: { saved: 31 } })
+  })
+
 })
 
 describe('the guards', () => {
@@ -151,31 +173,16 @@ describe('the guards', () => {
     expect(deleted).toEqual([])
   })
 
-  it('refuses a write on an item not named DEVCHECK, without quoting its name', async () => {
-    const answer = await dispatch('delete-trail', { id: 2 })
-    expect(answer).toEqual({ reply: 'refused', reason: 'an item not named "DEVCHECK …": only DEVCHECK items are written' })
-    expect(JSON.stringify(answer)).not.toContain('Croix')
-    expect(deleted).toEqual([])
-  })
-
-  it('refuses a write while a recording a hook did not start is live', async () => {
-    live = { id: 40, paused: true }
-    agentSessionId = 39
+  it("refuses a write on the owner's data", async () => {
+    side = 'owner'
     await expect(dispatch('delete-trail', { id: 1 })).resolves.toEqual({
       reply: 'refused',
-      reason: 'a recording a hook did not start is live: hooks never touch it',
+      reason: "the app is on the owner's data, not on a check copy",
     })
     expect(deleted).toEqual([])
   })
 
-  it('runs a write during an agent session', async () => {
-    live = { id: 42, paused: false }
-    agentSessionId = 42
-    await expect(dispatch('delete-trail', { id: 1 })).resolves.toEqual({ reply: 'ok', data: { id: 1 } })
-    expect(deleted).toEqual([1])
-  })
-
-  it('runs a write on a DEVCHECK item with the map in front', async () => {
+  it('runs a write on the copy with the map in front', async () => {
     await expect(dispatch('delete-trail', { id: 1 })).resolves.toEqual({ reply: 'ok', data: { id: 1 } })
     expect(deleted).toEqual([1])
   })
@@ -186,7 +193,7 @@ describe('the debug log', () => {
 
   it('writes one hooks line per hook, its name and outcome and no data', async () => {
     await dispatch('ping')
-    await dispatch('delete-trail', { id: 2 })
+    await dispatch('delete-trail', { id: 3 })
     view = { screen: '/', loading: ['launch'] }
     await dispatch('ping')
     expect(lines()).toEqual([
@@ -220,10 +227,12 @@ describe('the debug log', () => {
   })
 })
 
+const noRestart = () => Promise.reject(new Error('no restart expected'))
+
 describe('the reply handed to the receiver', () => {
   it('is the answer as the toolkit reads it', async () => {
     const delivered: string[] = []
-    await deliverReply(dispatch('ping'), (text) => delivered.push(text))
+    await deliverReply(dispatch('ping'), (text) => delivered.push(text), noRestart)
     expect(delivered).toEqual(['{"reply":"ok","data":{"screen":"/"}}'])
   })
 
@@ -231,11 +240,34 @@ describe('the reply handed to the receiver', () => {
     await expect(
       deliverReply(dispatch('ping'), () => {
         throw new RangeError('no pending broadcast')
-      }),
+      }, noRestart),
     ).resolves.toBeUndefined()
     expect(jest.mocked(logEvent).mock.calls).toEqual([
       ['info', 'hooks', 'hook ping ok'],
       ['warn', 'hooks', 'hook reply failed', { errorClass: 'RangeError' }],
     ])
+  })
+
+  it('goes before the restart of a hook that changes the side', async () => {
+    const order: string[] = []
+    await deliverReply(dispatch('change-side'), (text) => order.push(text), async () => void order.push('restart'))
+    expect(order).toEqual(['{"reply":"ok","data":{"saved":31},"restarts":true}', 'restart'])
+  })
+
+  it('that throws does not stop the restart, as the side has changed', async () => {
+    const restart = jest.fn(async () => {})
+    await deliverReply(
+      dispatch('change-side'),
+      () => {
+        throw new RangeError('no pending broadcast')
+      },
+      restart,
+    )
+    expect(restart).toHaveBeenCalledTimes(1)
+  })
+
+  it('logs a restart that fails, as the app stays on the side it left', async () => {
+    await deliverReply(dispatch('change-side'), () => {}, async () => Promise.reject(new TypeError('no activity')))
+    expect(jest.mocked(logEvent)).toHaveBeenLastCalledWith('error', 'hooks', 'restart on the other side failed', { errorClass: 'TypeError' })
   })
 })

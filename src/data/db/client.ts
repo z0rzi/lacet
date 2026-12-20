@@ -1,9 +1,12 @@
 import { drizzle } from 'drizzle-orm/expo-sqlite'
 import { openDatabaseSync } from 'expo-sqlite'
+import { openedSide } from '../side/openedSide'
 import * as schema from './schema'
 
-const sqliteDatabase = openDatabaseSync('onfoot.db')
+const sqliteDatabase = openDatabaseSync(openedSide.databaseName, undefined, openedSide.databaseDirectory)
 export const db = drizzle(sqliteDatabase, { schema })
+
+export type Database = typeof db
 
 // A consistent copy of the whole database into a file that does not exist yet. Synchronous, as the
 // app's transactions are, so it never lands inside one.

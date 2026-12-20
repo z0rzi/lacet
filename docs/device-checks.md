@@ -362,8 +362,7 @@ prefix (`IDEA-18` is `T-18`).
   in ~50 ms frames, once react-native-screens is patched (`e76a645`); its colours match the dark
   theme to the pixel; after that patch, the map's framing and controls and a scrolled Trails list
   are unchanged by a push and a pop, with no native error. Unobserved: Settings scrolling, since its
-  rows fit this phone's screen at its font scale; the "A name is needed." hint under a disabled
-  Save, since the toolkit cannot clear the prefilled name (T-168); the switch's colours in the light
+  rows fit this phone's screen at its font scale; the switch's colours in the light
   scheme, since the phone's scheme follows its night schedule and the toolkit cannot set it (both
   runs were after dark). Owed, the owner's: whether the Features page reads well and is easy to
   find, whether the switches look right and slide, and whether the save form feels right with the
@@ -384,8 +383,7 @@ prefix (`IDEA-18` is `T-18`).
   activities, and log ids and counts only. Unobserved: an activity saved through the form showing a
   name added with "+", since the toolkit cannot give the form a `DEVCHECK` name (T-168); a typed
   accented name in the form, since `type` is ASCII only (the fold itself was seen through the
-  hook); the toolkit's refusal to tap Rename on a real companion or a non-`DEVCHECK` draft, since the
-  phone has no real companion and the box only appends (its tests run on the phone's real dump).
+  hook).
   The owner tested the build on 2026-12-10 and confirmed the chips' order and adding a name with "+"
   with the phone's keyboard.
 
@@ -488,6 +486,20 @@ prefix (`IDEA-18` is `T-18`).
   `tags merged` and `tag deleted` with ids and counts only, and no `error` line. Seen: cleanup deleting the
   activity shown on the map logs `warn error activity not found` (T-119); a `tap` reached the owner's
   dictation bubble drawn over the form (T-198). Unobserved: the two boxes' order with the keyboard up
-  between the taps (it was closed between them); the toolkit's refusal to confirm a dialog on a real tag or
-  companion, since none was acted on. Owed, the owner's: whether the save form reads well with People and
+  between the taps (it was closed between them). Owed, the owner's: whether the save form reads well with People and
   Tags both on, and adding a tag with "+" with the phone's keyboard.
+
+- **phone-reservation, one agent at a time on the phone, on a copy of the owner's data** (T-187, spec
+  `phone-reservation`) was checked on the device on 2026-12-19, release build of `445860a6`, with the owner away.
+  Confirmed: `reserve` puts the app on the copy in 2.7 s, the tag over the map, the lists, a form and a sheet, the
+  other labels where they were; what is changed on the copy never reaches the owner's data (74 sums the same before
+  and after); a crash with a recording live comes back on the copy; `build` over a copy stays on it; a touch on the
+  tag ends a build in 10 s and a walk in 1.4 s, and leaves the phone on real GPS; ten silent minutes hand a clean
+  phone to the next in the queue; a waiter of an hour is woken and its code works; `recover` lists an activity saved
+  on a copy thrown away; the owner's offline map outlives its trail's deletion on the copy, and the copy's own maps
+  are gone; three changes of side each way show no crash and no locked database. The "A name is needed." hint under
+  a disabled Save shows too (T-132). Unobserved: a waiter from another session (one agent played both sides; the
+  tests run two real processes); a pinch, which the phone refuses (T-118); the cause printed when a copy fails
+  (T-203); the owner's offline map drawn without network after a return. Owed, the owner's: the app opened unplugged
+  is on their own data, and so after a faked walk, on real GPS; whether the tag is easy to notice and hides nothing
+  needed (it covers the top of the header titles); whether the tap on it feels like one gesture.

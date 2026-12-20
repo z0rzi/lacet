@@ -5,12 +5,17 @@ import { buildRoute, type Route } from './geometry'
 import { parseGpxPoints } from './gpx'
 import { fixIntake } from './screen'
 import { fixIntentExtras, nextFixAt, parsePace, planJump, planMove, type Fix, type Place } from './walkPlan'
-import { acquireMove, clearWalk, readMemory, releaseMove, runningMove, updateMemory } from './phoneStore'
+import { acquireMove, clearWalk, movingProcess, movingWalk, readMemory, releaseMove, runningMove, updateMemory } from './phoneStore'
+import { endProcess } from './processes'
+import { sendOnCopy } from './sendOnCopy'
 
 const MOCK_PACKAGE = 'io.appium.settings'
-const MOCK_SERVICE = `${MOCK_PACKAGE}/.LocationService`
+export const MOCK_SERVICE = `${MOCK_PACKAGE}/.LocationService`
+const STOP_MOCK = `am stopservice ${MOCK_SERVICE}`
 const DEFAULT_ACCURACY_M = 4
 const PROGRESS_EVERY_MS = 60_000
+// For a walk told to stop to send its last fix, standing.
+const WALK_GRACE_MS = 5_000
 
 export interface MoveOptions {
   route?: string
@@ -27,8 +32,17 @@ async function preflight(): Promise<void> {
   }
 }
 
+// Android crashes a service stopped before it has come to the foreground, as it does well within a second.
+// `am stopservice` exits 255 whether it stopped the service or not.
+const UNDO_START = `sleep 1; ${STOP_MOCK}; true`
+
+// Sends nothing: the app is looked at once more after the fix.
+const LOOK_AGAIN = 'true'
+
+// Sends a fix while the app is on the copy: the owner who took the phone back is on real GPS.
 async function sendFix(fix: Fix): Promise<void> {
-  const out = await shell(`am start-foreground-service --user 0 -n ${MOCK_SERVICE} ${fixIntentExtras(fix).map(quote).join(' ')}`)
+  const start = `am start-foreground-service --user 0 -n ${MOCK_SERVICE} ${fixIntentExtras(fix).map(quote).join(' ')}`
+  const out = await sendOnCopy([start, LOOK_AGAIN], UNDO_START)
   if (/Error/.test(out)) throw new Error(`the mock refused a fix: ${out.trim()}`)
 }
 
@@ -157,18 +171,15 @@ export async function walkStatus(): Promise<string> {
   ].join('\n')
 }
 
-// A move still running may be another agent's: stopping it takes --force.
+// A walk still moving is the caller's own, left in the background for a check that waits for its end: only
+// --force cuts it short.
 export async function walkStop(force: boolean): Promise<string> {
   const id = await serial()
-  const pid = runningMove(id)
-  if (pid !== null && !force) throw new Error(`a walk is moving (pid ${pid}), maybe another agent's: \`walk stop --force\` stops it`)
-  if (pid !== null) {
-    process.kill(pid, 'SIGTERM')
-    for (let i = 0; i < 50 && runningMove(id) === pid; i++) await sleep(100)
-    if (runningMove(id) === pid) process.kill(pid, 'SIGKILL')
-  }
+  const walker = movingProcess(id)
+  if (walker !== null && !force) throw movingWalk(walker)
+  if (walker !== null) await endProcess(walker, WALK_GRACE_MS)
   // `am stopservice` exits 255 whether it stopped the service or found it not running.
-  const out = await shell(`am stopservice ${MOCK_SERVICE} 2>&1; true`)
+  const out = await shell(`${STOP_MOCK} 2>&1; true`)
   if (!/Service stopped|was not running/.test(out)) throw new Error(`could not stop the mock: ${out.trim()}`)
   clearWalk(id)
   return 'mock stopped: the phone is back on real GPS'

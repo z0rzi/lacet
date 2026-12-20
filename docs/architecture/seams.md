@@ -51,19 +51,28 @@ delivery with no route rendered (`docs/specs-archives/2026-11-14-recording-survi
 §1). It reads the root `index.ts`, outside the scan roots, and `package.json`'s `main` beside the
 app's source: `main` is `index.ts`, which imports `src/bootstrap` then `expo-router/entry` and
 nothing else; bootstrap imports `src/recording/locationTask` last; nothing under `app/` imports it;
-and the task's runtime import graph (whole-declaration `import type` left out) reaches nothing
+the task's runtime import graph (whole-declaration `import type` left out) reaches nothing
 under `src/map/` or `src/components/`, no `.tsx` file, and no file that calls `setTimeout` or
-`setInterval`, since a headless host's JS timers stay paused. It has no exemption mechanism.
+`setInterval`, since a headless host's JS timers stay paused; and a file of that graph opens the
+database only on the name and in the folder `src/data/side/openedSide.ts` gives, so a background
+start knows which side of the data to open. It has no exemption mechanism.
 
 `dataLayerReach.ts` walks the same runtime import graph, with the same definition of a UI module
 (`runtimeReach.ts` holds both): from every file under `src/data/`, each module reached is in the data
-layer or under a directory of its allow-list, each entry with its reason (the features' folders for
-their declarations, the field registry, the sport module), and none is a UI module, a store, a feature's components
-file or the components list. Its report names the data-layer file, the chain of imports and the
-module that broke it; the walk stops there. A new directory reached is a deliberate allow-list entry;
+layer or under an entry of its allow-list, each entry with its reason (the features' folders for
+their declarations, the field registry, the sport module, the check hooks' choice of side and the check copies it reads), and
+none is a UI module, a store, a feature's components file or the components list. Its report names the data-layer file, the chain of imports and the
+module that broke it; the walk stops there. A new directory or file reached is a deliberate allow-list entry;
 a UI module, a store or a components file has no escape. [`features.md`](features.md) says how a
 feature's folder, its declaration and its components are laid out around this gate, and what adding
 a feature touches.
+
+`checkHooksGuard.ts` keeps `src/checkHooks/` and its native module out of a build made without
+`EXPO_PUBLIC_DEBUG_CHECK_HOOKS`, with their part of the data layer, `src/data/db/checkHooks/`, which reads
+the check copies thrown away: code outside them loads only the entries the gate lists, each by a
+`require` in a branch on that literal flag. A new entry is one name in `GUARDED_ENTRIES`, and
+its loader is named in `lint-debt.md`; one loaded by the data layer is also in `dataLayerReach.ts`'s
+allow-list.
 
 Three more gates in `src/architecture/` read the repo's docs and config rather than its imports:
 `lintDebt.ts` (every source file under `src`, `app`, `modules` or `tools` holding an
@@ -89,6 +98,7 @@ That is the whole process. One array entry; the test, the gate, and the docs fol
 |------|--------|-------|
 | `map-provider` | `@rnmapbox/maps` | `src/map/providers/` |
 | `persistence` | `expo-sqlite`, `drizzle-orm` | `src/data/db/` |
+| `settings-storage` | `@react-native-async-storage/async-storage` | `src/data/settings/` |
 | `net` | `@react-native-community/netinfo` | `src/net/` |
 | `location` | `expo-location`, `expo-task-manager` | `src/location/` |
 | `external-apps` | `expo-linking` | `src/external/` |
@@ -105,16 +115,16 @@ mismatch, it hides one.
 
 ## Candidates under review (not yet seams)
 
-These native modules are used in more than one place and would each become a seam once
-consolidated behind a single wrapper directory. Registering them now would fail the test;
-consolidating them is a separate, device-verified refactor.
+This native module is used in more than one place and would become a seam once consolidated behind
+a single wrapper directory. Registering it now would fail the test; consolidating it is a separate,
+device-verified refactor.
 
-- **`@react-native-async-storage/async-storage`** — `src/store/mapStore.ts`,
-  `src/settings/preferencesStore.ts`. Natural boundary: a small persisted-preferences wrapper.
 - **`expo-file-system`** — `src/data/trails/gpx/readFile.ts`, `src/map/offline/diskSpace.ts`,
-  `src/map/providers/mapbox/useOverviewFile.ts`. Three unrelated uses (reading a picked file;
-  reading free disk space; writing the overview's GeoJSON files for the map SDK to read), so the
-  natural boundary is less obvious than the others — possibly thin wrappers rather than one.
+  `src/map/providers/mapbox/useOverviewFile.ts`, and `src/checkHooks/` (`hookFolder.ts`, `snapshot.ts`,
+  `checkCopies.ts`, `offlineMaps.ts`), which only a build with check hooks holds. Four unrelated uses
+  (reading a picked file; reading free disk space; writing the overview's GeoJSON files for the map SDK to
+  read; the files adb exchanges with the check hooks and the folders of the check copies), so the natural
+  boundary is not obvious — possibly thin wrappers rather than one.
 
 ## Related checks
 

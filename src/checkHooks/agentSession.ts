@@ -1,5 +1,6 @@
-import AsyncStorage from '@react-native-async-storage/async-storage'
-import type { AgentSessionRecord } from './hook'
+import { settingsStorage } from '../data/settings/settingsStorage'
+import { useRecordingStore } from '../recording/recordingStore'
+import type { AgentSessionRecord, LiveSession } from './hook'
 
 const KEY = 'onfoot-agent-session'
 
@@ -9,9 +10,14 @@ const KEY = 'onfoot-agent-session'
 // write.
 export const agentSessionRecord: AgentSessionRecord = {
   read: async () => {
-    const value = Number(await AsyncStorage.getItem(KEY))
+    const value = Number(await settingsStorage.getItem(KEY))
     return Number.isInteger(value) && value > 0 ? value : null
   },
-  keep: (sessionId) => AsyncStorage.setItem(KEY, String(sessionId)),
-  drop: () => AsyncStorage.removeItem(KEY),
+  keep: (sessionId) => settingsStorage.setItem(KEY, String(sessionId)),
+  drop: () => settingsStorage.removeItem(KEY),
+}
+
+export function liveSession(): LiveSession | null {
+  const { session } = useRecordingStore.getState()
+  return session && { id: session.id, paused: session.pausedAt != null }
 }

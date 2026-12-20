@@ -40,7 +40,7 @@ describe('a hook sent to the app', () => {
 
   it('passes a refusal through', async () => {
     const p = phone([{ kind: 'reply', reply: { reply: 'refused', reason: 'the map must be in front, not /settings' } }])
-    await expect(sendHook('cleanup', {}, p.io)).resolves.toEqual({ reply: 'refused', reason: 'the map must be in front, not /settings' })
+    await expect(sendHook('delete', {}, p.io)).resolves.toEqual({ reply: 'refused', reason: 'the map must be in front, not /settings' })
   })
 
   it('launches On Foot when no dispatcher answers, waits on state, then sends the hook again', async () => {
@@ -83,6 +83,6 @@ describe('a hook sent to the app', () => {
 
   it('fails on a reply the deadline closed, saying the hook may have run', async () => {
     const p = phone([{ kind: 'no-reply' }])
-    await expect(sendHook('cleanup', {}, p.io)).rejects.toThrow(NO_REPLY)
+    await expect(sendHook('delete', {}, p.io)).rejects.toThrow(NO_REPLY)
   })
 })

@@ -67,16 +67,16 @@ describe('readTrailFile', () => {
 describe('importTrail', () => {
   it('adds the trail under the name the request gives, with its difficulty and intended sport', async () => {
     read.mockResolvedValue(titled)
-    const result = await importTrail({ uri: 'file:///a.gpx', name: 'DEVCHECK climb', difficulty: 'hard', sport: 'trail-run' })
+    const result = await importTrail({ uri: 'file:///a.gpx', name: 'Crest climb', difficulty: 'hard', sport: 'trail-run' })
     expect(result).toEqual({ ok: true, id: 42 })
     expect(mockAddTrail).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'DEVCHECK climb', difficulty: 'hard', sport: 'trail-run', description: null }),
+      expect.objectContaining({ name: 'Crest climb', difficulty: 'hard', sport: 'trail-run', description: null }),
     )
   })
 
   it('adds nothing for an unreadable file', async () => {
     read.mockRejectedValue(new GpxReadError(new Error('ENOENT')))
-    const result = await importTrail({ uri: 'file:///gone.gpx', name: 'DEVCHECK climb', difficulty: 'easy', sport: 'hike' })
+    const result = await importTrail({ uri: 'file:///gone.gpx', name: 'Crest climb', difficulty: 'easy', sport: 'hike' })
     expect(result).toEqual({ ok: false, failure: 'read' })
     expect(mockAddTrail).not.toHaveBeenCalled()
   })

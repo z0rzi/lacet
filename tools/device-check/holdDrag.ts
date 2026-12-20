@@ -1,38 +1,30 @@
-import type { DragPlan } from './dragPlan'
-import { errorMessage } from './errorMessage'
-
 export interface DragIo {
   // Throws unless the app in front may be touched.
   requireFront(): Promise<unknown>
-  send(script: string): Promise<unknown>
+  // Puts the finger down and moves it; one that fails leaves it up.
+  pressAndMove(): Promise<unknown>
+  lift(): Promise<unknown>
   sleep(ms: number): Promise<void>
+  // Throws once the app left the check copy.
+  requireCopy(): Promise<void>
   // The screenshot's files and the labels read with it, as printed.
   shot(): Promise<string>
-  report(text: string): void
 }
 
-async function lift(plan: DragPlan, io: DragIo): Promise<void> {
-  try {
-    await io.send(plan.lift)
-  } catch (error) {
-    io.report(`the finger may still be down: ${errorMessage(error)}`)
-    throw error
-  }
-}
-
-// Drags, rests the finger for the hold, takes the shot under it, then lifts it. Whatever fails
-// once the finger may be down, the lift is sent, and the first failure is the one thrown.
-export async function holdDrag(plan: DragPlan, holdMs: number, io: DragIo): Promise<string> {
+// Drags, rests the finger for the hold, takes the shot under it, then lifts it. Whatever fails while the
+// finger is down, the lift is sent, and the first failure is the one thrown.
+export async function holdDrag(holdMs: number, io: DragIo): Promise<string> {
   await io.requireFront()
+  await io.pressAndMove()
   let seen: string
   try {
-    await io.send(plan.pressAndMove)
     await io.sleep(holdMs)
+    await io.requireCopy()
     seen = await io.shot()
   } catch (error) {
-    await lift(plan, io).catch(() => undefined)
+    await io.lift().catch(() => undefined)
     throw error
   }
-  await lift(plan, io)
+  await io.lift()
   return seen
 }

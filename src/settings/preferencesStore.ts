@@ -1,6 +1,6 @@
 import { create, type Mutate, type StoreApi, type UseBoundStore } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
-import AsyncStorage from '@react-native-async-storage/async-storage'
+import { settingsStorage } from '../data/settings/settingsStorage'
 import { errorClass, logEvent } from '../log'
 import { writesAfterHydration } from '../store/writesAfterHydration'
 import { isPaceSpeedMode, nextPaceSpeedMode, type PaceSpeedMode } from './paceSpeedMode'
@@ -100,7 +100,7 @@ export const usePreferencesStore: PreferencesStoreHook = create<PreferencesStore
     {
       name: 'onfoot-preferences',
       storage: writesAfterHydration(
-        createJSONStorage<PersistedPreferences>(() => AsyncStorage),
+        createJSONStorage<PersistedPreferences>(() => settingsStorage),
         () => usePreferencesStore.persist.hasHydrated(),
       ),
       partialize: (s) => ({

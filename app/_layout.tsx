@@ -32,6 +32,21 @@ const CheckHookDispatcher =
     ? // eslint-disable-next-line @typescript-eslint/no-require-imports -- an import would put the dispatcher in every build
       (require('../src/checkHooks/CheckHookDispatcher') as typeof import('../src/checkHooks/CheckHookDispatcher')).CheckHookDispatcher
     : null
+
+// Drawn above every screen while such a build is on a check copy of the owner's data.
+const CheckCopyTag =
+  process.env.EXPO_PUBLIC_DEBUG_CHECK_HOOKS === '1'
+    ? // eslint-disable-next-line @typescript-eslint/no-require-imports -- an import would put the tag in every build
+      (require('../src/checkHooks/CheckCopyTag') as typeof import('../src/checkHooks/CheckCopyTag')).CheckCopyTag
+    : null
+
+// The app's map provider; on such a build, one that keeps the owner's offline maps from a check copy.
+const mapProvider =
+  process.env.EXPO_PUBLIC_DEBUG_CHECK_HOOKS === '1'
+    ? // eslint-disable-next-line @typescript-eslint/no-require-imports -- an import would put that in every build
+      (require('../src/checkHooks/offlineMaps') as typeof import('../src/checkHooks/offlineMaps')).keepingOwnersMaps(mapboxProvider)
+    : mapboxProvider
+
 // Held until the map can mount on its launch camera, so a restored camera never shows the globe first.
 // Not awaited: if holding fails, the splash hides on its own and the cost is that globe frame.
 void SplashScreen.preventAutoHideAsync()
@@ -106,13 +121,20 @@ export default function RootLayout() {
         <StatusBar style="auto" />
         <RootErrorBoundary>
           {error ? (
-            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-              <Text>Database failed to initialize: {error.message}</Text>
-            </View>
+            <>
+              {CheckHookDispatcher && (
+                <MapProviderProvider provider={mapProvider}>
+                  <CheckHookDispatcher databaseError={error.message} />
+                </MapProviderProvider>
+              )}
+              <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+                <Text>Database failed to initialize: {error.message}</Text>
+              </View>
+            </>
           ) : success ? (
             <KeyboardProvider>
               <StoresAtLaunchHandler />
-              <MapProviderProvider provider={mapboxProvider}>
+              <MapProviderProvider provider={mapProvider}>
                 {CheckHookDispatcher && <CheckHookDispatcher />}
                 <MapLaunchGate>
                   <BottomSheetModalProvider>
@@ -150,6 +172,7 @@ export default function RootLayout() {
             </KeyboardProvider>
           ) : null}
         </RootErrorBoundary>
+        {CheckCopyTag && <CheckCopyTag />}
       </ThemeProvider>
     </GestureHandlerRootView>
   )

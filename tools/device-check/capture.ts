@@ -1,4 +1,5 @@
 import type { AppLogEntry } from './appLog'
+import { pad } from './duration'
 
 // The capture is the recorder's file of the app's debug-log entries, one line each, as `log`
 // prints them: `<time> <pid> <level> <area> <message>[ <detail JSON>]`, or `<time> <pid> (cut by
@@ -48,8 +49,6 @@ export function recorderLogcat(capture: string, windowStart: string, dump: boole
 // `-T` replays nothing older than the resume time, so only a line at that time can be one written.
 export const alreadyWritten = (point: ResumePoint, entry: AppLogEntry) =>
   entry.time === point.time && point.linesAtTime.has(captureLine(entry))
-
-const pad = (n: number, width = 2) => String(n).padStart(width, '0')
 
 // A time of the host's clock in logcat's `MM-DD HH:MM:SS.mmm`.
 const hostTime = (at: Date) =>

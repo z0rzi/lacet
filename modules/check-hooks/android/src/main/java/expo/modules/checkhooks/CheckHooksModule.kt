@@ -2,9 +2,11 @@ package expo.modules.checkhooks
 
 import android.Manifest
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -39,6 +41,17 @@ class CheckHooksModule : Module() {
     Function("reply") { id: String, data: String -> finish(id, REPLIED, data) }
 
     Function("hookFolder") { context.getExternalFilesDir(FOLDER)?.absolutePath }
+
+    Function("pluggedIn") { pluggedIn() }
+
+    Function("stopMockPosition") { context.stopService(Intent().setComponent(MOCK_SERVICE)) }
+  }
+
+  // From the battery state Android keeps for whoever asks; null when it says nothing of the charger.
+  private fun pluggedIn(): Boolean? {
+    val battery = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return null
+    val source = battery.getIntExtra(BatteryManager.EXTRA_PLUGGED, UNKNOWN)
+    return if (source == UNKNOWN) null else source != ON_BATTERY
   }
 
   private fun register() {
@@ -89,6 +102,14 @@ class CheckHooksModule : Module() {
     // Result codes `am broadcast` prints; a broadcast no receiver took keeps the initial 0.
     const val REPLIED = 1
     const val NO_REPLY = 2
+
+    // The service the toolkit fakes the position with (tools/device-check/walk.ts). It is exported, with
+    // no permission asked; the manifest's `queries` makes its package visible to the app.
+    val MOCK_SERVICE = ComponentName("io.appium.settings", "io.appium.settings.LocationService")
+
+    // What the battery state gives for the charger.
+    const val ON_BATTERY = 0
+    const val UNKNOWN = -1
 
     // Inside the foreground broadcast's 10 s limit, past which the system calls the app not responding.
     const val DEADLINE_MS = 8_000L

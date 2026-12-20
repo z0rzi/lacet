@@ -69,6 +69,9 @@ Settled (owner, 2026-12-07 and 2026-12-18): the key and the id `com.lacetapp` ch
 fresh install, the same one as T-141's; the database and the preferences are copied once from the old
 app; the offline maps are downloaded again.
 
+Settled (owner, 2026-12-19, grilling of T-187): the native part of the check hooks
+(`modules/check-hooks`, the Android receiver in every build today) leaves the public build.
+
 Still open:
 
 - How the data gets into the new app (a one-time import hook, or another way), how the copy is checked, and when the old app is removed: *fine for grilling*

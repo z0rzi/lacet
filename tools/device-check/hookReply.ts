@@ -1,6 +1,5 @@
 import { quote } from './adb'
 import { describeIdentity, identityOf } from './buildIdentity'
-import { deletionReport } from './deletionReport'
 import { APP_PACKAGE } from './phoneState'
 
 // The app's check-hook receiver (modules/check-hooks), registered only by a build with the flag.
@@ -54,6 +53,11 @@ export function parseBroadcast(output: string): Broadcast {
   throw new Error(`\`am broadcast\` printed an unknown result: ${output.trim()}`)
 }
 
+// The app's refusal of a hook sent while another one runs.
+export const isBusy = (reason: string) => reason.startsWith('busy: ')
+
+const OTHER_BUILD = 'the installed build is not of this toolkit: `devcheck build` installs one that is'
+
 const word = (value: unknown) => (typeof value === 'string' ? value : JSON.stringify(value))
 
 function selectionOf(value: unknown): string {
@@ -67,12 +71,16 @@ function recordingOf({ recording, agentSession }: Record<string, unknown>): stri
   return `${word(recording)}, ${agentSession === true ? 'agent session' : 'not an agent session'}`
 }
 
+// A build that knows no copies is on the owner's data.
+const sideOf = (side: unknown) => (side === 'copy' ? 'check copy' : "the owner's")
+
 // The state hook's data, one reading a line.
 export function stateReport(data: unknown): string {
   const read = (data ?? {}) as Record<string, unknown>
   const identity = identityOf(read.build)
   return [
     `screen: ${word(read.screen)}`,
+    `data: ${sideOf(read.side)}`,
     `selection: ${selectionOf(read.selection)}`,
     `map mode: ${word(read.mapMode)}`,
     `follow mode: ${word(read.followMode)}`,
@@ -81,25 +89,49 @@ export function stateReport(data: unknown): string {
   ].join('\n')
 }
 
-const itemLine = (value: unknown) => {
-  const { kind, id, name } = (value ?? {}) as Record<string, unknown>
-  return `${word(kind)} ${word(id)} "${word(name)}"`
+// The import-gpx hook's data: the new trail.
+export function importReport(data: unknown): string {
+  const { id, name } = (data ?? {}) as Record<string, unknown>
+  return `imported trail ${word(id)} "${word(name)}"`
 }
 
-// The import-gpx hook's data: the new trail.
-export const importReport = (data: unknown) => `imported ${itemLine({ kind: 'trail', ...(data as object) })}`
-
 // The delete hook's data: the item it deleted.
-export const deleteReport = (data: unknown) => `deleted ${itemLine(data)}`
+export function deleteReport(data: unknown): string {
+  const { kind, id } = (data ?? {}) as Record<string, unknown>
+  return `deleted ${word(kind)} ${word(id)}`
+}
 
-const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
+// The go-back hook's data: what became of a recording live on the check copy thrown away.
+export function goBackReport(data: unknown): string {
+  const { savedActivity, notSaved } = (data ?? {}) as Record<string, unknown>
+  const recording = typeof savedActivity === 'number' ? '; the recording live on it is saved there' : typeof notSaved === 'string' ? `; the recording live on it could not be saved there: ${notSaved}` : ''
+  return `the check copy is thrown away: the app is back on the owner's data${recording}`
+}
 
-// The cleanup hook's data: what it deleted, then what it could not and why; complete when nothing is left.
-export function cleanupReport(data: unknown): { report: string; complete: boolean } {
-  const read = (data ?? {}) as Record<string, unknown>
-  const deleted = listOf(read.deleted).map(itemLine)
-  const failed = listOf(read.failed).map((item) => `${itemLine(item)}: ${word((item as Record<string, unknown>).reason)}`)
-  return deletionReport(deleted, failed, { deleted: 'deleted', failed: 'could not delete:' })
+// A check copy thrown away, named by when it was: what it holds that the owner's data does not, or why
+// it cannot be read.
+export type LeftOnCopy = { copy: number; activities: { id: number; name: string; distanceMeters: number }[]; unsavedRecording: boolean } | { copy: number; unreadable: string }
+
+// The recover-copies hook's data: the kept copies, each by when it was thrown away.
+export function keptCopiesIn(data: unknown): number[] {
+  const { copies } = (data ?? {}) as { copies?: number[] }
+  if (!Array.isArray(copies)) throw new Error(OTHER_BUILD)
+  return copies
+}
+
+// The recover-list hook's data: what one copy holds.
+export function leftOnCopyIn(data: unknown): LeftOnCopy {
+  const left = (data ?? {}) as LeftOnCopy
+  if (!('unreadable' in left) && !Array.isArray(left.activities)) throw new Error(OTHER_BUILD)
+  return left
+}
+
+// The recover-add hook's data: the activity in the owner's data, added or there before.
+export function recoverReport(data: unknown): string {
+  const { id, name, added } = (data ?? {}) as Record<string, unknown>
+  return added === true
+    ? `added "${word(name)}" to the owner's data, as activity ${word(id)}`
+    : `nothing added: the owner's data already holds it, as activity ${word(id)} "${word(name)}"`
 }
 
 const RECORD_DONE: Record<string, string> = {
@@ -110,19 +142,19 @@ const RECORD_DONE: Record<string, string> = {
   'record-save': 'saved',
 }
 
-// A recording hook's data: the agent session it acted on, and the activity a save made.
+// A recording hook's data: the recording it acted on, and the activity a save made.
 export function recordReport(hook: string, data: unknown): string {
   const { sessionId, activityId } = (data ?? {}) as Record<string, unknown>
-  const done = `agent session ${word(sessionId)} ${RECORD_DONE[hook] ?? hook}`
+  const done = `recording ${word(sessionId)} ${RECORD_DONE[hook] ?? hook}`
   return activityId === undefined ? done : `${done} as activity ${word(activityId)}`
 }
 
 const PLURAL = { trail: 'trails', activity: 'activities' } as const
 
-// The list hook's data: each DEVCHECK item by id and name, then how many others there are.
+// The list hook's data: the id of every item.
 export function listReport(kind: 'trail' | 'activity', data: unknown): string {
-  const { devcheck, others } = (data ?? {}) as Record<string, unknown>
-  const items = Array.isArray(devcheck) ? (devcheck as Record<string, unknown>[]) : []
-  const lines = items.length > 0 ? items.map(({ id, name }) => `${word(id)}  ${word(name)}`) : [`no DEVCHECK ${PLURAL[kind]}`]
-  return [...lines, `and ${word(others)} ${others === 1 ? kind : PLURAL[kind]} not named DEVCHECK`].join('\n')
+  const { ids } = (data ?? {}) as Record<string, unknown>
+  if (!Array.isArray(ids)) throw new Error(OTHER_BUILD)
+  if (ids.length === 0) return `no ${PLURAL[kind]}`
+  return `${ids.length} ${ids.length === 1 ? kind : PLURAL[kind]}: ${ids.map(word).join(', ')}`
 }

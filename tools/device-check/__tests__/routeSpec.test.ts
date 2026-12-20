@@ -1,3 +1,4 @@
+import { nextShotNumber } from '../evidence'
 import { haversineMeters } from '../../../src/data/geo/metrics'
 import { parseGpx } from '../../../src/data/trails/gpx/parse'
 import { buildRoute, positionAt } from '../geometry'
@@ -57,8 +58,16 @@ describe('routePoints', () => {
 })
 
 describe('naming', () => {
-  it('names the GPX file after the DEVCHECK name', () => {
-    expect(gpxFileName('DEVCHECK climb, then flat!')).toBe('DEVCHECK-climb-then-flat.gpx')
+  it('names the GPX file after the name given', () => {
+    expect(gpxFileName('climb, then flat!')).toBe('route-climb-then-flat.gpx')
+  })
+
+  it('names one for a name it can keep nothing of', () => {
+    expect(gpxFileName('山')).toBe('route.gpx')
+  })
+
+  it('never passes for a numbered piece of evidence', () => {
+    expect(nextShotNumber(['01-map.png', gpxFileName('2026 climb')])).toBe(2)
   })
 })
 
@@ -105,6 +114,10 @@ describe('GPX', () => {
   ])('titles a file with metadata %j and track name %j as the app does', (metadata, trackName) => {
     const gpx = `<gpx>${metadata}<trk>${trackName}${POINTS}</trk></gpx>`
     expect(gpxTitle(gpx, 'DEVCHECK-file')).toBe(parseGpx(gpx, 'DEVCHECK-file').title)
+  })
+
+  it('refuses a file that is not a GPX', () => {
+    expect(() => gpxTitle('<kml></kml>', 'file')).toThrow('not a GPX file')
   })
 
   it('falls back to route points when the file has no track', () => {

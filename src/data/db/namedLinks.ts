@@ -3,7 +3,7 @@ import { byLinks, LINKS_FIELDS, type LinksValues, type NamedLinksPairCode } from
 import { distinctNames, nameKey } from '../namedLinks/nameKey'
 import { namedUses, namesByActivity } from '../namedLinks/mapping'
 import type { NamedUses, RenameOutcome } from '../namedLinks/types'
-import { db } from './client'
+import { db, type Database } from './client'
 import { activities, activityCompanions, activityTags, companions, tags, type LinksTable, type NamesTable } from './schema'
 
 // A names table and its join table to activities; the link operations below work on any pair.
@@ -40,8 +40,8 @@ function unlinkActivity(tx: Transaction, { links }: NamedLinksPair, activityId: 
 }
 
 // The names of every activity, or of one, each list sorted by key.
-async function readNamesByActivity({ names, links }: NamedLinksPair, activityId?: number): Promise<Map<number, string[]>> {
-  const rows = await db
+async function readNamesByActivity({ names, links }: NamedLinksPair, from: Database, activityId?: number): Promise<Map<number, string[]>> {
+  const rows = await from
     .select({ activityId: links.activityId, name: names.name })
     .from(links)
     .innerJoin(names, eq(names.id, links.nameId))
@@ -60,10 +60,11 @@ export function unlinkEveryField(tx: Transaction, activityId: number): void {
 }
 
 // Each links field's names of every activity, or of one, read in one query per field, then looked
-// up by activity: an activity with no link has none.
-export async function readLinksByActivity(activityId?: number): Promise<(id: number) => LinksValues> {
+// up by activity: an activity with no link has none. They are the opened side's, unless another
+// database is given.
+export async function readLinksByActivity(activityId?: number, from: Database = db): Promise<(id: number) => LinksValues> {
   const read = new Map<string, Map<number, string[]>>()
-  for (const field of LINKS_FIELDS) read.set(field.code, await readNamesByActivity(NAMED_LINKS_PAIRS[field.pair], activityId))
+  for (const field of LINKS_FIELDS) read.set(field.code, await readNamesByActivity(NAMED_LINKS_PAIRS[field.pair], from, activityId))
   return (id) => byLinks((field) => read.get(field.code)?.get(id) ?? [])
 }
 

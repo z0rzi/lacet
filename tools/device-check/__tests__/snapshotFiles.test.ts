@@ -23,12 +23,12 @@ describe("a snapshot's files in the evidence folder", () => {
     expect(pulledNames(['01-map.png', '02-app-log.txt'])).toEqual({ database: '03-snapshot.db', preferences: '03-snapshot.preferences.json' })
   })
 
-  it('are what cleanup deletes', () => {
+  it('are what release deletes', () => {
     expect(['03-snapshot.db', '03-snapshot.preferences.json', '12-snapshot.db'].every(isSnapshotFile)).toBe(true)
   })
 
   it.each(['01-map.png', '01-map.dump.xml', '02-app-log.txt', 'DEVCHECK-climb.gpx', '04-snapshot-of-the-sheet.png', 'snapshot.db'])(
-    'leave the rest of the evidence to cleanup alone: %s',
+    'leave the rest of the evidence to release alone: %s',
     (name) => {
       expect(isSnapshotFile(name)).toBe(false)
     },

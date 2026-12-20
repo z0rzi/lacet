@@ -24,10 +24,13 @@ type Answer = Exclude<HookReply, { reply: 'not-ready' }>
 // The installed build answers no hook: it was made without the flag, or before hooks.
 export class NoHooks extends Error {}
 
+// The app took the hook, which may have run, and did not answer.
+export class NoReply extends Error {}
+
 // Why a broadcast left the hook unanswered, once the wait is over.
 function unanswered(b: Broadcast): Error {
   if (b.kind === 'no-dispatcher') return new NoHooks(NO_HOOKS)
-  if (b.kind === 'no-reply') return new Error(NO_REPLY)
+  if (b.kind === 'no-reply') return new NoReply(NO_REPLY)
   const loading = b.reply.reply === 'not-ready' ? b.reply.loading.join(', ') : 'nothing'
   return new Error(`On Foot was not ready within ${READY_BOUND_MS / 1000} s: still loading ${loading}`)
 }

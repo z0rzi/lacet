@@ -1,6 +1,6 @@
 import { create, type Mutate, type StoreApi, type UseBoundStore } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
-import AsyncStorage from '@react-native-async-storage/async-storage'
+import { settingsStorage } from '../data/settings/settingsStorage'
 import { errorClass, logEvent } from '../log'
 import { MapTokens } from '../theme/tokens'
 import { writesAfterHydration } from './writesAfterHydration'
@@ -240,7 +240,7 @@ export const useMapStore: MapStoreHook = create<MapStore>()(
       name: 'onfoot-map',
       // The launch runs on the defaults when hydration fails or times out; those never reach storage.
       storage: writesAfterHydration(
-        createJSONStorage<PersistedMapState>(() => AsyncStorage),
+        createJSONStorage<PersistedMapState>(() => settingsStorage),
         () => useMapStore.persist.hasHydrated(),
       ),
       partialize: (s) => ({

@@ -1,8 +1,10 @@
 import type { ShowActivityOutcome } from '../activities/showActivity'
 import type { ActivityFormFields } from '../data/activities/types'
+import type { Recovered } from '../data/db/checkHooks/keptActivities'
+import type { DataSide } from '../data/side/sides'
 import type { Difficulty } from '../data/trails/types'
 import { EFFORTS, type Effort } from '../features'
-import { byLinks, LINKS_FIELDS, readFieldValues, type LinksValues, type NameNoun } from '../fields/storedFields'
+import { byLinks, LINKS_FIELDS, readFieldValues, type LinksValues } from '../fields/storedFields'
 import type { FollowMode } from '../map/followCamera'
 import type { MapMode } from '../map/mapMode'
 import type { LoadedRecording } from '../recording/mapRecording'
@@ -13,18 +15,22 @@ import type { Selection } from '../store/mapStore'
 import { DIFFICULTIES } from '../trails/difficulty'
 import { gpxImportAlert, type GpxImportFailure } from '../trails/importAlerts'
 import type { ShowTrailOutcome } from '../trails/showTrail'
+import type { ThrownAwayBy } from './checkCopies'
+import type { WentBack } from './goBack'
+import type { LeftActivity, LeftOnCopy } from './keptCopies'
 import {
-  agentSessionOnly,
-  devcheckOnly,
+  agentSessionLive,
   hook,
-  isDevcheckName,
   mapInFront,
-  messageOf,
   noArguments,
-  noOwnerRecording,
+  noRecordingToCopy,
   notWhileRecording,
   ok,
-  recordingOwner,
+  okThenRestart,
+  onCheckCopy,
+  onOwnersData,
+  ownerNotRecording,
+  recordingLive,
   refused,
   WHILE_RECORDING,
   type AgentSessionRecord,
@@ -45,16 +51,11 @@ type CaptureCheckRefusal = Exclude<CaptureCheck, 'ready'>
 
 type Kind = Selection['kind']
 
-// What the hooks list and delete: a trail, an activity, or a name saved with one (a companion, a tag),
-// by what its field calls one.
-type ItemKind = Kind | NameNoun
-
 // A trail or an activity, by its id.
 type ItemRef = { kind: Kind; id: number }
 
 interface Listed {
   id: number
-  name: string
 }
 
 // Where a snapshot's two files lie in the hook folder, as paths adb pulls.
@@ -73,18 +74,30 @@ interface HookFolderImport {
 
 // What the hooks call in the app, the screens' own functions: injected, so a test fakes them.
 export interface Cores {
+  // The side of the data the app is on.
+  side(): DataSide['name']
+  // Writes the side, and whether a recording is live, where adb reads them without waking the app.
+  publishSide(): void
   readState(): StateRead
   recordingPhase(): RecordingPhase
-  // The trails, the activities or a links field's names, as their screen shows them.
-  listed(kind: ItemKind): Listed[]
+  // The trails or the activities, as their screen shows them.
+  listed(kind: Kind): Listed[]
   showTrail(id: number): ShowTrailOutcome
   showActivity(id: number): ShowActivityOutcome
   clearSelection(): void
   // The database's consistent copy and the preferences without the last camera, in the hook folder.
   takeSnapshot(): Promise<SnapshotFiles>
-  // As the screen's delete does: a trail goes with its offline map, its activities unlinked; a
-  // name goes with its links, its activities kept.
-  deleteItem(kind: ItemKind, id: number): Promise<void>
+  // Both choose the side the app opens once it restarts.
+  makeCheckCopy(): Promise<void>
+  goBackToOwnersData(by: ThrownAwayBy): Promise<WentBack>
+  // The check copies thrown away, each by when it was.
+  keptCopyTimes(): number[]
+  // What one of them holds that the owner's data does not.
+  leftOnCopy(copy: number): Promise<LeftOnCopy>
+  // Adds one such activity to the owner's data; `added` is false for one it already holds.
+  recoverActivity(left: LeftActivity): Promise<Recovered>
+  // As the screen's delete does: a trail goes with its offline map, its activities unlinked.
+  deleteItem(kind: Kind, id: number): Promise<void>
   importTrail(request: HookFolderImport): Promise<{ ok: true; id: number } | { ok: false; failure: GpxImportFailure }>
   liveSession(): LiveSession | null
   agentSession: AgentSessionRecord
@@ -99,6 +112,8 @@ export interface Cores {
   saveRecording(recording: LoadedRecording, fields: ActivityFormFields): Promise<number>
 }
 
+const isInteger = (value: unknown): value is number => Number.isInteger(value)
+
 const isKind = (value: unknown): value is Kind => value === 'trail' || value === 'activity'
 
 const kindOnly = (args: Record<string, unknown>): { kind: Kind } => {
@@ -110,15 +125,24 @@ const ITEM_ARGUMENTS = 'expected { kind: "trail" | "activity", id: <integer> }'
 
 const itemArgs = (args: Record<string, unknown>): ItemRef => {
   const { kind, id } = args
-  if (Object.keys(args).length !== 2 || !isKind(kind) || typeof id !== 'number' || !Number.isInteger(id)) throw new Error(ITEM_ARGUMENTS)
+  if (Object.keys(args).length !== 2 || !isKind(kind) || !isInteger(id)) throw new Error(ITEM_ARGUMENTS)
   return { kind, id }
 }
 
-const listedItem = (cores: Cores, { kind, id }: ItemRef) => cores.listed(kind).find((item) => item.id === id) ?? null
+const copyArgs = (args: Record<string, unknown>): { copy: number } => {
+  const { copy } = args
+  if (Object.keys(args).length !== 1 || !isInteger(copy)) throw new Error('expected { copy: <integer> }')
+  return { copy }
+}
 
-const namesOf = (item: Listed | null) => (item ? [item.name] : [])
+const leftArgs = (args: Record<string, unknown>): LeftActivity => {
+  const { copy, id } = args
+  if (Object.keys(args).length !== 2 || !isInteger(copy) || !isInteger(id)) throw new Error('expected { copy: <integer>, id: <integer> }')
+  return { copy, id }
+}
 
-const inTheList = (item: ItemRef, _app: unknown, cores: Cores) => (listedItem(cores, item) ? null : `no ${item.kind} ${item.id}`)
+const inTheList = ({ kind, id }: ItemRef, _app: unknown, cores: Cores) =>
+  cores.listed(kind).some((item) => item.id === id) ? null : `no ${kind} ${id}`
 
 // A single name, so a request reads nothing outside the hook folder.
 function hookFolderFile(value: unknown): string {
@@ -126,8 +150,10 @@ function hookFolderFile(value: unknown): string {
   return value
 }
 
-function trailName(value: unknown): string {
-  if (typeof value !== 'string') throw new Error('expected a name')
+const isName = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''
+
+function givenName(value: unknown): string {
+  if (!isName(value)) throw new Error('expected a name')
   return value
 }
 
@@ -166,28 +192,7 @@ function noOtherArguments(rest: Record<string, unknown>, allowed: string[] = [])
 function importArguments(args: Record<string, unknown>): HookFolderImport {
   const { file, name, difficulty: level, sport: chosen, ...rest } = args
   noOtherArguments(rest)
-  return { file: hookFolderFile(file), name: trailName(name), difficulty: difficulty(level), sport: sportOrDefault(chosen) }
-}
-
-// Activities first, so a trail's delete has no DEVCHECK activity left to unlink, and a name's none
-// left to leave; the names in the feature list's order.
-const CLEANUP_ORDER: ItemKind[] = ['activity', 'trail', ...LINKS_FIELDS.map((field) => field.noun.one)]
-
-// Every DEVCHECK item, each delete apart: one that fails is named and the rest still go.
-async function deleteEveryDevcheckItem(cores: Cores) {
-  const deleted: (Listed & { kind: ItemKind })[] = []
-  const failed: (Listed & { kind: ItemKind; reason: string })[] = []
-  for (const kind of CLEANUP_ORDER) {
-    for (const { id, name } of cores.listed(kind).filter((item) => isDevcheckName(item.name))) {
-      try {
-        await cores.deleteItem(kind, id)
-        deleted.push({ kind, id, name })
-      } catch (error) {
-        failed.push({ kind, id, name, reason: messageOf(error) })
-      }
-    }
-  }
-  return { deleted, failed }
+  return { file: hookFolderFile(file), name: givenName(name), difficulty: difficulty(level), sport: sportOrDefault(chosen) }
 }
 
 // The cores' own answers, should a recording start between the guards and the core: anything but
@@ -204,11 +209,10 @@ const CAPTURE_REFUSALS: Record<CaptureCheckRefusal | 'already-active', string> =
   'app-behind': 'On Foot is not in front',
 }
 
-// The guards ran before: the live session is the agent session.
-const agentSessionId = (cores: Cores) => cores.liveSession()?.id
+const liveSessionId = (cores: Cores) => cores.liveSession()?.id
 
 const pausedOnly = (_args: unknown, _app: unknown, cores: Cores) =>
-  cores.liveSession()?.paused ? null : 'only a paused agent session is saved; pause it first'
+  cores.liveSession()?.paused ? null : 'only a paused recording is saved; pause it first'
 
 function startArguments(args: Record<string, unknown>): { sport: Sport } {
   const { sport: chosen, ...rest } = args
@@ -219,7 +223,7 @@ function startArguments(args: Record<string, unknown>): { sport: Sport } {
 // The names a request gives a links field, by the field's code, none when it gives none.
 function givenNames(value: unknown, code: string): string[] {
   if (value === undefined) return []
-  if (!Array.isArray(value) || !value.every((name) => typeof name === 'string')) throw new Error(`${code} must be a list of names`)
+  if (!Array.isArray(value) || !value.every(isName)) throw new Error(`${code} must be a list of names`)
   return value
 }
 
@@ -237,22 +241,57 @@ interface SaveArguments {
 function saveArguments(args: Record<string, unknown>): SaveArguments {
   const { name, effort, sport: chosen, ...rest } = args
   noOtherArguments(rest, LINKS_FIELDS.map((field) => field.code))
-  if (typeof name !== 'string') throw new Error('name must be a string')
   const links = byLinks((field) => givenNames(rest[field.code], field.code))
-  return { name, effort: givenEffort(effort), sport: givenSport(chosen), links }
+  return { name: givenName(name), effort: givenEffort(effort), sport: givenSport(chosen), links }
 }
 
 // Every hook the app answers, by the name the toolkit sends.
 export const HOOKS: Record<string, Hook<Cores>> = {
+  // It publishes the side too: a build deletes the published one before it installs, and a build that
+  // failed starts no launch to write it again.
   state: hook({
     parse: noArguments,
     guards: [],
-    run: async (_args, cores, app) =>
-      ok({ screen: app.screen, ...cores.readState(), agentSession: (await recordingOwner(cores)) === 'agent' }),
+    run: async (_args, cores, app) => {
+      cores.publishSide()
+      return ok({ screen: app.screen, side: cores.side(), ...cores.readState(), agentSession: await agentSessionLive(cores) })
+    },
+  }),
+  'make-copy': hook<object, Cores>({
+    parse: noArguments,
+    guards: [onOwnersData, noRecordingToCopy],
+    run: async (_args, cores) => {
+      await cores.makeCheckCopy()
+      return okThenRestart(null)
+    },
+  }),
+  'go-back': hook<object, Cores>({
+    parse: noArguments,
+    guards: [onCheckCopy],
+    waitsOnlyFor: ['recording'],
+    run: async (_args, cores) => okThenRestart(await cores.goBackToOwnersData('agent')),
+  }),
+  'recover-copies': hook<object, Cores>({
+    parse: noArguments,
+    guards: [onOwnersData, ownerNotRecording],
+    run: (_args, cores) => ok({ copies: cores.keptCopyTimes() }),
+  }),
+  // One copy a call: a reply has a time limit, which reading them all could pass. Names leave the app
+  // here, as the owner picks the activity by its name.
+  'recover-list': hook<{ copy: number }, Cores>({
+    parse: copyArgs,
+    guards: [onOwnersData, ownerNotRecording],
+    run: async ({ copy }, cores) => ok(await cores.leftOnCopy(copy)),
+  }),
+  // The one hook that writes to the owner's data.
+  'recover-add': hook<LeftActivity, Cores>({
+    parse: leftArgs,
+    guards: [onOwnersData, ownerNotRecording],
+    run: async (left, cores) => ok(await cores.recoverActivity(left)),
   }),
   'record-start': hook<{ sport: Sport }, Cores>({
     parse: startArguments,
-    guards: [mapInFront],
+    guards: [onCheckCopy, mapInFront],
     run: async (args, cores) => {
       const outcome = await cores.startRecording(args.sport)
       if (outcome !== 'started') return refused(CAPTURE_REFUSALS[outcome])
@@ -264,25 +303,25 @@ export const HOOKS: Record<string, Hook<Cores>> = {
   }),
   'record-pause': hook<object, Cores>({
     parse: noArguments,
-    guards: [mapInFront, agentSessionOnly],
+    guards: [onCheckCopy, mapInFront, recordingLive],
     run: async (_args, cores) => {
       await cores.pauseRecording()
-      return ok({ sessionId: agentSessionId(cores) })
+      return ok({ sessionId: liveSessionId(cores) })
     },
   }),
   'record-resume': hook<object, Cores>({
     parse: noArguments,
-    guards: [mapInFront, agentSessionOnly],
+    guards: [onCheckCopy, mapInFront, recordingLive],
     run: async (_args, cores) => {
       const outcome = await cores.resumeRecording()
-      return outcome === 'resumed' ? ok({ sessionId: agentSessionId(cores) }) : refused(CAPTURE_REFUSALS[outcome])
+      return outcome === 'resumed' ? ok({ sessionId: liveSessionId(cores) }) : refused(CAPTURE_REFUSALS[outcome])
     },
   }),
   'record-discard': hook<object, Cores>({
     parse: noArguments,
-    guards: [mapInFront, agentSessionOnly],
+    guards: [onCheckCopy, mapInFront, recordingLive],
     run: async (_args, cores) => {
-      const sessionId = agentSessionId(cores)
+      const sessionId = liveSessionId(cores)
       if (sessionId === undefined) throw new Error('no recording is live')
       await cores.discardRecording(sessionId)
       await cores.agentSession.drop()
@@ -291,37 +330,33 @@ export const HOOKS: Record<string, Hook<Cores>> = {
   }),
   'record-save': hook<SaveArguments, Cores>({
     parse: saveArguments,
-    guards: [mapInFront, agentSessionOnly, pausedOnly, devcheckOnly(({ name, links }) => [name, ...Object.values(links).flat()])],
+    guards: [onCheckCopy, mapInFront, recordingLive, pausedOnly],
     run: async ({ name, effort, sport, links }, cores) => {
-      const sessionId = agentSessionId(cores)
+      const sessionId = liveSessionId(cores)
       await cores.stopForSave()
       const recording = await cores.loadRecording()
-      if (!recording || recording.session.id !== sessionId) throw new Error('the agent session ended before its save')
+      if (!recording || recording.session.id !== sessionId) throw new Error('the recording ended before its save')
       const fields = readFieldValues({ effort }, links)
       const activityId = await cores.saveRecording(recording, { name, sport: sport ?? recording.session.sport, ...fields })
       await cores.agentSession.drop()
       return ok({ sessionId, activityId })
     },
   }),
-  // The owner's names never leave the app: only a count of them.
+  // Ids only: the names may be the owner's, on a check copy too.
   list: hook({
     parse: kindOnly,
     guards: [],
-    run: ({ kind }, cores) => {
-      const items = cores.listed(kind)
-      const devcheck = items.filter((item) => isDevcheckName(item.name)).map(({ id, name }) => ({ id, name }))
-      return ok({ devcheck, others: items.length - devcheck.length })
-    },
+    run: ({ kind }, cores: Cores) => ok({ ids: cores.listed(kind).map(({ id }) => id) }),
   }),
   select: hook({
     parse: itemArgs,
-    guards: [notWhileRecording, inTheList],
+    guards: [onCheckCopy, notWhileRecording, inTheList],
     run: (args, cores: Cores) => select(args, cores),
   }),
-  'clear-selection': hook({
+  'clear-selection': hook<object, Cores>({
     parse: noArguments,
-    guards: [notWhileRecording],
-    run: (_args, cores: Cores) => {
+    guards: [onCheckCopy, notWhileRecording],
+    run: (_args, cores) => {
       cores.clearSelection()
       return ok(null)
     },
@@ -333,27 +368,15 @@ export const HOOKS: Record<string, Hook<Cores>> = {
   }),
   delete: hook({
     parse: itemArgs,
-    guards: [
-      mapInFront,
-      noOwnerRecording,
-      inTheList,
-      devcheckOnly((item: ItemRef, cores: Cores) => namesOf(listedItem(cores, item))),
-    ],
+    guards: [onCheckCopy, mapInFront, inTheList],
     run: async ({ kind, id }, cores: Cores) => {
-      const item = listedItem(cores, { kind, id })
-      if (!item) return refused(`no ${kind} ${id}`)
       await cores.deleteItem(kind, id)
-      return ok({ kind, id, name: item.name })
+      return ok({ kind, id })
     },
-  }),
-  cleanup: hook<object, Cores>({
-    parse: noArguments,
-    guards: [mapInFront, noOwnerRecording],
-    run: async (_args, cores) => ok(await deleteEveryDevcheckItem(cores)),
   }),
   'import-gpx': hook<HookFolderImport, Cores>({
     parse: importArguments,
-    guards: [mapInFront, noOwnerRecording, devcheckOnly(({ name }) => [name])],
+    guards: [onCheckCopy, mapInFront],
     run: async (request, cores) => {
       const imported = await cores.importTrail(request)
       return imported.ok ? ok({ id: imported.id, name: request.name }) : refused(`the GPX is not imported: ${gpxImportAlert(imported.failure).message}`)

@@ -1,9 +1,11 @@
-import { serial, shell, sleep } from './adb'
+import { serial, sleep } from './adb'
 import { checkHold, planDrag } from './dragPlan'
 import { holdDrag } from './holdDrag'
 import { shot } from './look'
 import { displaySize, readScreen, requireForeground } from './screen'
 import type { Point } from './screenPoint'
+import { gestureOnCopy, liftFingers } from './sendOnCopy'
+import { thisPhone } from './thisPhone'
 
 const DRAG_TIMEOUT_MS = 30_000
 
@@ -15,12 +17,13 @@ export async function drag(name: string, from: Point, to: Point, holdMs: number)
   await requireForeground()
   const plan = planDrag(from, to, await displaySize())
   await readScreen(id)
-  const seen = await holdDrag(plan, holdMs, {
+  const seen = await holdDrag(holdMs, {
     requireFront: requireForeground,
-    send: (script) => shell(script, DRAG_TIMEOUT_MS),
+    pressAndMove: () => gestureOnCopy(plan.pressAndMove, plan.lift, DRAG_TIMEOUT_MS),
+    lift: () => liftFingers(plan.lift),
+    requireCopy: async () => (await thisPhone.stillHeld()).requireCopy(),
     sleep,
     shot: () => shot(name),
-    report: console.error,
   })
   return `dragged ${from.x},${from.y} to ${to.x},${to.y}; held ${holdMs} ms, then until this was taken:\n${seen}`
 }

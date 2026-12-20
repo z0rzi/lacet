@@ -1,3 +1,4 @@
+import type { DataSide } from '../data/side/sides'
 import type { RecordingPhase } from '../recording/recordingPhase'
 import type { HookReply, Loading } from './reply'
 
@@ -5,11 +6,14 @@ import type { HookReply, Loading } from './reply'
 export interface AppView {
   screen: string | null
   loading: Loading[]
+  // Why the database did not open, when it did not: the app then never loads.
+  databaseError?: string
 }
 
 type Answer = Exclude<HookReply, { reply: 'not-ready' }>
 
 export const ok = (data: unknown): Answer => ({ reply: 'ok', data })
+export const okThenRestart = (data: unknown): Answer => ({ reply: 'ok', data, restarts: true })
 export const refused = (reason: string): Answer => ({ reply: 'refused', reason })
 // A throw is answered with its message: the reply goes to adb, never into the log.
 export const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error))
@@ -22,15 +26,20 @@ interface HookDeclaration<A, C> {
   // The request's arguments read into what the hook runs on; a throw is the refusal.
   parse(args: Record<string, unknown>): A
   guards: Guard<A, C>[]
+  // All the hook waits for: the rest may still load, or the database may not have opened. A hook that
+  // does not say waits for the whole app.
+  waitsOnlyFor?: Loading[]
   run(args: A, cores: C, app: AppView): Answer | Promise<Answer>
 }
 
 export interface Hook<C> {
+  waitsOnlyFor?: Loading[]
   answer(args: Record<string, unknown>, app: AppView, cores: C): Promise<Answer>
 }
 
-export function hook<A, C>({ parse, guards, run }: HookDeclaration<A, C>): Hook<C> {
+export function hook<A, C>({ parse, guards, waitsOnlyFor, run }: HookDeclaration<A, C>): Hook<C> {
   return {
+    waitsOnlyFor,
     answer: async (args, app, cores) => {
       let parsed: A
       try {
@@ -54,26 +63,37 @@ export const noArguments = (args: Record<string, unknown>): object => {
 
 const MAP_ROUTE = '/'
 
-// A write never pulls a session or a trail from under another screen.
+// A write never pulls a recording or a trail from under another screen.
 export const mapInFront: Guard<unknown, unknown> = (_args, { screen }) =>
   screen === MAP_ROUTE ? null : `the map must be in front, not ${screen ?? 'no screen'}`
 
 // While recording, the map shows the recording and the trail it follows: no hook changes that.
 export const WHILE_RECORDING = 'refused while recording: a hook never changes what the map shows of a recording'
 
-export const notWhileRecording: Guard<unknown, { recordingPhase(): RecordingPhase }> = (_args, _app, cores) =>
-  cores.recordingPhase() === 'idle' ? null : WHILE_RECORDING
+const whileIdle =
+  (reason: string): Guard<unknown, { recordingPhase(): RecordingPhase }> =>
+  (_args, _app, cores) =>
+    cores.recordingPhase() === 'idle' ? null : reason
 
-const DEVCHECK_PREFIX = 'DEVCHECK '
+export const notWhileRecording = whileIdle(WHILE_RECORDING)
 
-export const isDevcheckName = (name: string) => name.startsWith(DEVCHECK_PREFIX) && name.length > DEVCHECK_PREFIX.length
+interface SideRead {
+  side(): DataSide['name']
+}
 
-// A write touches only what a check made: every name it would write or delete starts with
-// `DEVCHECK `. The refusal never quotes the name, which may be the owner's.
-export const devcheckOnly =
-  <A, C>(names: (args: A, cores: C) => string[] | Promise<string[]>): Guard<A, C> =>
-  async (args, _app, cores) =>
-    (await names(args, cores)).every(isDevcheckName) ? null : 'an item not named "DEVCHECK …": only DEVCHECK items are written'
+export const onOwnersData: Guard<unknown, SideRead> = (_args, _app, cores) =>
+  cores.side() === 'owner' ? null : "the app is on a check copy, not on the owner's data"
+
+// The one rule that protects the owner's data: a hook that changes anything runs on a check copy alone,
+// but for the one that brings an activity back to the owner's data.
+export const onCheckCopy: Guard<unknown, SideRead> = (_args, _app, cores) =>
+  cores.side() === 'copy' ? null : "the app is on the owner's data, not on a check copy"
+
+export const RECORDING_LIVE = 'a recording is live: the check copy is made once it has ended'
+
+export const noRecordingToCopy = whileIdle(RECORDING_LIVE)
+
+export const ownerNotRecording = whileIdle('a recording is live: nothing is recovered until it has ended')
 
 // The recording live now, as the recording store mirrors its durable row.
 export interface LiveSession {
@@ -93,23 +113,11 @@ interface RecordingRead {
   agentSession: Pick<AgentSessionRecord, 'read'>
 }
 
-// Whose recording is live: none, the agent session, or one a hook did not start (the owner's).
-export async function recordingOwner(cores: RecordingRead): Promise<'none' | 'agent' | 'owner'> {
+// Whether the recording live now is one a hook started.
+export async function agentSessionLive(cores: RecordingRead): Promise<boolean> {
   const live = cores.liveSession()
-  if (!live) return 'none'
-  return live.id === (await cores.agentSession.read()) ? 'agent' : 'owner'
+  return live !== null && live.id === (await cores.agentSession.read())
 }
 
-const OWNER_RECORDING = 'a recording a hook did not start is live: hooks never touch it'
-
-// A write never edits the owner's data in the middle of their recording; an agent session is the
-// check's own.
-export const noOwnerRecording: Guard<unknown, RecordingRead> = async (_args, _app, cores) =>
-  (await recordingOwner(cores)) === 'owner' ? OWNER_RECORDING : null
-
-// A recording hook acts only on the session a hook started.
-export const agentSessionOnly: Guard<unknown, RecordingRead> = async (_args, _app, cores) => {
-  const owner = await recordingOwner(cores)
-  if (owner === 'none') return 'no recording is live'
-  return owner === 'owner' ? OWNER_RECORDING : null
-}
+export const recordingLive: Guard<unknown, Pick<RecordingRead, 'liveSession'>> = (_args, _app, cores) =>
+  cores.liveSession() ? null : 'no recording is live'

@@ -39,6 +39,7 @@ export const mapboxOfflineController: OfflineController = {
       () => {},
     )
   },
+  // Android answers a success even when the tile store refused the removal (RNMBXOfflineModule.deletePack).
   async deletePack(id: string) {
     await Mapbox.offlineManager.deletePack(id)
   },

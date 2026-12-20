@@ -9,7 +9,7 @@ import { windowStartCommand } from './logcat'
 import { capturePath, recorderFailurePath, takeRecorderLock } from './phoneStore'
 
 // The recorder: a host process started detached by `recorder.ts`, one per phone, that appends the
-// app's debug-log mirror from logcat to the capture until `cleanup` kills its process group. It
+// app's debug-log mirror from logcat to the capture until `release` kills its process group. It
 // takes its lock once the capture holds what logcat's buffer had, so its starter returns on a
 // capture that is up to date.
 
