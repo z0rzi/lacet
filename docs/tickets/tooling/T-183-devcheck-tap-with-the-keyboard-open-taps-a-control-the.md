@@ -1,8 +1,8 @@
 ---
 category: bug
-size:
-triage: needs-triage
-priority:
+size: S
+triage: rejected
+priority: next
 origin: agent
 filed: 2026-12-14
 from: rating-and-weather
@@ -19,3 +19,7 @@ them. Same cause as T-172 (`scroll` dragging across the keyboard), another comma
 
 Reproduce: end a recording to the save form, tap the name field so the keyboard opens, then
 `devcheck tap '4 stars'` (the stars sit under the keyboard).
+
+## Rejected
+
+Duplicate of T-198, which takes the keyboard case in: one rule refuses a tap on a point that anything covers (owner, 2026-12-20).

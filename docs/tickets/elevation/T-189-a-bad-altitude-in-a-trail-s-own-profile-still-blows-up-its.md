@@ -1,8 +1,8 @@
 ---
 category: bug
-size:
-triage: needs-triage
-priority:
+size: S
+triage: rejected
+priority: now
 origin: agent
 filed: 2026-12-13
 from: personal-curve
@@ -28,3 +28,7 @@ along that trail is measured on the same profile, where the 40 % limit leaves th
 
 Related: T-173 (the same outliers in a recorded track, and its stored gain). One outlier rule in the
 elevation layer could serve both.
+
+## Rejected
+
+Folded into T-173 (owner, 2026-12-20): one outlier rule in the elevation layer is to serve recorded tracks and a trail's own profile; T-173 carries the figures.

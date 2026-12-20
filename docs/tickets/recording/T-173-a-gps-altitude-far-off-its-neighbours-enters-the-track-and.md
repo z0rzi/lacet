@@ -59,6 +59,15 @@ from the trail's profile when one was followed); this Ticket removes the bad alt
 
 The existing shape is the position gate, `src/recording/fixGate.ts`: Jump, anchor, Candidate.
 
+## A trail's own profile (folded in from T-189, 2026-12-20)
+
+A bad altitude in an imported GPX reaches the moving time too. `cutStretches` takes the profile's altitude at
+each stretch's end, smoothed over 50 m only, and Tobler's time is exponential in the grade. An outing is
+guarded where it is measured (a median over 75 m either side, no stretch steeper than 40 %, `measureOuting`);
+the estimate along a trail is not. Reproduced 2026-12-13 on a synthetic trail of 6 km, 3 km up then 3 km down
+at 10 %, a point every 10 m, nothing learned: `trailAhead` from its start gives 86 min. With 10 points in a
+row 170 m too low it gives 156 min at the median of the places they can fall, 262 min at the worst.
+
 ## Landed
 
 On the owner's word, 2026-12-14:
@@ -77,3 +86,4 @@ On the owner's word, 2026-12-14:
 - Whether it runs at recording (live pill and moving time) or at read time (old tracks too), and
   whether saved activities' stored gain is recomputed: *fine for grilling*
 - A rejected altitude: the fix kept with `ele` null, or the altitude interpolated: *fine for grilling*
+- Whether the altitude rule also runs on an imported trail's profile, as one rule with the recorded tracks, and whether the 75 m median and the 40 % limit of `measureOuting` then go: *fine for grilling*
