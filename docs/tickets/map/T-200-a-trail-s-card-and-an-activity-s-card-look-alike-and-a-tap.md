@@ -1,8 +1,8 @@
 ---
 category: enhancement
-size:
-triage: needs-triage
-priority:
+size: M
+triage: needs-grilling
+priority: next
 origin: owner
 filed: 2026-12-19
 blocked_by: []
@@ -55,3 +55,11 @@ leave it open with its content swapped.
 - D111, same spec: one selection, no back-stack, and the activity's card keeps "View linked trail".
 - T-161 lets the walker reorder and hide a card's sections, the linked activities among them, so what
   tells the two cards apart cannot rest on a section's place alone.
+
+## Open decisions
+
+- Settled (owner, 2026-12-20): wanted, in a session of its own.
+- What marks a card as a trail's or an activity's at a glance (a word, an icon, a colour, its title), in a part T-161 can neither move nor hide: *worth more brainstorming*
+- Whether an activity's card keeps the whole family's list, which revises D115, or only the way to its trail: *worth more brainstorming*
+- How a tap shows where it leads, down from a trail to an activity or across to a sibling: the row's look, the card's move, or both: *worth more brainstorming*
+- Whether the default name "{Sport} along {trail}" stays the title on a card opened from that trail: *fine for grilling*
