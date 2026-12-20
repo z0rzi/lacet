@@ -3,7 +3,7 @@ import { broadcastCommand, parseBroadcast, stateReport } from '../hookReply'
 const BROADCASTING = 'Broadcasting: Intent { act=com.zorzi.onfootrn.CHECK_HOOK flg=0x10400000 pkg=com.zorzi.onfootrn (has extras) }'
 
 describe("a hook's broadcast", () => {
-  it('is an ordered foreground broadcast to On Foot alone, the hook and its arguments as extras', () => {
+  it('is an ordered foreground broadcast to Lacet alone, the hook and its arguments as extras', () => {
     expect(broadcastCommand('state', {})).toBe(
       "am broadcast -a com.zorzi.onfootrn.CHECK_HOOK -p com.zorzi.onfootrn --receiver-foreground --es hook 'state' --es args '{}'",
     )

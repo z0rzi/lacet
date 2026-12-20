@@ -16,7 +16,7 @@ describe('redirectSystemPath', () => {
   })
 
   test('passes the app deep-link scheme through unchanged', () => {
-    expect(redirectSystemPath({ path: 'onfootrn://trail/new', initial: false })).toBe('onfootrn://trail/new')
+    expect(redirectSystemPath({ path: 'lacet://trail/new', initial: false })).toBe('lacet://trail/new')
   })
 
   test('passes an https app link through unchanged', () => {

@@ -34,8 +34,8 @@ export const readSideCommand = [
   'fi',
 ].join('; ')
 
-const NOT_SENT = 'On Foot is not on the copy'
-const CUT_SHORT = 'On Foot left the copy'
+const NOT_SENT = 'Lacet is not on the copy'
+const CUT_SHORT = 'Lacet left the copy'
 
 // A shell command, run on the phone, that runs `parts` in order, each only while the app publishes that
 // it is on the copy. `whenLeft` runs when a part after the first finds it gone: the app is not looked at
@@ -90,6 +90,6 @@ export function publishedSideIn(output: string): PublishedSide | null | { unread
   if (!TIME.test(written)) return { unreadable: 'the phone does not say when the side was published' }
   if (!/^\d+$/.test(now)) return { unreadable: 'the phone does not say what time it is' }
   const installed = installTimeIn(install)
-  if (installed === null) return { unreadable: 'the phone does not say when On Foot was installed' }
+  if (installed === null) return { unreadable: 'the phone does not say when Lacet was installed' }
   return written > installed ? published : null
 }

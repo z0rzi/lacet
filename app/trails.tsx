@@ -55,7 +55,7 @@ export default function TrailsScreen() {
       <ListScreen
         items={trails}
         keyOf={(t) => String(t.id)}
-        emptyMessage="No trails yet. Add a GPX file, or share one to On Foot from another app."
+        emptyMessage="No trails yet. Add a GPX file, or share one to Lacet from another app."
         renderItem={(trail) => <TrailListItem trail={trail} onSelect={onSelect} onOpenActions={actions.open} />}
         footer={
           <Pressable

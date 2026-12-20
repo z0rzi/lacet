@@ -106,6 +106,7 @@ function fakeCores(recording: RecordingPhase = 'idle') {
       live = null
       return 31
     }),
+    prepareLaunch: jest.fn<ReturnType<Cores['prepareLaunch']>, Parameters<Cores['prepareLaunch']>>(async () => {}),
   } satisfies Cores
 }
 
@@ -408,6 +409,7 @@ describe('the side of the data each hook works on', () => {
     ['delete', { kind: 'activity', id: 13 }],
     ['import-gpx', { file: 'import.gpx', name: 'Col de la Croix', difficulty: 'medium' }],
     ['import-gpx', { file: 'import.gpx', name: 'DEVCHECK climb', difficulty: 'medium' }],
+    ['prepare-launch', { splash: 'still', holdMs: 3000 }],
   ]
   const READS = ['state', 'list', 'snapshot']
   const SIDE_CHANGES = ['make-copy', 'go-back']
@@ -425,6 +427,7 @@ describe('the side of the data each hook works on', () => {
     expect({ calls, deleted, imported, kept, live }).toEqual({ calls: [], deleted: [], imported: [], kept: 42, live: { id: 42, paused: true } })
     expect(cores.showTrail).not.toHaveBeenCalled()
     expect(cores.clearSelection).not.toHaveBeenCalled()
+    expect(cores.prepareLaunch).not.toHaveBeenCalled()
   })
 
   it.each(CHANGES)('has %s run on the copy: %j', async (name, args) => {
@@ -533,7 +536,7 @@ describe('record-start', () => {
     ['already-active', 'a recording is already live'],
     ['permission-missing', 'location access "All the time" is missing; grant it on the phone'],
     ['location-off', 'location is off; turn it on'],
-    ['app-behind', 'On Foot is not in front'],
+    ['app-behind', 'Lacet is not in front'],
   ] as const)('refuses rather than prompts: %s', async (outcome, reason) => {
     jest.mocked(cores.startRecording).mockResolvedValue(outcome)
     await expect(dispatch('record-start')).resolves.toEqual({ reply: 'refused', reason })
@@ -694,5 +697,43 @@ describe('every recording hook but start', () => {
       reason: 'the map must be in front, not /activity/save',
     })
     expect(calls).toEqual([])
+  })
+})
+
+describe('prepare-launch', () => {
+  it.each(['normal', 'still'])('gives the next launch the %s splash, and says so', async (splash) => {
+    await expect(dispatch('prepare-launch', { splash, holdMs: 0 })).resolves.toEqual({ reply: 'ok', data: { splash, holdMs: 0 } })
+    expect(cores.prepareLaunch).toHaveBeenCalledWith({ splash, holdMs: 0 })
+  })
+
+  it('holds its readiness back', async () => {
+    await dispatch('prepare-launch', { splash: 'normal', holdMs: 3000 })
+    expect(cores.prepareLaunch).toHaveBeenCalledWith({ splash: 'normal', holdMs: 3000 })
+  })
+
+  it('answers whatever screen is in front, and during an agent session', async () => {
+    anAgentSession(true)
+    await expect(dispatch('prepare-launch', { splash: 'still', holdMs: 0 }, '/settings')).resolves.toMatchObject({ reply: 'ok' })
+  })
+
+  it('is refused with the cause when Android refuses the splash', async () => {
+    cores.prepareLaunch.mockRejectedValue(new Error('the splash module is missing'))
+    await expect(dispatch('prepare-launch', { splash: 'still', holdMs: 0 })).resolves.toEqual({
+      reply: 'refused',
+      reason: 'the splash module is missing',
+    })
+  })
+
+  it.each([
+    [{ splash: 'first', holdMs: 0 }, 'splash must be "normal" or "still"'],
+    [{ holdMs: 0 }, 'splash must be "normal" or "still"'],
+    [{ splash: 'still' }, 'holdMs must be a whole number of milliseconds from 0 to 10000'],
+    [{ splash: 'still', holdMs: -1 }, 'holdMs must be a whole number of milliseconds from 0 to 10000'],
+    [{ splash: 'still', holdMs: 10001 }, 'holdMs must be a whole number of milliseconds from 0 to 10000'],
+    [{ splash: 'still', holdMs: 0.5 }, 'holdMs must be a whole number of milliseconds from 0 to 10000'],
+    [{ splash: 'still', holdMs: 0, times: 2 }, 'unknown arguments: times'],
+  ])('refuses the arguments %j', async (args, reason) => {
+    await expect(dispatch('prepare-launch', args)).resolves.toEqual({ reply: 'refused', reason })
+    expect(cores.prepareLaunch).not.toHaveBeenCalled()
   })
 })

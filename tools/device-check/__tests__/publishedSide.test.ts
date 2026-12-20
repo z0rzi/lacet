@@ -30,7 +30,7 @@ describe('the side the app publishes, as the phone prints it', () => {
     ['the file is empty', printed('2026-12-19 10:00:01', '2026-12-19 10:00:00', ''), 'the side it publishes is cut'],
     ["the file's time is missing", printed('', '2026-12-19 10:00:00'), 'the phone does not say when the side was published'],
     ["the file's time is no time", printed('Sat Dec 19', '2026-12-19 10:00:00'), 'the phone does not say when the side was published'],
-    ["the install's time is missing", `written=2026-12-19 10:00:01\nnow=${NOW_S}\n${COPY}\ninstalled=\n`, 'the phone does not say when On Foot was installed'],
+    ["the install's time is missing", `written=2026-12-19 10:00:01\nnow=${NOW_S}\n${COPY}\ninstalled=\n`, 'the phone does not say when Lacet was installed'],
     ["the phone's time is missing", printed('2026-12-19 10:00:01', '2026-12-19 10:00:00', COPY, ''), 'the phone does not say what time it is'],
     ['nothing was printed', '', 'the side it publishes is cut'],
   ])('cannot be read when %s, and says why', (_, output, unreadable) => {
@@ -82,7 +82,7 @@ describe('the shell line that reads it', () => {
   }
   const INSTALLED = `echo "    firstInstallTime=2026-01-01 00:00:00"; echo "    lastUpdateTime=2026-12-19 10:00:00"`
 
-  it('gives the file, its time and the install of On Foot in one go', () => {
+  it('gives the file, its time and the install of Lacet in one go', () => {
     expect(readSideCommand).not.toContain('\n')
     installed(`[ "$*" = 'package com.zorzi.onfootrn' ] || exit 1; ${INSTALLED}`)
     expect(read()).toBeNull()
@@ -136,6 +136,6 @@ describe('the shell line that reads it', () => {
   it('still ends well when the install cannot be read', () => {
     published(COPY, new Date(2026, 11, 19, 10, 0, 1))
     installed(`echo "Can't find service: package" >&2; exit 1`)
-    expect(read()).toEqual({ unreadable: 'the phone does not say when On Foot was installed' })
+    expect(read()).toEqual({ unreadable: 'the phone does not say when Lacet was installed' })
   })
 })

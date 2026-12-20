@@ -4,12 +4,13 @@ import { exactly, itemArgs, noArguments, num, options, screenPoint, usage, Usage
 import { entry } from './commandEntry'
 import { drag } from './drag'
 import { checkHold } from './dragPlan'
+import { checkWholeMs } from './duration'
 import { flick } from './flick'
 import { checkFlickMs, DEFAULT_FLICK_MS } from './flickPlan'
 import { frames } from './frames'
 import { checkBurst } from './framesPlan'
 import { hookData } from './hookData'
-import { listReport, stateReport } from './hookReply'
+import { listReport, preparedReport, stateReport } from './hookReply'
 import { back, clear, enter, typeText } from './keys'
 import { readLog } from './logCommand'
 import { crop, labels, scroll, shot, tap, waitFor, type TapOptions } from './look'
@@ -20,6 +21,11 @@ import type { ScrollDirection } from './scrollPlan'
 import { snapshot } from './snapshot'
 import { typingScript } from './typing'
 import { zoom } from './zoom'
+
+// The app's splashes (src/splash/nextSplash.ts) and the longest hold its hook takes, as the command
+// line spells them; the cross-check test holds the two together.
+export const SPLASHES = ['normal', 'still']
+export const LONGEST_HOLD_MS = 10_000
 
 // The commands that read the app, drive its screens, build it, or send the phone a raw adb
 // command.
@@ -240,7 +246,7 @@ export const APP_COMMANDS = {
     help: [
       "the app's state through a check hook: the screen in front, the selection, the",
       'map and follow modes, the recording phase and whether it is an agent session,',
-      "the build's identity; launches On Foot and waits until it has loaded when no",
+      "the build's identity; launches Lacet and waits until it has loaded when no",
       'hook answers',
     ],
     parse: noArguments('state'),
@@ -282,6 +288,26 @@ export const APP_COMMANDS = {
       await hookData('clear-selection')
       return 'selection cleared'
     },
+    step: true,
+    startsTheRecorder: true,
+    needs: 'copy',
+  }),
+  'prepare-launch': entry({
+    usage: 'prepare-launch normal|still [--hold MS]',
+    help: [
+      "the next launch's splash through a check hook, the launch animation or the still",
+      'lace, and how long its readiness is held back (0 by default, 10000 at most); it',
+      'serves one launch',
+    ],
+    parse: (args: string[]) => {
+      const { values, positionals } = options(args, { hold: { type: 'string' } })
+      const [splash] = exactly(positionals, 1, 'prepare-launch normal|still')
+      if (!SPLASHES.includes(splash)) throw new UsageError('expected prepare-launch normal|still')
+      const holdMs = num(values.hold, 'hold') ?? 0
+      usage(() => checkWholeMs('--hold', holdMs, 0, LONGEST_HOLD_MS))
+      return { splash, holdMs }
+    },
+    run: async (c) => preparedReport(await hookData('prepare-launch', { splash: c.splash, holdMs: c.holdMs })),
     step: true,
     startsTheRecorder: true,
     needs: 'copy',
@@ -381,7 +407,7 @@ export const APP_COMMANDS = {
     usage: 'native-errors',
     help: [
       "Mapbox layer/source, ReactNativeJS and FATAL lines from logcat since",
-      "On Foot's process started, positions redacted; exits 1 on any",
+      "Lacet's process started, positions redacted; exits 1 on any",
     ],
     parse: noArguments('native-errors'),
     run: async () => {

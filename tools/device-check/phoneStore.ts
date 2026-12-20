@@ -8,7 +8,8 @@ import { readSaved, save } from './savedJson'
 // What the toolkit keeps per phone, not per worktree: the reservation (`reservation.ts`), the walk's
 // mark, the lock of the walk that moves, the recorder's lock and capture, and the locks of a reader
 // or recorder start. Every agent on this machine sees the same ones, so one agent has the phone at a
-// time and each process is started once.
+// time and each process is started once. That holds only while every checkout gives the folder the
+// same name.
 export const PHONES_DIR = join(process.env.XDG_RUNTIME_DIR ?? tmpdir(), 'on-foot-device-check')
 
 export interface WalkState {

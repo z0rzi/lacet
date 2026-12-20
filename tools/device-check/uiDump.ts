@@ -69,7 +69,7 @@ export function labelsOf(node: UiNode): string[] {
   return [readable(node.desc), readable(node.text)].filter((l) => l.length > 0)
 }
 
-// On Foot's text inputs report the platform's text field class.
+// Lacet's text inputs report the platform's text field class.
 export const isEditable = (node: UiNode) => node.className === 'android.widget.EditText'
 
 const within = (inner: Bounds, outer: Bounds) =>

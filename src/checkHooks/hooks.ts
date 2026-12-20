@@ -11,6 +11,7 @@ import type { LoadedRecording } from '../recording/mapRecording'
 import type { CaptureCheck } from '../recording/recordingController'
 import type { RecordingPhase } from '../recording/recordingPhase'
 import { DEFAULT_SPORT, SPORT_CODES, type Sport } from '../sport/sport'
+import type { Splash } from '../splash'
 import type { Selection } from '../store/mapStore'
 import { DIFFICULTIES } from '../trails/difficulty'
 import { gpxImportAlert, type GpxImportFailure } from '../trails/importAlerts'
@@ -72,6 +73,12 @@ interface HookFolderImport {
   sport: Sport
 }
 
+// What the next launch is asked for: its splash, and how long the app's readiness is held back.
+export interface PreparedLaunch {
+  splash: Splash
+  holdMs: number
+}
+
 // What the hooks call in the app, the screens' own functions: injected, so a test fakes them.
 export interface Cores {
   // The side of the data the app is on.
@@ -110,6 +117,7 @@ export interface Cores {
   stopForSave(): Promise<void>
   loadRecording(): Promise<LoadedRecording | null>
   saveRecording(recording: LoadedRecording, fields: ActivityFormFields): Promise<number>
+  prepareLaunch(launch: PreparedLaunch): Promise<void>
 }
 
 const isInteger = (value: unknown): value is number => Number.isInteger(value)
@@ -206,7 +214,7 @@ const CAPTURE_REFUSALS: Record<CaptureCheckRefusal | 'already-active', string> =
   'already-active': 'a recording is already live',
   'permission-missing': 'location access "All the time" is missing; grant it on the phone',
   'location-off': 'location is off; turn it on',
-  'app-behind': 'On Foot is not in front',
+  'app-behind': 'Lacet is not in front',
 }
 
 const liveSessionId = (cores: Cores) => cores.liveSession()?.id
@@ -243,6 +251,19 @@ function saveArguments(args: Record<string, unknown>): SaveArguments {
   noOtherArguments(rest, LINKS_FIELDS.map((field) => field.code))
   const links = byLinks((field) => givenNames(rest[field.code], field.code))
   return { name: givenName(name), effort: givenEffort(effort), sport: givenSport(chosen), links }
+}
+
+// Android 12 stops a splash's animation after 10 s.
+const LONGEST_HOLD_MS = 10_000
+
+function launchArguments(args: Record<string, unknown>): PreparedLaunch {
+  const { splash, holdMs, ...rest } = args
+  noOtherArguments(rest)
+  if (splash !== 'normal' && splash !== 'still') throw new Error('splash must be "normal" or "still"')
+  if (typeof holdMs !== 'number' || !Number.isInteger(holdMs) || holdMs < 0 || holdMs > LONGEST_HOLD_MS) {
+    throw new Error(`holdMs must be a whole number of milliseconds from 0 to ${LONGEST_HOLD_MS}`)
+  }
+  return { splash, holdMs }
 }
 
 // Every hook the app answers, by the name the toolkit sends.
@@ -380,6 +401,14 @@ export const HOOKS: Record<string, Hook<Cores>> = {
     run: async (request, cores) => {
       const imported = await cores.importTrail(request)
       return imported.ok ? ok({ id: imported.id, name: request.name }) : refused(`the GPX is not imported: ${gpxImportAlert(imported.failure).message}`)
+    },
+  }),
+  'prepare-launch': hook<PreparedLaunch, Cores>({
+    parse: launchArguments,
+    guards: [onCheckCopy],
+    run: async (launch, cores) => {
+      await cores.prepareLaunch(launch)
+      return ok(launch)
     },
   }),
 }

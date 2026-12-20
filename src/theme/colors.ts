@@ -45,6 +45,9 @@ export interface AppColors {
   danger: string
   // The lit stars of a rating and the rating badges.
   rating: string
+  // The rain and the wind of an activity's weather.
+  weatherRain: string
+  weatherWind: string
   slopeSteep: string
   slopeRough: string
   slopeUphill: string
@@ -62,8 +65,8 @@ function withAlpha(hex: string, alpha: number): string {
 
 const SWITCH_TRACK_ON_ALPHA = 0.5
 
-const lightAccent = '#2196F3'
-const darkAccent = '#42A5F5'
+const lightAccent = '#3B6B45'
+const darkAccent = '#8FC295'
 
 export const lightColors: AppColors = {
   background: '#FAFAFA',
@@ -89,7 +92,7 @@ export const lightColors: AppColors = {
   controlContent: '#1C1B1F',
   controlAccent: lightAccent,
   onControlAccent: '#FFFFFF',
-  controlAccentProgress: '#1565C0',
+  controlAccentProgress: '#2B5034',
   switchThumbOn: lightAccent,
   switchThumbOff: '#FAFAFA',
   switchTrackOn: withAlpha(lightAccent, SWITCH_TRACK_ON_ALPHA),
@@ -101,6 +104,8 @@ export const lightColors: AppColors = {
   warning: '#E65100',
   danger: '#C62828',
   rating: '#FFA000',
+  weatherRain: '#2196F3',
+  weatherWind: '#1565C0',
   slopeSteep: '#000000',
   slopeRough: '#D32F2F',
   slopeUphill: '#F57C00',
@@ -133,7 +138,7 @@ export const darkColors: AppColors = {
   controlContent: '#FFFFFF',
   controlAccent: darkAccent,
   onControlAccent: '#1E1E1E',
-  controlAccentProgress: '#90CAF9',
+  controlAccentProgress: '#B5DDB9',
   switchThumbOn: darkAccent,
   switchThumbOff: '#BDBDBD',
   switchTrackOn: withAlpha(darkAccent, SWITCH_TRACK_ON_ALPHA),
@@ -145,6 +150,8 @@ export const darkColors: AppColors = {
   warning: '#FFA726',
   danger: '#EF5350',
   rating: '#FFCA28',
+  weatherRain: '#42A5F5',
+  weatherWind: '#90CAF9',
   slopeSteep: '#000000',
   slopeRough: '#EF5350',
   slopeUphill: '#FFB74D',

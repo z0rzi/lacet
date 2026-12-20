@@ -1,6 +1,6 @@
 import { shell, sleep } from './adb'
 import { broadcastCommand, isBusy, parseBroadcast } from './hookReply'
-import { launchOnFoot, onFootInFront } from './screen'
+import { appInFront, launchApp } from './screen'
 import { sendHook, type HookIo } from './sendHook'
 
 // Past the receiver's 8 s deadline, so `am broadcast` returns before adb is given up on.
@@ -8,8 +8,8 @@ const BROADCAST_TIMEOUT_MS = 15_000
 
 const phone: HookIo = {
   broadcast: async (hook, args) => parseBroadcast(await shell(broadcastCommand(hook, args), BROADCAST_TIMEOUT_MS)),
-  launch: launchOnFoot,
-  onFootInFront,
+  launch: launchApp,
+  appInFront,
   sleep,
   now: Date.now,
 }

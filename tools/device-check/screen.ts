@@ -8,8 +8,8 @@ async function foreground(): Promise<Foreground> {
   return classifyForeground(await shell('dumpsys activity activities | grep topResumedActivity || true'))
 }
 
-export async function onFootInFront(): Promise<boolean> {
-  return (await foreground()).kind === 'on-foot'
+export async function appInFront(): Promise<boolean> {
+  return (await foreground()).kind === 'app'
 }
 
 export const UNREADABLE_FRONT = 'cannot tell which app is in front (screen off or locked?)'
@@ -18,7 +18,7 @@ export const UNREADABLE_FRONT = 'cannot tell which app is in front (screen off o
 // is resumed, which a switch between two activities also shows for a moment.
 export async function allowedForeground(): Promise<Extract<Foreground, { activity: string }> | null> {
   const front = await foreground()
-  if (front.kind === 'other') throw new Error(`another app is in front (${front.activity}): bring On Foot back first`)
+  if (front.kind === 'other') throw new Error(`another app is in front (${front.activity}): bring Lacet back first`)
   return front.kind === 'unreadable' ? null : front
 }
 
@@ -28,17 +28,17 @@ export async function requireForeground(): Promise<Extract<Foreground, { activit
   return front
 }
 
-export async function requireOnFoot(): Promise<void> {
+export async function requireApp(): Promise<void> {
   const front = await requireForeground()
-  if (front.kind !== 'on-foot') throw new Error(`On Foot must be in front, not ${front.activity}`)
+  if (front.kind !== 'app') throw new Error(`Lacet must be in front, not ${front.activity}`)
 }
 
 export async function fixIntake(): Promise<FixIntake> {
   return classifyServices(await shell(`dumpsys activity services ${APP_PACKAGE}`))
 }
 
-// On Foot in front as its launcher icon opens it: started if dead, its task brought back if not.
-export async function launchOnFoot(): Promise<void> {
+// Lacet in front as its launcher icon opens it: started if dead, its task brought back if not.
+export async function launchApp(): Promise<void> {
   await shell(`monkey -p ${APP_PACKAGE} -c android.intent.category.LAUNCHER 1`)
 }
 

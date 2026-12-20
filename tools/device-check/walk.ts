@@ -62,8 +62,8 @@ function parseMark(value: string, route: Route): number {
 // it would draw a straight line into the track under check.
 async function refuseJumpWhileTakingFixes(what: string): Promise<void> {
   const intake = await fixIntake()
-  if (intake === 'taking-fixes') throw new Error(`${what} refused: On Foot is recording. Pause first, or walk there at --pace fast`)
-  if (intake === 'unreadable') throw new Error(`${what} refused: cannot read whether On Foot is recording`)
+  if (intake === 'taking-fixes') throw new Error(`${what} refused: Lacet is recording. Pause first, or walk there at --pace fast`)
+  if (intake === 'unreadable') throw new Error(`${what} refused: cannot read whether Lacet is recording`)
 }
 
 const NEW_ROUTE_JUMP = 'a walk on a new route, which starts with a jump to the route start, is'

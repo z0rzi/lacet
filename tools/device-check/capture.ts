@@ -78,8 +78,8 @@ export function captureReport(capture: string, areas: string[], createdAt: Date,
   const scope = areas.length === 0 ? '' : ` in ${areas.join(', ')}`
   const began = `the recording began at ${entries[0]?.time ?? hostTime(createdAt)}`
   const where = `capture: ${path}`
-  if (entries.length === 0) return `no On Foot log entries since ${began}: the installed build may predate the mirror (\`build-has OnFootLog\`)\n${where}`
-  if (kept.length === 0) return `no On Foot log entries${scope} among the ${entries.length} since ${began}\n${where}`
+  if (entries.length === 0) return `no Lacet log entries since ${began}: the installed build may predate the mirror (\`build-has OnFootLog\`)\n${where}`
+  if (kept.length === 0) return `no Lacet log entries${scope} among the ${entries.length} since ${began}\n${where}`
   const lines: string[] = []
   let pid: number | null = null
   for (const item of items) {

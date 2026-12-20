@@ -7,17 +7,17 @@ export const APP_PACKAGE = 'com.zorzi.onfootrn'
 export const HOOK_FOLDER = `/sdcard/Android/data/${APP_PACKAGE}/files/hooks`
 
 export type Foreground =
-  | { kind: 'on-foot' | 'picker' | 'share-sheet' | 'other'; activity: string }
+  | { kind: 'app' | 'picker' | 'share-sheet' | 'other'; activity: string }
   | { kind: 'unreadable' }
 
-// From `dumpsys activity activities`: the resumed activity, and whether it is On Foot or a system
-// screen On Foot opened (the file picker, the share sheet). Anything else is the owner's.
+// From `dumpsys activity activities`: the resumed activity, and whether it is Lacet or a system
+// screen Lacet opened (the file picker, the share sheet). Anything else is the owner's.
 export function classifyForeground(dumpsysActivities: string): Foreground {
   const m = dumpsysActivities.match(/topResumedActivity=ActivityRecord\{\S+ u\d+ ([^\s}]+)/)
   if (!m) return { kind: 'unreadable' }
   const activity = m[1]
   const [pkg, cls] = activity.split('/')
-  if (pkg === APP_PACKAGE) return { kind: 'on-foot', activity }
+  if (pkg === APP_PACKAGE) return { kind: 'app', activity }
   if (pkg.endsWith('.documentsui')) return { kind: 'picker', activity }
   if (cls.endsWith('.ChooserActivity')) return { kind: 'share-sheet', activity }
   return { kind: 'other', activity }

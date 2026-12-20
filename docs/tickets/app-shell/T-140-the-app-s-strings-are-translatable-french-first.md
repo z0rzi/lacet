@@ -5,7 +5,7 @@ triage: needs-grilling
 priority: next
 origin: agent
 filed: 2026-11-28
-blocked_by: [T-137]
+blocked_by: []
 ---
 # T-140: the app's strings are translatable, French first
 

@@ -15,7 +15,7 @@ async function publishedSide(): Promise<PublishedSide | null> {
   for (let reads = 1; ; reads++) {
     const published = publishedSideIn(await shell(readSideCommand))
     if (published === null || !('unreadable' in published)) return published
-    if (reads === READS) throw new Error(`cannot read which data On Foot is on: ${published.unreadable}`)
+    if (reads === READS) throw new Error(`cannot read which data Lacet is on: ${published.unreadable}`)
     await sleep(READ_AGAIN_MS)
   }
 }
@@ -158,7 +158,7 @@ async function untilOn(side: Side): Promise<PublishedSide> {
       if (!passes(error)) throw error
       seen = (error as Error).message
     }
-    if (Date.now() >= deadline) throw new Error(`On Foot did not restart on the ${side === 'copy' ? 'check copy' : "owner's data"} within ${RESTART_BOUND_MS / 1000} s: ${seen}`)
+    if (Date.now() >= deadline) throw new Error(`Lacet did not restart on the ${side === 'copy' ? 'check copy' : "owner's data"} within ${RESTART_BOUND_MS / 1000} s: ${seen}`)
     await sleep(POLL_MS)
   }
 }
@@ -195,7 +195,7 @@ export async function putOnCopy(own: CheckCopy | null, print: (line: string) => 
   const kept = await keptByOwner()
   if (kept !== null) throw new Error(kept)
   const { published } = await changeSide('make-copy', 'copy')
-  if (published.since === null) throw new Error('On Foot does not say since when its check copy is open')
+  if (published.since === null) throw new Error('Lacet does not say since when its check copy is open')
   return published.since
 }
 

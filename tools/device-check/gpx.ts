@@ -58,7 +58,7 @@ export function writeGpx(name: string, points: RoutePoint[]): string {
   })
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<gpx version="1.1" creator="on-foot device-check" xmlns="http://www.topografix.com/GPX/1/1">',
+    '<gpx version="1.1" creator="lacet device-check" xmlns="http://www.topografix.com/GPX/1/1">',
     `<trk><name>${escapeXml(name)}</name><trkseg>`,
     ...trkpts,
     '</trkseg></trk>',

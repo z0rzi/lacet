@@ -8,7 +8,7 @@ export const RECORDING_OPTIONS: BackgroundTrackingOptions = {
   batch: { intervalMs: 15000, distanceM: 50 },
   activity: 'fitness',
   notification: {
-    title: 'On Foot',
+    title: 'Lacet',
     body: 'Recording your activity',
     color: lightColors.controlAccent,
   },

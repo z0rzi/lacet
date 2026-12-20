@@ -133,13 +133,13 @@ describe("log's report", () => {
   it('says an area has no entry among those recorded', () => {
     const uncut = entries.filter((e) => e.area !== null).map(captureLine).join('\n')
     expect(captureReport(uncut, ['capture'], createdAt, PATH)).toBe(
-      `no On Foot log entries in capture among the 3 since the recording began at 11-15 09:12:01.640\ncapture: ${PATH}`,
+      `no Lacet log entries in capture among the 3 since the recording began at 11-15 09:12:01.640\ncapture: ${PATH}`,
     )
   })
 
   it('dates an empty recording from its start and points at the build', () => {
     expect(captureReport('', [], createdAt, PATH)).toBe(
-      `no On Foot log entries since the recording began at 11-15 09:11:30.000: the installed build may predate the mirror (\`build-has OnFootLog\`)\ncapture: ${PATH}`,
+      `no Lacet log entries since the recording began at 11-15 09:11:30.000: the installed build may predate the mirror (\`build-has OnFootLog\`)\ncapture: ${PATH}`,
     )
   })
 })

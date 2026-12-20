@@ -33,7 +33,7 @@ describe('recordingWarning', () => {
   })
   it('explains a missing permission, and offers a retry', () => {
     expect(recordingWarning({ kind: 'not-capturing', fault: 'permission-missing' })).toEqual({
-      text: 'Not recording location · Allow location access for On Foot in Settings.',
+      text: 'Not recording location · Allow location access for Lacet in Settings.',
       retry: true,
     })
   })

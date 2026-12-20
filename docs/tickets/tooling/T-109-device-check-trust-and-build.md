@@ -50,9 +50,9 @@ re-run is dropped from it.
 
 **Summary:** The device-check toolkit has a guarded way home, so a check never sends a raw Home key.
 
-**Current behaviour:** `back`, `type` and `scroll` run behind the foreground guard, but nothing leaves On Foot; the skill allows raw `input` only for the app switcher and waking the screen, and an agent left the app with the raw Home key three times in the 2026-11-15 trial.
+**Current behaviour:** `back`, `type` and `scroll` run behind the foreground guard, but nothing leaves Lacet; the skill allows raw `input` only for the app switcher and waking the screen, and an agent left the app with the raw Home key three times in the 2026-11-15 trial.
 
-**Desired behaviour:** a `devcheck home` command that refuses, like the other screen commands, when another app is in front; otherwise sends Home and waits for On Foot to leave the foreground, then reports what is in front. It is a `do` step like `back`. The device-check skill lists it, and its rule on raw input stays as it is.
+**Desired behaviour:** a `devcheck home` command that refuses, like the other screen commands, when another app is in front; otherwise sends Home and waits for Lacet to leave the foreground, then reports what is in front. It is a `do` step like `back`. The device-check skill lists it, and its rule on raw input stays as it is.
 
 **Key interfaces:**
 - `commandLine.ts` / `cli.ts` (`tools/device-check/`): the new command and its `do` step
@@ -60,7 +60,7 @@ re-run is dropped from it.
 
 **Acceptance criteria:**
 - [ ] Test-first: `home` with another app in front is refused without sending a key
-- [ ] `home` with On Foot in front sends Home, then reports the app now in front
+- [ ] `home` with Lacet in front sends Home, then reports the app now in front
 - [ ] `do` accepts `home` as a step
 - [ ] The skill's command table and `do` list name it
 - [ ] `npm run verify` green

@@ -21,9 +21,9 @@ function weatherColor(weather: Weather, colors: AppColors): string {
   switch (weather) {
     case 'sunny': return colors.warning
     case 'cloudy': return colors.onSurfaceVariant
-    case 'rain': return colors.controlAccent
+    case 'rain': return colors.weatherRain
     case 'snow': return colors.onSurface
-    case 'wind': return colors.controlAccentProgress
+    case 'wind': return colors.weatherWind
   }
 }
 

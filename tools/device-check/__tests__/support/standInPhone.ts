@@ -44,7 +44,7 @@ export const sentIn = (calls: string[]) => calls.filter((call) => !ASIDE.some((a
 export type StandInPhone = ReturnType<typeof standInPhone>
 
 // The toolkit's real command line, with a stand-in for adb that knows one phone, plugged in or not,
-// with On Foot on the owner's data. `onOtherCalls` is the shell script it runs for the calls that
+// with Lacet on the owner's data. `onOtherCalls` is the shell script it runs for the calls that
 // neither look for the phone, nor come from the recorder, nor ask anything of the app.
 export function standInPhone(onOtherCalls = ':') {
   const dir = mkdtempSync(join(tmpdir(), 'devcheck-phone-'))

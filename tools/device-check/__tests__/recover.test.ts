@@ -50,7 +50,7 @@ describe('recover', () => {
     phone.leftOnCopies([{ copy: LAST, activities: [HIKE], unsavedRecording: false }, { copy: middle }, { copy: FIRST, activities: [WALK], unsavedRecording: false }])
     expect(await recover()).toMatchObject({
       code: 0,
-      stdout: expect.stringMatching(/^1: "Morning hike".*\n2: "To the shop".*\nnot read, the copy of 2026-12-18: On Foot gave no reply.*\n$/) as string,
+      stdout: expect.stringMatching(/^1: "Morning hike".*\n2: "To the shop".*\nnot read, the copy of 2026-12-18: Lacet gave no reply.*\n$/) as string,
     })
   }, 30_000)
 
@@ -60,7 +60,7 @@ describe('recover', () => {
     const { code, stdout } = await recover()
     expect(code).toBe(0)
     expect(stdout).toContain('1: "Morning hike"')
-    expect(stdout).toContain('not read, the copy of 2026-12-12: not asked for: On Foot stopped answering on another copy')
+    expect(stdout).toContain('not read, the copy of 2026-12-12: not asked for: Lacet stopped answering on another copy')
   }, 60_000)
 
   it('does not say that nothing is left when a copy was not read', async () => {

@@ -1,6 +1,6 @@
 ---
 name: device-check
-description: Drive the owner's plugged-in Android phone over adb to check On Foot's runtime behaviour (screens, map, puck and camera, recording, persisted data), including faking a walk with mock GPS. Use for any device check or device verification, or when a behaviour needs the real app on the real phone, or when the owner wants back a hike lost on a check copy (`devcheck recover`). Dispatching one to another agent: brief it with a check plan (`.claude/skills/device-check/BRIEF.md`).
+description: Drive the owner's plugged-in Android phone over adb to check Lacet's runtime behaviour (screens, map, puck and camera, recording, persisted data), including faking a walk with mock GPS. Use for any device check or device verification, or when a behaviour needs the real app on the real phone, or when the owner wants back a hike lost on a check copy (`devcheck recover`). Dispatching one to another agent: brief it with a check plan (`.claude/skills/device-check/BRIEF.md`).
 ---
 
 # Device check
@@ -55,7 +55,8 @@ never read or touch the screen. They are the **stage**: everything a check needs
 behaviour it is about.
 
 - **Set up**: `import-gpx` a trail, `record start|pause|resume|save|discard` a recording,
-  `select` or `clear-selection` what the map shows, `delete` an item.
+  `select` or `clear-selection` what the map shows, `delete` an item, `prepare-launch` the splash and
+  the slowness of the next launch.
 - **Read**: `state` for where the app stands (the screen in front, the data it is on, the selection,
   the map and follow modes, the recording, the build), `list` for the ids of the trails or the
   activities, `snapshot` for what the app persisted.
@@ -70,11 +71,11 @@ A hook's command prints the hook's result, or fails with one of:
 - `<hook> refused: <reason>`: the app's own rule refused it and did nothing. The reason is
   evidence; the rules are in the command table. Off a check copy, the app refuses every hook that
   changes anything, `recover`'s aside, whatever the toolkit asks.
-- `On Foot was not ready within 30 s: still loading …`: the toolkit waited through the app's
+- `Lacet was not ready within 30 s: still loading …`: the toolkit waited through the app's
   `not-ready` (stores, offline packs, recording state) and the bound ran out.
 - `no check-hook dispatcher answered`: the installed build has no hooks; build (Preflight). It
-  comes within 10 s of On Foot in front, not at the 30 s bound.
-- `On Foot gave no reply within its deadline`: the hook may have run; read `state` before sending
+  comes within 10 s of Lacet in front, not at the 30 s bound.
+- `Lacet gave no reply within its deadline`: the hook may have run; read `state` before sending
   it again.
 
 Each hook writes one `hooks` line to the debug log, `hook <name> ok|refused|not-ready|busy|failed`,
@@ -101,7 +102,7 @@ Report those as `owner to verify` and never claim them.
    a check copy` gives you the phone all the same: the Preflight's build makes the copy. Done when you
    have a code.
 3. **Preflight.** Name the build on the phone, and build only when it lacks the change.
-   - `devcheck state`. It launches On Foot when no hook answers and waits until it has loaded;
+   - `devcheck state`. It launches Lacet when no hook answers and waits until it has loaded;
      its `data:` line says `check copy`, and its `build:` line is the installed build's identity
      (commit, uncommitted changes, native fingerprint). `no check-hook dispatcher answered` or
      `build: no identity`: build.
@@ -109,7 +110,7 @@ Report those as `owner to verify` and never claim them.
      checkout, uncommitted changes included). It reads the identity from `state`, or, on a build
      without hooks, the one the build logged at its last launch, and says `holds`, `does not hold`
      (build) or `cannot tell`. `cannot tell` because the capture holds no launch, or one older than
-     the install: relaunch On Foot (Rules) and run it again; for any other reason: build. A build
+     the install: relaunch Lacet (Rules) and run it again; for any other reason: build. A build
      made with uncommitted changes holds them only while the working tree stands on the same
      commit with the same changes.
    - **Build** in the background with
@@ -226,9 +227,10 @@ only the reservation.
 | `record save <name> [--effort Easy\|Moderate\|Hard\|Max] [--sport walk\|hike\|run\|trail-run\|ride] [--with <name>]... [--tag <name>]...` | hook: saves the paused recording as `<name>` (no effort unless `--effort` gives one), with the recording's sport unless `--sport` replaces it, with the companion each `--with` names and the tag each `--tag` names (none without), linked to the trail shown, and shows it on the map; prints the new activity's id; leaves the last sport used as it is, as `start` does; refused like the other `record` commands, and unless paused |
 | `delete trail\|activity <id>` | hook: deletes one item by its id, a trail with its offline map unless that is the owner's, its activities kept; refused unless the map is in front |
 | `release` | cleans the phone and gives it back: stops the mock position and a moving walk; throws the check copy away, a live recording saved on it first, and waits for the app on the owner's data; stops the reader and the recorder and keeps the capture; empties the hook folder; deletes every staged GPX from the Download folder, naming any it could not, and every snapshot from the evidence. A step that fails is named, and the phone is freed all the same (exit 1). Refused while another command runs under the same code (a build), a walk aside |
-| `state` | hook: one reading a line: the screen in front (its route, `/` for the map), the data the app is on (`check copy` or `the owner's`), the selection, the map and follow modes, the recording phase and whether it is an agent session, the build's identity; launches On Foot and waits until it has loaded when no hook answers |
+| `state` | hook: one reading a line: the screen in front (its route, `/` for the map), the data the app is on (`check copy` or `the owner's`), the selection, the map and follow modes, the recording phase and whether it is an agent session, the build's identity; launches Lacet and waits until it has loaded when no hook answers |
 | `list trails\|activities` | hook: how many trails (or activities) the app holds and the id of each, the owner's and yours, with no name; answered on any screen and while recording |
 | `select trail\|activity <id>` / `clear-selection` | hook: shows the trail or activity on the map as its list row does / shows nothing; refused while recording or paused, and on an id the list does not hold |
+| `prepare-launch normal\|still [--hold MS]` | hook: the splash of the next launch, the launch animation (`normal`) or the still lace (`still`), and how long the app's readiness is held back once it is ready (0 by default, 10000 at most), the splash staying up meanwhile; prints both; answered on any screen. The next launch uses it up (Looking and driving, with the exceptions) |
 | `snapshot` | hook: the app's database (a consistent copy) and its stored preferences (JSON, the last camera left out) into the evidence folder as `NN-snapshot.db` and `NN-snapshot.preferences.json`, deleted on the phone; prints both paths; query the database with `sqlite3` |
 | `labels` | the labels on screen in one line and the time the read took; no file, no screenshot |
 | `shot <name>` | screenshot, half-width copy, dump and the same labels line |
@@ -249,14 +251,14 @@ only the reservation.
 | `build-has <string>` / `build-has --commit <rev>` | whether the installed JS bundle holds the string, for a build older than identities / whether the installed build holds the commit, from the identity `state` gives, or on a build without hooks the capture's last launch |
 | `log [--area AREA]...` | the debug log's entries recorded since the check's first command, every process, oldest first, a header line opening each process and the gaps in place, then the capture's path; `--area` keeps one area (repeat it) |
 | `native-errors` | Mapbox source/layer, `ReactNativeJS` and FATAL lines since the app's process started, positions redacted; exits 1 on any |
-| `do '<step>'...` | runs steps in order in one command, each a quoted command line (`state`, `list`, `select`, `clear-selection`, `snapshot`, `tap`, `wait-for`, `labels`, `shot`, `frames`, `crop`, `zoom`, `scroll`, `drag`, `flick`, `back`, `type`, `clear`, `enter`, `log`), each under a `[n/N]` header; every step is checked before the first runs, and the first failure ends the list with that step's exit code and the count not run |
+| `do '<step>'...` | runs steps in order in one command, each a quoted command line (`state`, `list`, `select`, `clear-selection`, `prepare-launch`, `snapshot`, `tap`, `wait-for`, `labels`, `shot`, `frames`, `crop`, `zoom`, `scroll`, `drag`, `flick`, `back`, `type`, `clear`, `enter`, `log`), each under a `[n/N]` header; every step is checked before the first runs, and the first failure ends the list with that step's exit code and the count not run |
 | `video <name> [--tail MS] '<step>'...` | records the screen with scrcpy, from the PC, at up to 60 fps (a frame only when the screen changes) to `NN-name.mp4` while the steps run as `do` runs them, then MS more (1000 by default); prints each step's start in seconds into the video, then the video's path, frame count and length; keeps the video when a step fails, deletes it when it ends on another app; needs `scrcpy` on PATH (`nix-shell -p scrcpy`) |
 
 Evidence lands in `.scratch/device-checks/<YYYY-MM-DD>/`, numbered in order.
 
 Every read of the screen (`labels`, `shot`, `tap`, `wait-for`, `scroll`, `drag`, `back`, `enter`) goes
 through the **reader**, the Appium UiAutomator2 server on the phone, which reads any screen in well under a
-second, while On Foot records and while a walk moves too; a hook never uses it. A read starts it
+second, while Lacet records and while a walk moves too; a hook never uses it. A read starts it
 when it does not answer (`reader … started in N s` on stderr; a restart mid-check is worth a line
 in the report when it repeats), and `release` stops it. A reader that answers but cannot read, as
 after an `adb install -r` or a USB replug, is restarted once (`reader was answering its status but
@@ -303,7 +305,7 @@ label, named.
   sending no key, unless a text field has the focus, so tap the field before you `type` into it;
   it returns once the text is sent, without a read after, and adds to what the field holds: `clear`
   first empties it, refused as `type` is. `enter` refuses as `type` does, then
-  waits for the screen to settle as `back` does. `back` on the map leaves On Foot and
+  waits for the screen to settle as `back` does. `back` on the map leaves Lacet and
   fails with another app in front: relaunch it (Rules).
 - **Batch with `do`** once you know the next steps: one call for the list, every step checked
   before the first runs, and the first failure ends it with that step's output, so no step acts
@@ -320,6 +322,17 @@ label, named.
   times it prints place each step in the video. Split it with `ffmpeg -i <video> -fps_mode
   passthrough <dir>/%04d.png` and read the frames around a step, or measure them with a script.
   What it shows is evidence; how the gesture feels stays the owner's.
+- **Choose a launch with `prepare-launch`**, sent at any moment of the launch before: it holds until
+  the next launch, unless a recording starts or ends in between, when the app chooses the splash
+  again. That next launch uses it up: the app chooses for the one after 3 s after the map may show
+  (after the hold, with one), or as the app is left when that comes first. A launch that ends before
+  either, by a crash or a `force-stop`, leaves its splash to the one after. Close the app with the
+  swipe from the app switcher (Rules), since Android ignores the choice, and shows `normal`, for an
+  app whose process died while its card stayed there. The hold needs a process that starts with the
+  launch: a swipe during a recording leaves the process alive, and nothing is held back then. A
+  change of side (`reserve`, `release`, a `build` that makes a new copy) restarts the app's JavaScript
+  with no splash and uses both up: prepare after it. Hooks answer during the hold, with the splash
+  still up.
 - **Pinch through `zoom`.** `zoom in --at 540,1200` writes two fingers to the touchscreen it
   finds in `getevent -pl`, scaled to that panel's own ranges; `--steps` sets how many moves.
 - **Scroll with `scroll down` and `scroll up`**, for a claim about a list's screen or a long read
@@ -367,7 +380,7 @@ fused location, the source both the puck and recording read, so the app sees onl
 - **Between moves the phone stands still on its own**: Appium repeats the last fix every 2 s, and
   the last fix of a move carries no speed. Nothing of yours keeps running.
 - **A jump** (`walk jump`, or the first move on a new route, which starts with a jump to its start)
-  is refused while On Foot records: the fix gate recovers to a seek after two good fixes, so it
+  is refused while Lacet records: the fix gate recovers to a seek after two good fixes, so it
   would draw a straight line into the track under check. Pause, jump, then resume (a resume opens
   a new segment), or walk there at `fast`.
 - One walk at a time: a second move is refused while one runs, and `walk stop` ends a moving walk only

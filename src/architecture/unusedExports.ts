@@ -19,6 +19,7 @@ const PRE_EXISTING = 'pre-existing, triage'
 const FIXTURE_TYPE = "an exported function's input, which its tests type their fixtures with"
 const HOOK_CORE = 'the work behind the hook in the same file, tested directly as hooks are not'
 const MAPPING_CORE = 'the summary mapping the full-row mappers in the same file build on, tested directly'
+const LACE_COMMAND = "read by the command that makes the lace's files (tools/lace/) or by app.config.ts, which the scan leaves out"
 
 export const UNUSED_EXPORT_EXEMPT: UnusedExportExemption[] = [
   {
@@ -70,6 +71,15 @@ export const UNUSED_EXPORT_EXEMPT: UnusedExportExemption[] = [
   { path: 'src/features/elevation/svg.ts', name: 'BandLine', rationale: PRE_EXISTING },
   { path: 'src/features/elevation/svg.ts', name: 'BandTop', rationale: PRE_EXISTING },
   { path: 'src/features/elevation/svg.ts', name: 'PlotScale', rationale: PRE_EXISTING },
+  { path: 'src/lace/bow.ts', name: 'farEnd', rationale: LACE_COMMAND },
+  { path: 'src/lace/bow.ts', name: 'moved', rationale: LACE_COMMAND },
+  { path: 'src/lace/bow.ts', name: 'turned', rationale: LACE_COMMAND },
+  { path: 'src/lace/frame.ts', name: 'FrameStroke', rationale: LACE_COMMAND },
+  { path: 'src/lace/geometry.ts', name: 'LACE', rationale: LACE_COMMAND },
+  { path: 'src/lace/looks.ts', name: 'laceLooks', rationale: LACE_COMMAND },
+  { path: 'src/lace/motion.ts', name: 'LaceSequence', rationale: LACE_COMMAND },
+  { path: 'src/lace/motion.ts', name: 'launchSequence', rationale: LACE_COMMAND },
+  { path: 'src/lace/motion.ts', name: 'loadingSequence', rationale: LACE_COMMAND },
   {
     path: 'src/fields/storedFields.ts',
     name: 'FIELDS',

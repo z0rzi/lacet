@@ -31,7 +31,7 @@ async function goBackAndRestart(asked: Asked): Promise<void> {
     await restartOnOtherSide()
   } catch (error) {
     logEvent('error', 'error', "the way back to the owner's data failed", { errorClass: errorClass(error) })
-    showToast('On Foot could not go back to your data. Tap again, or close it and open it again.')
+    showToast('Lacet could not go back to your data. Tap again, or close it and open it again.')
   }
 }
 

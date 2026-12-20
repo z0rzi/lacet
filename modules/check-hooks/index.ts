@@ -5,6 +5,8 @@ type CheckHooksModule = {
   pluggedIn(): boolean | null
   stopMockPosition(): boolean
   reply(id: string, data: string): void
+  keepReadinessHold(ms: number): void
+  takeReadinessHold(): number
   addListener(
     event: 'onCheckHook',
     listener: (payload: { id: string; hook: string; args: string }) => void,
@@ -27,6 +29,16 @@ export function pluggedIn(): boolean | null {
 // with, which goes on with no computer attached. False when none runs, or Android does not show it.
 export function stopMockPosition(): boolean {
   return CheckHooks.stopMockPosition()
+}
+
+// How long the next launch's readiness is held back, in ms, kept across the app's death; 0 for none.
+export function keepReadinessHold(ms: number): void {
+  CheckHooks.keepReadinessHold(ms)
+}
+
+// The hold kept for this launch, or 0, used up by the read. Synchronous: a launch waits for no storage.
+export function takeReadinessHold(): number {
+  return CheckHooks.takeReadinessHold()
 }
 
 // The receiver is registered while a listener is added and unregistered once none is left. Each

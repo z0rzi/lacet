@@ -56,7 +56,7 @@ const options: BackgroundTrackingOptions = {
   minDistanceM: 10,
   batch: { intervalMs: 15000, distanceM: 50 },
   activity: 'fitness',
-  notification: { title: 'On Foot', body: 'Recording your activity', color: '#123456' },
+  notification: { title: 'Lacet', body: 'Recording your activity', color: '#123456' },
 }
 
 const location = (
@@ -129,7 +129,7 @@ describe('startBackgroundTracking', () => {
       pausesUpdatesAutomatically: false,
       activityType: 3,
       foregroundService: {
-        notificationTitle: 'On Foot',
+        notificationTitle: 'Lacet',
         notificationBody: 'Recording your activity',
         notificationColor: '#123456',
       },

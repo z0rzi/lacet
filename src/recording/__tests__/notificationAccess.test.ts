@@ -6,7 +6,7 @@ jest.mock('../../components/toast', () => ({ showToast: (message: string) => moc
 
 import { ensureTrackingNotificationAccess } from '../notificationAccess'
 
-const HINT = "Notifications are off, so Android won't show that On Foot is recording."
+const HINT = "Notifications are off, so Android won't show that Lacet is recording."
 
 beforeEach(() => {
   jest.clearAllMocks()

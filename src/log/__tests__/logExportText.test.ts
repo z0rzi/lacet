@@ -33,11 +33,11 @@ describe('logLine', () => {
 })
 
 describe('logExportText', () => {
-  it('heads the text with the app version, the phone model, the android version and the export instant', () => {
+  it('heads the text with the app name and version, the phone model, the android version and the export instant', () => {
     const text = logExportText([entry(1, 0)], META)
     const header = text.split('\n')[0]
 
-    expect(header).toContain('1.0.0')
+    expect(header).toContain('Lacet 1.0.0')
     expect(header).toContain('DN2103')
     expect(header).toContain('13')
     expect(header).toContain('Oct 2, 2026 14:49:30')

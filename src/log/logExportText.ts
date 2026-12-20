@@ -30,7 +30,7 @@ export function logExportText(entries: LogEntry[], meta: LogExportMeta): string 
   const exported = `${formatActivityDate(meta.exportedAt)} ${formatClockSeconds(meta.exportedAt)}`
   // A log spans several days, so every line carries its date and the header says when it was taken:
   // a shared export is datable without asking the reporter when they tapped Share.
-  const header = `On Foot ${meta.appVersion} · ${meta.model} · Android ${meta.androidVersion} · exported ${exported}`
+  const header = `Lacet ${meta.appVersion} · ${meta.model} · Android ${meta.androidVersion} · exported ${exported}`
   const newestFirst = [...entries].sort((a, b) => b.t - a.t || b.id - a.id)
 
   const lines: string[] = []

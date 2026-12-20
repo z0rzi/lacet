@@ -6,7 +6,7 @@ priority: next
 origin: owner
 filed: 2026-12-16
 from: T-137
-blocked_by: [T-137]
+blocked_by: []
 ---
 # T-195: the app's own colours come from the Lacet logo
 

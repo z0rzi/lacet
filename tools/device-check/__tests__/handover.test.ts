@@ -225,6 +225,7 @@ const ON_THE_COPY: Record<string, string[]> = {
   zoom: ['zoom', 'in'],
   select: ['select', 'trail', '1'],
   'clear-selection': ['clear-selection'],
+  'prepare-launch': ['prepare-launch', 'still'],
   'walk-to': ['walk', 'to', 'end', '--pace', 'fast'],
   'walk-jump': ['walk', 'jump', 'end'],
   'import-gpx': ['import-gpx', 'x.gpx'],
@@ -299,7 +300,7 @@ describe('a build installed over an open copy, by other means than `devcheck bui
   it('has a command refused with the cause when the time of the install cannot be read', async () => {
     const code = await reserve()
     phone.installedAt('')
-    expect(await refused(code, ['tap', 'DELETE'])).toContain('the phone does not say when On Foot was installed')
+    expect(await refused(code, ['tap', 'DELETE'])).toContain('the phone does not say when Lacet was installed')
   }, 30_000)
 
   it("has the owner's recording read from the system by reserve", async () => {
@@ -317,7 +318,7 @@ describe('a build installed over an open copy, by other means than `devcheck bui
     phone.installedAt('')
     const { code, stderr } = await phone.outcome(['reserve'])
     expect(code).toBe(1)
-    expect(stderr).toMatch(/cannot read whether the owner is recording .*the phone does not say when On Foot was installed/)
+    expect(stderr).toMatch(/cannot read whether the owner is recording .*the phone does not say when Lacet was installed/)
     expect(actsIn(phone.calls())).toEqual([])
   }, 30_000)
 })

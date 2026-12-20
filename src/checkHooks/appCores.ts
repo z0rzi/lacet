@@ -22,6 +22,7 @@ import { hookFolderPath } from './hookFolder'
 import type { Cores } from './hooks'
 import { keptCopyTimes, leftOnCopy, recoverActivity } from './keptCopies'
 import { makeCheckCopy } from './makeCopy'
+import { prepareLaunch } from './preparedLaunch'
 import { publishSide } from './publishedSide'
 import { stillLoading } from './readiness'
 import { takeSnapshot } from './snapshot'
@@ -82,6 +83,7 @@ export function appCores(controller: OfflineController): Cores {
     stopForSave,
     loadRecording,
     saveRecording,
+    prepareLaunch,
   }
 }
 

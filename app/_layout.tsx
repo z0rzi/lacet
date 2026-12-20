@@ -1,6 +1,5 @@
 import { useEffect } from 'react'
 import { Stack, ThemeProvider } from 'expo-router'
-import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { Text, useColorScheme, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
@@ -8,7 +7,6 @@ import { BottomSheetModalProvider } from '@gorhom/bottom-sheet'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
 import { MapProviderProvider, useOfflineController } from '../src/map/provider'
 import { MapLaunchGate } from '../src/map/MapLaunchGate'
-import { launchDecided, useMapStore } from '../src/store/mapStore'
 import { mapboxProvider } from '../src/map/providers/mapbox'
 import { RootErrorBoundary } from '../src/components/ErrorBoundary'
 import { featurePage } from '../src/features/components'
@@ -21,6 +19,7 @@ import { useOverviewBackfill } from '../src/store/overviewBackfill'
 import { useResumeRecording } from '../src/recording/useResumeRecording'
 import { useRecordingStream } from '../src/recording/useRecordingStream'
 import { useAlongTrailLog } from '../src/recording/useAlongTrailLog'
+import { holdSplash, useNextSplash, useSplashUntilReady } from '../src/splash'
 import { useIncomingShare } from '../src/trails/useIncomingShare'
 import { getNavigationTheme } from '../src/theme/navigationTheme'
 import { errorClass, logEvent, useLogRetention } from '../src/log'
@@ -47,9 +46,7 @@ const mapProvider =
       (require('../src/checkHooks/offlineMaps') as typeof import('../src/checkHooks/offlineMaps')).keepingOwnersMaps(mapboxProvider)
     : mapboxProvider
 
-// Held until the map can mount on its launch camera, so a restored camera never shows the globe first.
-// Not awaited: if holding fails, the splash hides on its own and the cost is that globe frame.
-void SplashScreen.preventAutoHideAsync()
+holdSplash()
 
 // The code a feature page's route is addressed by.
 const featureCodeOf = (params: object | undefined): string =>
@@ -62,6 +59,11 @@ function ShareIntentHandler() {
 
 function ResumeRecordingHandler() {
   useResumeRecording()
+  return null
+}
+
+function NextSplashHandler() {
+  useNextSplash()
   return null
 }
 
@@ -109,11 +111,7 @@ function LogRetentionHandler() {
 export default function RootLayout() {
   const { success, error } = useDatabaseMigrations()
   const scheme = useColorScheme()
-  const launchResolved = useMapStore(launchDecided)
-
-  useEffect(() => {
-    if (error || launchResolved) SplashScreen.hide()
-  }, [error, launchResolved])
+  useSplashUntilReady(error !== undefined)
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -160,6 +158,7 @@ export default function RootLayout() {
                     </Stack>
                     <ShareIntentHandler />
                     <ResumeRecordingHandler />
+                    <NextSplashHandler />
                     <RecordingStreamHandler />
                     <AlongTrailLogHandler />
                     <OfflineInitHandler />

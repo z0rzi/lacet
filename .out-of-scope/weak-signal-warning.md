@@ -1,6 +1,6 @@
 # Weak-signal warning while recording
 
-On Foot does not tell the walker when the GPS signal is too weak to record.
+Lacet does not tell the walker when the GPS signal is too weak to record.
 
 ## Why this is out of scope
 

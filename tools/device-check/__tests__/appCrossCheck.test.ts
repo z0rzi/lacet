@@ -21,13 +21,14 @@ import { PACES, planJump, planMove, type Fix } from '../walkPlan'
 import { createDispatcher } from '../../../src/checkHooks/dispatcher'
 import { HOOKS, type Cores } from '../../../src/checkHooks/hooks'
 import { replyText, type HookReply } from '../../../src/checkHooks/reply'
-import { deleteReport, goBackReport, importReport, isBusy, keptCopiesIn, leftOnCopyIn, listReport, parseBroadcast, recordReport, recoverReport, stateReport } from '../hookReply'
+import { deleteReport, goBackReport, importReport, isBusy, keptCopiesIn, leftOnCopyIn, listReport, parseBroadcast, preparedReport, recordReport, recoverReport, stateReport } from '../hookReply'
 import { onlyOnCopy, outcomeOnCopy, publishedSideIn, SIDE_FILE } from '../publishedSide'
 import { snapshotFiles } from '../snapshotFiles'
 import { EFFORTS as APP_EFFORTS } from '../../../src/features/effort/effort'
 import { DIFFICULTIES as APP_DIFFICULTIES } from '../../../src/trails/difficulty'
 import { DEFAULT_SPORT as APP_DEFAULT_SPORT, SPORT_CODES as APP_SPORTS } from '../../../src/sport/sport'
 import { LINKS_FIELDS } from '../../../src/fields/storedFields'
+import { LONGEST_HOLD_MS, SPLASHES } from '../appCommands'
 import { parseCommand } from '../commandLine'
 import { DEFAULT_SPORT, DIFFICULTIES, EFFORTS, SPORTS } from '../writeCommands'
 
@@ -210,6 +211,7 @@ describe("the toolkit's reading of a check hook's reply", () => {
         if (id === 9) throw new Error('database is locked')
       },
       importTrail: async () => ({ ok: true, id: 31 }),
+      prepareLaunch: async () => {},
     }
   }
 
@@ -300,6 +302,16 @@ describe("the toolkit's reading of a check hook's reply", () => {
     ['record-save', 'paused', { name: 'climb', people: ['Ana'], tags: ['snow'] }, 'recording 42 saved as activity 31'],
   ] as const)("prints the app's %s answer", async (hook, recording, args, printedAnswer) => {
     expect(recordReport(hook, await answered(appWith(recording), hook, args))).toBe(printedAnswer)
+  })
+
+  it("prints the app's prepare-launch answer, for each splash and up to the longest hold the toolkit sends", async () => {
+    const printedFor = async (splash: string, holdMs: number) => preparedReport(await dataOf('prepare-launch', { splash, holdMs }))
+    expect(await Promise.all(SPLASHES.map((splash) => printedFor(splash, 0)))).toEqual([
+      'the next launch shows the normal splash',
+      'the next launch shows the still splash',
+    ])
+    expect(await printedFor('normal', LONGEST_HOLD_MS)).toBe('the next launch shows the normal splash, its readiness held back 10.00 s')
+    await expect(dataOf('prepare-launch', { splash: 'normal', holdMs: LONGEST_HOLD_MS + 1 })).rejects.toThrow('no ok reply')
   })
 
   it("reads the paths of the app's snapshot hook answer", async () => {

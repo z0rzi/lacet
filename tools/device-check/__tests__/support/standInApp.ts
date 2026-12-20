@@ -15,7 +15,7 @@ printf '{"side":"%s","since":%s,"recording":%s,"ownerTookBackAt":%s}' "$1" "$sin
   'owner-taps': `date +%s%3N > "${dir}/tookBack"; echo owner > "${dir}/side"; publish owner`,
 })
 
-// On Foot as adb sees it, as cases of the stand-in adb's shell script, over files of the phone's
+// Lacet as adb sees it, as cases of the stand-in adb's shell script, over files of the phone's
 // folder `$DIR`:
 // - `build`, what the installed build can do;
 // - `side`, the data the app runs on;

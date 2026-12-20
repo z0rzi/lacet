@@ -49,11 +49,18 @@ export const SEAMS: Seam[] = [
       'Only src/external hands a URL to another app; features ask it to open a destination and never reach for the linking SDK.',
   },
   {
+    name: 'splash',
+    tokens: ['expo-splash-screen'],
+    allow: ['src/splash/'],
+    rationale:
+      "Only src/splash holds the splash, hides it and chooses the next launch's: it tells our own module (modules/splash) what the fade waits for before Expo's package lets the splash go. The gate sees Expo's package alone: an import of modules/splash from elsewhere passes it, and is as wrong.",
+  },
+  {
     name: 'native-modules',
     tokens: ['expo-modules-core'],
-    allow: ['modules/share-intent/', 'modules/check-hooks/'],
+    allow: ['modules/share-intent/', 'modules/check-hooks/', 'modules/splash/', 'modules/loading-lace/'],
     rationale:
-      'Only the local modules (share-intent, check-hooks) bind a native module; app code calls their typed functions, never requireNativeModule.',
+      'Only the local modules (share-intent, check-hooks, splash, loading-lace) bind a native module; app code calls their typed functions, never requireNativeModule.',
   },
 ]
 

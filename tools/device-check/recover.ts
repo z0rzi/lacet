@@ -16,7 +16,7 @@ async function readCopies(): Promise<LeftOnCopy[]> {
   let answering = true
   for (const copy of keptCopiesIn(await hookData('recover-copies'))) {
     if (!answering) {
-      read.push({ copy, unreadable: 'not asked for: On Foot stopped answering on another copy' })
+      read.push({ copy, unreadable: 'not asked for: Lacet stopped answering on another copy' })
       continue
     }
     try {

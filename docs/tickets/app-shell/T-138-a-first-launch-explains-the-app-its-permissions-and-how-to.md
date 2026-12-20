@@ -18,7 +18,7 @@ location one at recording start (record-activity spec). Nothing says what the ap
 first trail gets in; the only guidance is the two empty-list texts (`app/trails.tsx`,
 `app/activities.tsx`).
 
-Wanted: a first-run flow that says what On Foot does, explains each permission before the system
+Wanted: a first-run flow that says what Lacet does, explains each permission before the system
 asks for it (location, "Allow all the time", notifications), and leads to a first trail (add a
 GPX, or share one to the app). The Play Store asks for an in-app disclosure before the background
 location prompt; that requirement is from memory, to be checked against the current policy.

@@ -5,7 +5,7 @@ triage: needs-grilling
 priority: next
 origin: agent
 filed: 2026-11-28
-blocked_by: [T-137, T-141]
+blocked_by: [T-141]
 ---
 # T-136: the app's permanent id and its own signing key, in one reinstall
 

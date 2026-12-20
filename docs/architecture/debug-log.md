@@ -66,7 +66,8 @@ no coordinate (below), so the mirror shows nothing the Share export does not.
   an interruption it detects (with its range), the relaunch's wait on a hung delivery timing out
   (below), the moment that interruption is announced, once the
   map has loaded, and the preferences store's hydration failing (`preferences hydration failed,
-  defaults used` (`warn`), `{ errorClass }`; the app runs on the defaults).
+  defaults used` (`warn`), `{ errorClass }`; the app runs on the defaults), and the splash not told what its
+  fade waits for, the next launch's splash refused (`the next splash could not be chosen`), or not knowing whether a recording is live (`warn`, `{ errorClass }`; `src/splash/`).
 - **`map`** — the recording sheet mounting, every map-mode transition, the sheet settling on a snap
   point (`sheet settled`, with the mode and the index; after every move, an open card taking up a new
   height included), the sheet/root/graph geometry sampled on
@@ -95,7 +96,10 @@ no coordinate (below), so the mirror shows nothing the Share export does not.
   rendering (`section failed to render` (`warn`) `{ section, card }` beside the render error's own
   fields: the section's code and the card, `trail`, `recording` or `activity`, it was on; the rest of
   the card stays, the head's place blank, and the section is tried again, and logged again if it throws again, when another
-  subject is shown or the card comes back to this one), the check copy's tag that threw while drawing
+  subject is shown or the card comes back to this one), a loading screen left without its lace
+  (`the loading lace could not be drawn` (`warn`): `{ errorClass }`, the Java exception's, when the
+  native view could not draw it, or the render error's own fields when the view itself threw as it
+  rendered; the page stays empty until it has loaded), the check copy's tag that threw while drawing
   (`the check copy tag was not drawn`), and every failure or refusal the user is told about in an alert or a toast:
   start, pause, resume and stop recording, opening an activity while recording, saving or
   discarding an activity, saving a trail, opening the file picker, importing a GPX file or measuring
@@ -112,7 +116,8 @@ no coordinate (below), so the mirror shows nothing the Share export does not.
   <outcome>`, the outcome `ok`, `refused`, `not-ready` or `busy`, or `failed` (`warn`)
   `{ errorClass }` when its core threw. No arguments and no reply data; an unknown hook is logged
   as `(unknown)`. A reply the receiver could not take logs `hook reply failed` (`warn`)
-  `{ errorClass }` after the hook's own entry.
+  `{ errorClass }` after the hook's own entry, and a launch that could not read what a hook prepared
+  for it logs `reading the prepared launch failed` (`warn`) `{ errorClass }`.
   A change of side logs what goes wrong, each with its `{ errorClass }`:
   `a failed check copy was not cleared`, `the recording on the check copy was not saved` and
   `side not published` (`warn`), `restart on the other side failed` (`error`). A map downloaded on a
@@ -332,8 +337,8 @@ Two kinds of entry keep a message, each for a reason the class cannot stand in f
   message the task manager or the heading module wrote. It describes the failure and carries no
   data, and the class alone would say nothing.
 - **Uncaught errors** (`installGlobalErrorHandler`) log `{ message, stack }`, and **render errors**
-  (`ErrorBoundary`, the one boundary class, around the whole app, each section of a card and the check
-  copy's tag)
+  (`ErrorBoundary`, the one boundary class, around the whole app, each section of a card, the loading
+  lace and the check copy's tag)
   `{ message, stack, componentStack }`. Nobody anticipated them, so these are their only trace, and
   no failure the user is told about lands here.
 

@@ -503,3 +503,11 @@ prefix (`IDEA-18` is `T-18`).
   (T-203); the owner's offline map drawn without network after a return. Owed, the owner's: the app opened unplugged
   is on their own data, and so after a faked walk, on real GPS; whether the tag is easy to notice and hides nothing
   needed (it covers the top of the header titles); whether the tap on it feels like one gesture.
+- **lacet-identity, the app becomes Lacet** (T-137, spec `lacet-identity`) was checked on the device on
+  2026-12-19, its launch times and redrawn animation on `8adbda4c`: the update keeping the data, the name,
+  the links, the green controls in light mode, the icon, the launch animation, the stroll, the still lace
+  with a recording live or animations off, the splash in both modes, the loading lace. The map is fully
+  shown 0.11 and 0.16 s later than before (medians of five; the new build timed in dark mode, the old in
+  light), under the 0.2 s the owner accepts. The owner judged the feel and the greens the same day. Owed:
+  the lace in the status bar, on a phone that shows the icons of silent notifications; that the fade does
+  not wait for the release when a recording's process died, since the app was ready at about the release.

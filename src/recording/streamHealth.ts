@@ -41,7 +41,7 @@ export function recordingWarning(health: RecordingHealth): RecordingWarning | nu
       return {
         text:
           health.fault === 'permission-missing'
-            ? 'Not recording location · Allow location access for On Foot in Settings.'
+            ? 'Not recording location · Allow location access for Lacet in Settings.'
             : 'Not recording location',
         retry: true,
       }

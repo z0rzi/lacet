@@ -1,16 +1,23 @@
 import "dotenv/config";
+// Expo's loader reads this file alone as TypeScript; tsx reads the modules it imports.
+import "tsx/cjs";
 import type { ExpoConfig } from "expo/config";
+import { LACE } from "./src/lace/geometry";
+import { laceLooks } from "./src/lace/looks";
+import { withLace } from "./tools/lace/withLace";
+
+const { light, dark } = laceLooks(LACE.colors);
 
 const config: ExpoConfig = {
-  name: "on-foot-rn",
-  slug: "on-foot-rn",
+  name: "Lacet",
+  slug: "lacet",
   version: "1.0.0",
   orientation: "portrait",
   icon: "./assets/images/icon.png",
-  scheme: "onfootrn",
+  scheme: "lacet",
   userInterfaceStyle: "automatic",
   ios: {
-    icon: "./assets/expo.icon",
+    icon: "./assets/images/icon.png",
   },
   android: {
     package: "com.zorzi.onfootrn",
@@ -19,7 +26,7 @@ const config: ExpoConfig = {
     // foreground-service notification.
     permissions: ["android.permission.RECEIVE_BOOT_COMPLETED", "android.permission.POST_NOTIFICATIONS"],
     adaptiveIcon: {
-      backgroundColor: "#E6F4FE",
+      backgroundColor: light.background,
       foregroundImage: "./assets/images/android-icon-foreground.png",
       backgroundImage: "./assets/images/android-icon-background.png",
       monochromeImage: "./assets/images/android-icon-monochrome.png",
@@ -58,9 +65,11 @@ const config: ExpoConfig = {
     [
       "expo-splash-screen",
       {
-        backgroundColor: "#208AEF",
+        backgroundColor: light.background,
         image: "./assets/images/splash-icon.png",
-        imageWidth: 76,
+        dark: { backgroundColor: dark.background, image: "./assets/images/splash-icon-dark.png" },
+        // The image is the whole canvas of a splash icon, not the lace cropped.
+        imageWidth: 288,
       },
     ],
     [
@@ -73,7 +82,7 @@ const config: ExpoConfig = {
         isAndroidBackgroundLocationEnabled: true,
         isAndroidForegroundServiceEnabled: true,
         locationAlwaysAndWhenInUsePermission:
-          "Allow On Foot to record your activity while the app is in the background.",
+          "Allow Lacet to record your activity while the app is in the background.",
       },
     ],
   ],
@@ -96,4 +105,7 @@ const config: ExpoConfig = {
   },
 };
 
-export default config;
+export default withLace(config, {
+  notificationIcon: "./assets/images/notification-icon.xml",
+  splash: { light: "./assets/images/splash-lace.xml", dark: "./assets/images/splash-lace-dark.xml" },
+});

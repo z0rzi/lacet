@@ -1,4 +1,4 @@
-# On Foot
+# Lacet
 
 A companion for outings on a path, on foot or by bike: trails imported from GPX, shown on a map that works without a network, and
 activities recorded against them. One context; terms below are the ones the code and the specs
@@ -206,6 +206,28 @@ _Avoid_: companion pace, companion speed
 **Rough time**:
 A moving time shown as a guess, with a `~`, because what it rests on is not yet learned.
 _Avoid_: approximate time, estimate (every moving time is one)
+
+### Launch
+
+**Launch animation**:
+The lace being tied on the splash as the app opens: a dot walks a dotted trail with the lace behind it,
+the loops are pulled up, held, let go, and settle into the logo. It is 4c on the owner's pages.
+_Avoid_: intro, splash animation, loading animation
+
+**Loading lace**:
+The lace on a full-page loading screen: tied as in the launch animation but uncut, so slower (3b on the
+owner's pages), then strolling until the page is loaded.
+_Avoid_: spinner, loader, loading animation
+
+**Release**:
+The moment in the launch animation when the held loops are let go. The map fades in from it, or from
+when the app is ready if that is later.
+_Avoid_: end of the animation, drop
+
+**Stroll**:
+The lace's waiting motion: small slow steps on the spot, left and right, without end, once it is tied
+and the app or a page is not ready.
+_Avoid_: walking animation, idle, spinner
 
 ### Work
 

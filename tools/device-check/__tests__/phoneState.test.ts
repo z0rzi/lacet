@@ -5,8 +5,8 @@ import { classifyForeground, classifyServices, parseDisplaySize, parseKeyboardAr
 const fixture = (name: string) => readFileSync(join(__dirname, '..', 'fixtures', name), 'utf8')
 
 describe('classifyForeground', () => {
-  it('knows On Foot in front', () => {
-    expect(classifyForeground(fixture('top-onfoot.txt'))).toEqual({ kind: 'on-foot', activity: 'com.zorzi.onfootrn/.MainActivity' })
+  it('knows Lacet in front', () => {
+    expect(classifyForeground(fixture('top-app.txt'))).toEqual({ kind: 'app', activity: 'com.zorzi.onfootrn/.MainActivity' })
   })
 
   it('accepts the system file picker and share sheet a check opens', () => {

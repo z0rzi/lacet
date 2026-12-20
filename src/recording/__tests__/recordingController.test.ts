@@ -172,6 +172,13 @@ describe('startRecording', () => {
     expect(useRecordingStore.getState().stream).toEqual({ kind: 'stopped' })
   })
 
+  it('titles the recording notification with the app name', async () => {
+    await startRecording(promptForStart, 'hike', 'tap')
+    expect(port.startBackgroundTracking).toHaveBeenCalledWith(
+      expect.objectContaining({ notification: expect.objectContaining({ title: 'Lacet' }) }),
+    )
+  })
+
   it('asks for notification access after the location gate and before writing the session', async () => {
     await startRecording(promptForStart, 'hike', 'tap')
     expect(calls).toEqual(['notification', 'startSession', 'start'])

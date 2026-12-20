@@ -526,7 +526,7 @@ describe('the owner takes the phone back', () => {
       throw new Error('no activity')
     }
     await app.takePhoneBack('tag')
-    expect(mockToasts).toEqual(['On Foot could not go back to your data. Tap again, or close it and open it again.'])
+    expect(mockToasts).toEqual(['Lacet could not go back to your data. Tap again, or close it and open it again.'])
     mockRestart = jest.fn()
     await app.takePhoneBack('tag')
     expect(mockRestart).toHaveBeenCalledTimes(1)

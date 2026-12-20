@@ -109,9 +109,9 @@ function treeDiffers(identity: BuildIdentity, tree: VerdictInput['tree']): strin
 function identityFrom(read: IdentityRead): { identity: BuildIdentity | null; where: string } | { unknown: string } {
   if (read.from === 'state') return { identity: read.identity, where: 'as its `state` says' }
   const { launch, installedAt } = read
-  if (launch === null) return { unknown: "the capture holds no launch of On Foot; relaunch it as the skill's Rules say and run this again" }
+  if (launch === null) return { unknown: "the capture holds no launch of Lacet; relaunch it as the skill's Rules say and run this again" }
   if (launchedBefore(launch.time, installedAt)) {
-    return { unknown: `the last launch in the capture (${launch.time}) is older than the install (${installedAt}); relaunch On Foot as the skill's Rules say and run this again` }
+    return { unknown: `the last launch in the capture (${launch.time}) is older than the install (${installedAt}); relaunch Lacet as the skill's Rules say and run this again` }
   }
   return { identity: launch.identity, where: `launched ${launch.time}` }
 }

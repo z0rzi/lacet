@@ -87,7 +87,7 @@ describe('buildVerdict', () => {
     const verdict = buildVerdict({ wanted: 'T-49', read: { from: 'capture', launch: launch(clean), installedAt: '2026-11-15 23:10:06' }, holds: true, tree: { commit: HEAD, uncommitted: null } })
     expect(verdict).toEqual({
       held: false,
-      report: "cannot tell whether it holds T-49: the last launch in the capture (11-15 23:10:05.120) is older than the install (2026-11-15 23:10:06); relaunch On Foot as the skill's Rules say and run this again",
+      report: "cannot tell whether it holds T-49: the last launch in the capture (11-15 23:10:05.120) is older than the install (2026-11-15 23:10:06); relaunch Lacet as the skill's Rules say and run this again",
     })
   })
 
@@ -95,7 +95,7 @@ describe('buildVerdict', () => {
     const verdict = buildVerdict({ wanted: 'T-49', read: fromCapture(null), holds: null, tree: { commit: HEAD, uncommitted: null } })
     expect(verdict).toEqual({
       held: false,
-      report: "cannot tell whether it holds T-49: the capture holds no launch of On Foot; relaunch it as the skill's Rules say and run this again",
+      report: "cannot tell whether it holds T-49: the capture holds no launch of Lacet; relaunch it as the skill's Rules say and run this again",
     })
   })
 })

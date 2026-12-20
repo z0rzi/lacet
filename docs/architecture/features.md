@@ -292,8 +292,9 @@ Weather (T-157) is a choice among five values, off at the start, asked with the 
 badge: an enum column field, the shape effort already has.
 
 1. **Its declaration**, `src/features/weather/weather.ts`, built as `effort/effort.ts` is: the codes,
-   an `EnumField` (name, values, and a label, a colour from the theme's existing roles and a chip
-   icon per value), wrapped by `someEnumField` for the field's input and display.
+   an `EnumField` (name, values, and a label, a colour from the theme's roles and a chip icon per
+   value), wrapped by `someEnumField` for the field's input and display. Rain and wind have roles of
+   their own in `src/theme/colors.ts`; the other values read shared ones.
 
    ```ts
    const WEATHERS = ['sunny', 'cloudy', 'rain', 'snow', 'wind'] as const

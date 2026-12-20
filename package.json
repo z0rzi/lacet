@@ -1,5 +1,5 @@
 {
-  "name": "on-foot-rn",
+  "name": "lacet",
   "main": "index.ts",
   "version": "1.0.0",
   "dependencies": {
@@ -66,6 +66,7 @@
     "test": "jest",
     "verify": "tsc --noEmit && jest && npm run lint",
     "db:generate": "drizzle-kit generate",
+    "lace": "tsx tools/lace/cli.ts",
     "postinstall": "patch-package",
     "prepare": "husky"
   },

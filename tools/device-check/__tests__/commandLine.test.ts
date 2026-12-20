@@ -267,6 +267,24 @@ describe('the read and select hooks', () => {
   })
 })
 
+describe('prepare-launch', () => {
+  it('reads the splash and how long readiness is held back, not at all unless told', () => {
+    expect(parseCommand(['prepare-launch', 'still'])).toEqual({ command: 'prepare-launch', splash: 'still', holdMs: 0 })
+    expect(parseCommand(['prepare-launch', 'normal', '--hold', '3000'])).toEqual({ command: 'prepare-launch', splash: 'normal', holdMs: 3000 })
+  })
+
+  it.each([
+    [['prepare-launch'], 'expected prepare-launch normal|still'],
+    [['prepare-launch', 'first'], 'expected prepare-launch normal|still'],
+    [['prepare-launch', 'still', '--hold', 'long'], '--hold must be a number'],
+    [['prepare-launch', 'still', '--hold', '10001'], '--hold must be a whole number of milliseconds from 0 to 10000'],
+  ])('refuses %j', (argv, message) => {
+    const parse = () => parseCommand(argv)
+    expect(parse).toThrow(UsageError)
+    expect(parse).toThrow(message)
+  })
+})
+
 describe('drag', () => {
   it("reads the shot's name, the two points and the hold", () => {
     expect(parseCommand(['drag', 'scrub', '200,1800', '800,1790', '--hold', '500'])).toEqual({

@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.SharedPreferences
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
@@ -27,6 +28,9 @@ class CheckHooksModule : Module() {
   private val context: Context
     get() = appContext.reactContext?.applicationContext ?: throw Exceptions.ReactContextLost()
 
+  private val preferences: SharedPreferences
+    get() = context.getSharedPreferences("check-hooks", Context.MODE_PRIVATE)
+
   override fun definition() = ModuleDefinition {
     Name("CheckHooks")
 
@@ -45,6 +49,17 @@ class CheckHooksModule : Module() {
     Function("pluggedIn") { pluggedIn() }
 
     Function("stopMockPosition") { context.stopService(Intent().setComponent(MOCK_SERVICE)) }
+
+    // Written before it returns: the app may be killed right after the hook's reply.
+    Function("keepReadinessHold") { ms: Int ->
+      check(preferences.edit().putInt(READINESS_HOLD, ms).commit()) { "the hold could not be written" }
+    }
+
+    Function("takeReadinessHold") {
+      val ms = preferences.getInt(READINESS_HOLD, 0)
+      if (ms > 0) preferences.edit().remove(READINESS_HOLD).apply()
+      ms
+    }
   }
 
   // From the battery state Android keeps for whoever asks; null when it says nothing of the charger.
@@ -98,6 +113,7 @@ class CheckHooksModule : Module() {
     const val EVENT = "onCheckHook"
     const val ACTION = "com.zorzi.onfootrn.CHECK_HOOK"
     const val FOLDER = "hooks"
+    const val READINESS_HOLD = "readiness-hold"
 
     // Result codes `am broadcast` prints; a broadcast no receiver took keeps the initial 0.
     const val REPLIED = 1

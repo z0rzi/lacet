@@ -1,5 +1,6 @@
 import { quote } from './adb'
 import { describeIdentity, identityOf } from './buildIdentity'
+import { seconds } from './duration'
 import { APP_PACKAGE } from './phoneState'
 
 // The app's check-hook receiver (modules/check-hooks), registered only by a build with the flag.
@@ -16,7 +17,7 @@ export type HookReply =
 
 export type Broadcast = { kind: 'reply'; reply: HookReply } | { kind: 'no-dispatcher' } | { kind: 'no-reply' }
 
-// The phone's shell line for one hook: an ordered broadcast to On Foot alone, which `am broadcast`
+// The phone's shell line for one hook: an ordered broadcast to Lacet alone, which `am broadcast`
 // waits on, sent as a foreground one for its shorter time limit.
 export const broadcastCommand = (hook: string, args: Record<string, unknown>) =>
   `am broadcast -a ${HOOK_ACTION} -p ${APP_PACKAGE} --receiver-foreground --es hook ${quote(hook)} --es args ${quote(JSON.stringify(args))}`
@@ -147,6 +148,13 @@ export function recordReport(hook: string, data: unknown): string {
   const { sessionId, activityId } = (data ?? {}) as Record<string, unknown>
   const done = `recording ${word(sessionId)} ${RECORD_DONE[hook] ?? hook}`
   return activityId === undefined ? done : `${done} as activity ${word(activityId)}`
+}
+
+// The prepare-launch hook's data: what it asked of the next launch.
+export function preparedReport(data: unknown): string {
+  const { splash, holdMs } = (data ?? {}) as Record<string, unknown>
+  const shows = `the next launch shows the ${word(splash)} splash`
+  return typeof holdMs === 'number' && holdMs > 0 ? `${shows}, its readiness held back ${seconds(holdMs)}` : shows
 }
 
 const PLURAL = { trail: 'trails', activity: 'activities' } as const

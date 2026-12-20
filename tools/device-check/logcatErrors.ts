@@ -1,4 +1,4 @@
-// The native errors in a `logcat -v threadtime` of On Foot's process, ready to quote: positions
+// The native errors in a `logcat -v threadtime` of Lacet's process, ready to quote: positions
 // are redacted, as no evidence carries one.
 import { redactPositions, threadtimeLine, type LogLine } from './logcat'
 
