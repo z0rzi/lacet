@@ -14,7 +14,7 @@ or `docs/work/`. The `tickets` script is beside it: `tickets --help` gives its c
 ### Outside reports go to GitHub Issues
 
 The Worklist holds every internal finding: a review pass, a sweep, a device check, a field
-observation or an idea of the owner's. GitHub Issues on `z0rzi/on-foot` holds only reports from
+observation or an idea of the owner's. GitHub Issues on `z0rzi/lacet` holds only reports from
 **outside** the development process, a reporter who needs a reply, and holds nothing today. The
 test is who needs to read it, never how user-visible the bug is. Never file internal work there:
 the repo is public, and an issue board syndicates every ticket opening and closing to its feed.
