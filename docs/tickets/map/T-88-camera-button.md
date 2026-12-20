@@ -38,6 +38,8 @@ T-132, photos would be a section of the activity's details.
 
 **Note, 2026-12-10** (scan for T-176). T-176 takes the photo itself: storage, attaching it to the activity with its position, showing it, and gallery photos added later. This Ticket keeps the button and its QR scan, and waits on T-176 for the photo use.
 
+**Note, 2026-12-20** (owner, triage of T-176). T-176 is now photos added from the gallery only. Taking a photo during a recording and attaching it with its position is back here, on the storage T-176 builds.
+
 ## Waiting on
 
 The owner's decision to do it: a parked idea.
