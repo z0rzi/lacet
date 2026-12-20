@@ -1,8 +1,8 @@
 ---
 category: bug
-size:
-triage: needs-grilling
-priority:
+size: S
+triage: ready-to-implement
+priority: next
 origin: owner
 filed: 2026-12-18
 blocked_by: []
@@ -113,7 +113,40 @@ Not yet checked:
 - `npm run verify` on a branch: the patch's tests ran in a worktree (2006 passing, against 2636 on
   master), where jest can leave tests out.
 
-## Open decisions
+**Triage, 2026-12-20.** The owner chose the fix in the app's own code (the patch above) over Reanimated's
+`DISABLE_COMMIT_PAUSING_MECHANISM` flag, which measured the same but changes every animation of the app.
+`MapScreen` and `HideableOverlay` are still as the cause describes them.
 
-- Where the fix lands: the patch, which removes this one React commit and leaves any other commit during a sheet move costing a frame (`useSheetOpen`'s flip is the one other seen, at the very end of a fall), or Reanimated's `DISABLE_COMMIT_PAUSING_MECHANISM` flag, which covers every such commit but changes Reanimated for the whole app (its source says the pause keeps React commits from being delayed through long animations): *worth more brainstorming*
-- Whether the patch's comment and an architecture note record the rule it implies, that nothing renders in React while a sheet moves: *fine for grilling*
+## Brief
+
+**Summary:** the map's overlays hide and come back without a React render, so the card keeps moving on every
+frame as they do.
+
+**Current behaviour:** as the card crosses half the screen, `MapScreen` flips a React state that hides or shows
+the overlays. Reanimated skips a frame while that render is mounted: the card holds, then jumps (5 falls of 8 on
+the owner's phone).
+
+**Desired behaviour:**
+- Whether the overlays are hidden is a value the UI thread holds and applies, in the card's own frame. The card
+  crossing half the screen renders nothing in React.
+- Hidden, the overlays are invisible, take no touch and are out of the accessibility tree, and stay laid out, as
+  today. Shown, they take touches as today.
+- The architecture docs hold the rule this rests on: nothing renders in React while a sheet moves, and why.
+
+**Key interfaces:**
+- `HideableOverlay`: `hidden` becomes a shared value
+- `MapScreen`: derives it from `overlaysHidden`, with no state and no `runOnJS`
+
+**Acceptance criteria:**
+- [ ] The card crossing half the screen, either way, re-renders neither `MapScreen` nor the overlays (tested)
+- [ ] Hidden and shown give the overlay the same opacity, `pointerEvents` and `importantForAccessibility` as today (tested)
+- [ ] The rule is written in `docs/architecture/`, where a change to a sheet or an overlay is read about
+- [ ] `npm run verify` green
+- [ ] Device: 8 scripted flicks down on a tall open card, counted on a video, hold mid-fall on at most 1
+- [ ] Device: with the card open, a touch where a hidden control sits does not press it; collapsed again, each control works
+- [ ] **User:** a flick down from open feels like one movement
+
+**Out of scope:**
+- Reanimated's `DISABLE_COMMIT_PAUSING_MECHANISM` flag
+- The hold at the release of the flick (T-191, accepted by the owner)
+- `useSheetOpen`'s render, at the very end of a fall
