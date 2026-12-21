@@ -45,7 +45,7 @@ const GRAPH = { section: 'elevation-graph', height: 62 }
 // A row of tiles: its 12 dp margin, a 20 dp value, 2 dp, a label of one 15 dp line.
 const STATS = { section: 'stats', height: 49 }
 // One 20 dp line.
-const AHEAD = { section: 'ahead', height: 20 }
+const AHEAD = { section: 'ahead', height: 44 }
 
 test('codes are unique, those of the sections of no feature included', () => {
   const codes = ['stats', 'linked-activities', ...FEATURES.flatMap(({ sections }) => sections.map(({ code }) => code))]
@@ -110,13 +110,13 @@ describe('the fixed height of a head', () => {
     [trailCard('hike'), recordingCard('hike', climb)].map((card) => head(card, { elevation: false }, fontScale)?.height)
 
   test('follows the font scale when it is text: Stats and the ahead lines', () => {
-    expect(heights(1)).toEqual([49, 20])
-    expect(heights(1.5)).toEqual([66.5, 30])
-    expect(heights(2)).toEqual([84, 40])
+    expect(heights(1)).toEqual([49, 44])
+    expect(heights(1.5)).toEqual([66.5, 64])
+    expect(heights(2)).toEqual([84, 84])
   })
 
-  test("is no less than the ahead line's 18 dp icon, which no font scale shrinks", () => {
-    expect(heights(0.8)).toEqual([42, 18])
+  test("gives each ahead line no less than its 18 dp icon, which no font scale shrinks", () => {
+    expect(heights(0.8)).toEqual([42, 40])
   })
 
   test('is the same at any font scale for the graph', () => {

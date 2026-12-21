@@ -13,8 +13,8 @@ export function usePartShown(): PartShown {
   return useContext(PartShownContext)
 }
 
-// For a section that can be the head, which the collapsed card crops to its first line or row: what
-// each takes, by its index, so a screen reader reaches the others only once the card is open.
+// For a section that can be the head, which the collapsed card crops to its first row: what each row
+// takes, by its index, so a screen reader reaches the others only once the card is open.
 export function useCroppedAccessibility(): (index: number) => ViewProps['importantForAccessibility'] {
   const whole = usePartShown() === 'whole'
   return (index) => (index > 0 && !whole ? 'no-hide-descendants' : 'auto')

@@ -1,5 +1,5 @@
 import type { FeatureDeclaration } from '../feature'
-import { aheadLineHeight } from './aheadGeometry'
+import { aheadLinesHeight } from './aheadGeometry'
 
 export const ahead = {
   code: 'ahead',
@@ -9,5 +9,5 @@ export const ahead = {
   hasSwitch: true,
   startsOn: true,
   fields: [],
-  sections: [{ code: 'ahead', name: 'Ahead', needs: 'trail-ahead', headHeight: aheadLineHeight }],
+  sections: [{ code: 'ahead', name: 'Ahead', needs: 'trail-ahead', headHeight: aheadLinesHeight }],
 } as const satisfies FeatureDeclaration

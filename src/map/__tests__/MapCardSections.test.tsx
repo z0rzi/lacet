@@ -320,7 +320,7 @@ describe('the head of the card', () => {
     const along = [
       [trailCard(trail), ['stats', 'title', 'description', 'family'], 81],
       [activityCard(activity), ['stats', 'title', 'description', 'people', 'linked trail', 'family'], 81],
-      [recordingCard(trail), ['ahead', 'title', 'description'], 52],
+      [recordingCard(trail), ['ahead', 'title', 'description'], 76],
       [recordingCard(null), ['title'], 44],
     ] as const
     for (const [shown, order, height] of along) {
@@ -403,7 +403,7 @@ describe('a card arranged by the walker', () => {
     expect(sections()).toEqual(['stats', 'title', 'people', 'linked trail', 'family'])
     show(recordingCard(trail))
     expect(sections()).toEqual(['ahead', 'title'])
-    expect(restingHeight()).toBe(52)
+    expect(restingHeight()).toBe(76)
   })
 
   test('rests on its pip row and still opens with every section that can be its head hidden or out', () => {
@@ -842,8 +842,8 @@ describe('a screen reader', () => {
     expect(opened).toEqual(expect.arrayContaining(['Distance', 'Elevation gain', 'Elevation loss', 'Sunday', 'Windy']))
   })
 
-  test('reaches the first ahead line alone on the collapsed card of a recording, and everything once open', () => {
-    expect(read(recordingCard(trail), false)).toEqual([expect.stringMatching(/^Trail end in/)])
+  test('reaches both ahead lines alone on the collapsed card of a recording, and everything once open', () => {
+    expect(read(recordingCard(trail), false)).toEqual([expect.stringMatching(/^Trail end in/), expect.stringMatching(/^Next climb in/)])
     const opened = read(recordingCard(trail), true)
     expect(opened).toEqual(expect.arrayContaining([expect.stringMatching(/^Trail end in/), expect.stringMatching(/^Next climb in/), 'Along the river']))
   })

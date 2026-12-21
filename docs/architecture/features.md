@@ -292,18 +292,19 @@ head and grows:
 
 - **Its fixed height is worked out, never measured**, in a leaf beside the component, which the
   declaration imports: `metricsFirstRowHeight` (`src/components/metricsGeometry.ts`) for Stats,
-  `aheadLineHeight` (`src/features/ahead/aheadGeometry.ts`) for the ahead lines. Its texts declare their
-  `lineHeight`, which follows the font scale as the font does; an icon does not. The component's styles
-  take their sizes from the same leaf. Android 14 and later scale large text less than the font scale
-  says, which JS cannot read: at the largest font sizes the fixed height is then a few dp more than the
-  line.
-- **A line that wraps is cut after its first**: nothing the section draws beside the text (an icon) may
-  be centred on the lines together.
+  `aheadLinesHeight` (`src/features/ahead/aheadGeometry.ts`) for the ahead lines, both of them. Its
+  texts declare their `lineHeight`, which follows the font scale as the font does; an icon does not. The
+  component's styles take their sizes from the same leaf. Android 14 and later scale large text less
+  than the font scale says, which JS cannot read: at the largest font sizes the fixed height is then a
+  few dp more than the lines.
+- **A line that wraps pushes what follows out of the crop**: nothing the section draws beside the text
+  (an icon) may be centred on the lines together.
 - **It draws no surface of its own**, which the crop would cut across: the collapsed card is
   translucent.
 - **It keeps what is cropped from a screen reader.** `useCroppedAccessibility`
-  (`src/card/partShown.ts`) gives each line or row its `importantForAccessibility`, by its index: those
-  past the first are out of the accessibility tree until the card is open.
+  (`src/card/partShown.ts`) gives each row of Stats its `importantForAccessibility`, by its index: those
+  past the first are out of the accessibility tree until the card is open. The ahead lines need none:
+  the collapsed card has room for both.
 
 `usePartShown`, beside it, tells a section how much of its part of the card is on the screen: `none`,
 `top` (the head of the collapsed card) or `whole`. A section that costs a read does it only while it is
@@ -313,7 +314,7 @@ seen: the ahead lines read the Personal curve, the Companion curves and the Form
 |---|---|---|---|---|
 | Elevation graph | `elevation-graph` | Elevation | `elevation`: a route with elevations, or a recording with no trail | yes, 62 dp |
 | Stats | `stats` | none | `metrics`: a trail or a saved activity | yes, its first row of tiles |
-| Ahead lines | `ahead` | Ahead | `trail-ahead`: a recording along a trail with elevation | yes, its first line |
+| Ahead lines | `ahead` | Ahead | `trail-ahead`: a recording along a trail with elevation | yes, its two lines |
 | Description | `description` | Description | nothing | no |
 | Who was there | `people` | People | `saved-activity` | no |
 | Tags | `tags` | Tags | `saved-activity` | no |
