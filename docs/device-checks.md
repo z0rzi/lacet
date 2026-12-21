@@ -536,3 +536,7 @@ prefix (`IDEA-18` is `T-18`).
   tries, then 7, on 4.5.5. Owed, the owner's: the feel of the drag; whether Edit is found without being told; the
   length of the long-press, and whether resting a finger on the graph to read it opens the settings too soon; the look
   of the editor in light and dark themes. Never tried: what TalkBack says of "Move up" and "Move down".
+  On 2026-12-21, release builds of `dc05764c`, then `df4db19c`, the first to hold it with `company-pace` and T-196:
+  the recording card of a ride with a companion arranged during the ride, starred, hidden and reset; both ahead lines
+  on the collapsed card when they are its head, one line and the room of two off the trail; the card standing
+  through 24 changes of company (T-212); a companion renamed from the save form's chip; no `error` line.
