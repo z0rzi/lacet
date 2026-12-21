@@ -89,6 +89,11 @@
     ]
   },
   "expo": {
+    "install": {
+      "exclude": [
+        "react-native-reanimated"
+      ]
+    },
     "autolinking": {
       "android": {
         "buildFromSource": [

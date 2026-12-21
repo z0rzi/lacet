@@ -1,6 +1,7 @@
 // The map card stands where its animated styles put it. Reanimated hands those to React once they settle, on a
 // timer that has to run for as long as an animated view is on screen: stopped and started again, it can lose the
-// card. That needs Reanimated 4.5.3 or later, above the 4.5.1 that `expo install` picks for SDK 57.
+// card. That needs Reanimated 4.5.3 or later. Expo recommends 4.5.1 for SDK 57, so package.json excludes it from
+// `expo install` (`expo.install.exclude`), until an SDK recommends 4.5.3 or later.
 // Jest's setup puts a mock in the library's place, so this asks for its `src`.
 jest.mock('react-native-reanimated/src/ReanimatedModule', () => ({ ReanimatedModule: { getSettledUpdates: jest.fn(() => []) } }))
 
