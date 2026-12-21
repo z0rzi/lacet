@@ -32,3 +32,9 @@ card's frame (`src/map/CardFrame.tsx`, gorhom's sheet) at the value of its last 
 
 **To reproduce:** 1 of 5 changes of company with the card open along a trail. The same steps replayed
 once did not show it, nor did opening and closing the pencil's sheet with no change.
+
+**Not seen again on 2026-12-21**, in 24 changes of company with the card open along a trail and the phone standing
+still, 12 with the ahead lines as the card's head (release build of `dc05764c`) and 12 with the default card
+(`df4db19c`). The ahead lines' time changed with each, so each redrew them. Both builds hold Reanimated 4.5.5; the
+build it was seen on held 4.5.1, whose lost settled styles (`src/map/__tests__/settledStyles.test.ts`) would explain
+a card drawn at an old height. Unproven: nobody has tried the same steps as many times on 4.5.1.
