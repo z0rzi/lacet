@@ -5,7 +5,7 @@ triage: needs-grilling
 priority: next
 origin: owner
 filed: 2026-12-20
-blocked_by: [T-161]
+blocked_by: []
 ---
 # T-209: the card's graph shows pace or speed beside the elevation, each shown or hidden
 

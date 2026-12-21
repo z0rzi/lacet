@@ -6,7 +6,7 @@ priority: next
 origin: owner
 filed: 2026-12-08
 from: T-132
-blocked_by: [T-161]
+blocked_by: []
 ---
 # T-162: the pill's figures and the stats tiles are chosen per sport
 

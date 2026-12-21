@@ -95,7 +95,10 @@ no coordinate (below), so the mirror shows nothing the Share export does not.
   download settling, once per trail whatever its number of packs (`offline download complete`, or
   `offline download failed` (`warn`), with the toast).
 - **`settings`** — a feature turned on or off on the Features page (`feature switched` `{ feature,
-  on }`, the feature's code and its new state), so a field report says what the app was showing,
+  on }`, the feature's code and its new state) and a card arranged by the walker (`card layout changed`
+  `{ card, sport, change, section }`), so a field report says what the app was showing: `card` is
+  `trail`, `recording` or `activity`, `sport` and `section` are codes, `change` is `move`, `hide`, `show`,
+  `star` or `reset`, a reset has no section, and a change that changes nothing writes no line. Also,
   a failed reload of the companions or the tags store when the activities change (`loading the
   companions failed`, `loading the tags failed` (`warn`), `{ errorClass }`); the store keeps the list
   it had, and each change made on the People or the Tags page, by ids and counts, never a name:

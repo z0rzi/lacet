@@ -18,5 +18,5 @@ export const people = {
       display: { kind: 'names', rowWord: 'with' },
     },
   ],
-  sections: [{ code: 'people', needs: 'saved-activity', headHeight: null }],
+  sections: [{ code: 'people', name: 'Who was there', needs: 'saved-activity', headHeight: null }],
 } as const satisfies FeatureDeclaration

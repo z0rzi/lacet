@@ -56,6 +56,13 @@ export const SEAMS: Seam[] = [
       "Only src/splash holds the splash, hides it and chooses the next launch's: it tells our own module (modules/splash) what the fade waits for before Expo's package lets the splash go. The gate sees Expo's package alone: an import of modules/splash from elsewhere passes it, and is as wrong.",
   },
   {
+    name: 'reorder',
+    tokens: ['react-native-sortables'],
+    allow: ['src/reorder/'],
+    rationale:
+      'Only src/reorder wraps the drag-to-reorder library; a screen gives its reorder list the rows and is told the new order.',
+  },
+  {
     name: 'native-modules',
     tokens: ['expo-modules-core'],
     allow: ['modules/share-intent/', 'modules/check-hooks/', 'modules/splash/', 'modules/loading-lace/'],

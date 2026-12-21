@@ -3,6 +3,10 @@ jest.mock('../../log', () => ({ ...jest.requireActual('../../log/errorClass'), l
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { logEvent } from '../../log'
 import { featureIsOn } from '../../features'
+import type { SubjectFact } from '../../card/section'
+import type { Card } from '../../card/sectionProps'
+import { cardLayout, defaultLayout } from '../../card/sections'
+import type { LayoutChange } from '../../card/layoutChanges'
 import { SPORT_CODES, type Sport } from '../../sport/sport'
 import { paceSpeedModeOf, usePreferencesStore, ELEVATION_SMOOTHING_PRESETS } from '../preferencesStore'
 
@@ -99,6 +103,79 @@ describe('the feature switches', () => {
   })
 })
 
+const ACTIVITY_FACTS: readonly SubjectFact[] = ['metrics', 'saved-activity', 'family', 'elevation']
+const layoutOf = (sport: Sport, card: Card) => cardLayout(sport, card, usePreferencesStore.getState().cardLayouts)
+// A change made on an activity's card.
+const change = (sport: Sport, layoutChange: LayoutChange) =>
+  usePreferencesStore.getState().changeCardLayout({ sport, card: 'activity', facts: ACTIVITY_FACTS }, layoutChange)
+
+describe('the card layouts', () => {
+  beforeEach(() => {
+    usePreferencesStore.setState({ cardLayouts: {} })
+    jest.mocked(logEvent).mockClear()
+  })
+  const layouts = () => usePreferencesStore.getState().cardLayouts
+
+  it('with nothing stored, every card is on its defaults', () => {
+    expect(usePreferencesStore.getInitialState().cardLayouts).toEqual({})
+    for (const sport of SPORT_CODES) expect(layoutOf(sport, 'recording')).toEqual(defaultLayout('recording'))
+  })
+  it("a layout edited for one sport's card leaves its other cards and the other sports on their defaults", () => {
+    change('run', { kind: 'star', section: 'stats' })
+    expect(layoutOf('run', 'activity').head).toBe('stats')
+    expect(layoutOf('run', 'recording')).toEqual(defaultLayout('recording'))
+    expect(layoutOf('hike', 'activity')).toEqual(defaultLayout('activity'))
+    expect(Object.keys(layouts())).toEqual(['run'])
+    expect(Object.keys(layouts().run!)).toEqual(['activity'])
+  })
+  it('a change undone by hand leaves no entry', () => {
+    change('run', { kind: 'move', section: 'description', to: 0 })
+    expect(layouts()).not.toEqual({})
+    change('run', { kind: 'move', section: 'description', to: 1 })
+    expect(layouts()).toEqual({})
+  })
+  it('a reset leaves no entry for that card, and the others as they were', () => {
+    change('run', { kind: 'hide', section: 'people' })
+    change('hike', { kind: 'hide', section: 'people' })
+    const hiking = layouts().hike
+    usePreferencesStore.getState().resetCardLayout('run', 'activity')
+    expect(layouts()).toEqual({ hike: hiking })
+  })
+  it('each change writes one info line with the card, the sport, the change and the section', () => {
+    change('run', { kind: 'move', section: 'description', to: 0 })
+    change('run', { kind: 'hide', section: 'people' })
+    change('run', { kind: 'show', section: 'people' })
+    change('run', { kind: 'star', section: 'stats' })
+    usePreferencesStore.getState().resetCardLayout('run', 'activity')
+    const line = (detail: object) => ['info', 'settings', 'card layout changed', { card: 'activity', sport: 'run', ...detail }]
+    expect(jest.mocked(logEvent).mock.calls).toEqual([
+      line({ change: 'move', section: 'description' }),
+      line({ change: 'hide', section: 'people' }),
+      line({ change: 'show', section: 'people' }),
+      line({ change: 'star', section: 'stats' }),
+      line({ change: 'reset' }),
+    ])
+  })
+  it('a change is judged by what the card shows: the features on, the needs met, the changes before it', () => {
+    usePreferencesStore.setState({ featureSwitches: { elevation: false } })
+    change('run', { kind: 'hide', section: 'stats' })
+    change('run', { kind: 'hide', section: 'tags' })
+    usePreferencesStore.setState({ featureSwitches: {} })
+    expect(layouts()).toEqual({})
+    change('run', { kind: 'hide', section: 'people' })
+    change('run', { kind: 'hide', section: 'people' })
+    expect(layoutOf('run', 'activity').hidden).toEqual(['people'])
+    expect(logEvent).toHaveBeenCalledTimes(1)
+  })
+  it('a change refused, or that changes nothing, stores and logs nothing', () => {
+    change('run', { kind: 'hide', section: 'elevation-graph' })
+    change('run', { kind: 'move', section: 'stats', to: 0 })
+    usePreferencesStore.getState().resetCardLayout('run', 'activity')
+    expect(layouts()).toEqual({})
+    expect(logEvent).not.toHaveBeenCalled()
+  })
+})
+
 describe('persisted state', () => {
   it('holds only the sports whose mode was changed', () => {
     usePreferencesStore.setState({ paceSpeedBySport: {} })
@@ -114,8 +191,17 @@ describe('persisted state', () => {
     const [, json] = jest.mocked(AsyncStorage.setItem).mock.calls.at(-1)!
     expect(JSON.parse(json).state.featureSwitches).toEqual({ effort: false })
   })
-  it('a write stores the pace/speed modes changed, the feature switches changed, the smoothing and the last sport used, nothing else', () => {
-    usePreferencesStore.setState({ paceSpeedBySport: { ride: 'pace' }, featureSwitches: { description: false } })
+  it('holds only the cards whose layout was changed', () => {
+    usePreferencesStore.setState({ cardLayouts: {} })
+    jest.mocked(AsyncStorage.setItem).mockClear()
+    change('run', { kind: 'hide', section: 'description' })
+    const [, json] = jest.mocked(AsyncStorage.setItem).mock.calls.at(-1)!
+    expect(JSON.parse(json).state.cardLayouts).toEqual({
+      run: { activity: { head: 'elevation-graph', sections: ['stats', 'people', 'tags', 'linked-activities'], hidden: ['description'] } },
+    })
+  })
+  it('a write stores the pace/speed modes changed, the feature switches changed, the card layouts changed, the smoothing and the last sport used, nothing else', () => {
+    usePreferencesStore.setState({ paceSpeedBySport: { ride: 'pace' }, featureSwitches: { description: false }, cardLayouts: {} })
     jest.mocked(AsyncStorage.setItem).mockClear()
     usePreferencesStore.getState().setElevationSmoothing(100)
     const [key, json] = jest.mocked(AsyncStorage.setItem).mock.calls.at(-1)!
@@ -123,6 +209,7 @@ describe('persisted state', () => {
     expect(JSON.parse(json).state).toEqual({
       paceSpeedBySport: { ride: 'pace' },
       featureSwitches: { description: false },
+      cardLayouts: {},
       elevationSmoothingMeters: 100,
       lastSport: 'hike',
     })
@@ -137,7 +224,7 @@ describe('hydration', () => {
     version: 0,
   })
   beforeEach(() => {
-    usePreferencesStore.setState({ paceSpeedBySport: {}, featureSwitches: {}, elevationSmoothingMeters: 50, lastSport: 'hike' })
+    usePreferencesStore.setState({ paceSpeedBySport: {}, featureSwitches: {}, cardLayouts: {}, elevationSmoothingMeters: 50, lastSport: 'hike' })
     setItem.mockClear()
   })
   afterEach(() => {
@@ -180,6 +267,7 @@ describe('hydration', () => {
     expect(JSON.parse(setItem.mock.calls.at(-1)![1]).state).toEqual({
       paceSpeedBySport: {},
       featureSwitches: {},
+      cardLayouts: {},
       elevationSmoothingMeters: 25,
       lastSport: 'run',
     })
@@ -205,6 +293,40 @@ describe('hydration', () => {
     )
     await usePreferencesStore.persist.rehydrate()
     expect(usePreferencesStore.getState().featureSwitches).toEqual({ effort: false })
+  })
+  const ARRANGED = { head: 'stats', sections: ['people', 'elevation-graph', 'linked-activities', 'description'], hidden: ['tags'] }
+  const landLayouts = async (cardLayouts: unknown) => {
+    getItem.mockResolvedValueOnce(JSON.stringify({ state: { cardLayouts }, version: 0 }))
+    await usePreferencesStore.persist.rehydrate()
+    return usePreferencesStore.getState().cardLayouts
+  }
+  it('restores a layout changed', async () => {
+    expect(await landLayouts({ run: { activity: ARRANGED } })).toEqual({ run: { activity: ARRANGED } })
+  })
+  it('drops a stored layout of an unknown sport or card, and what its card cannot hold', async () => {
+    const stored = {
+      unicycle: { activity: ARRANGED },
+      run: { nav: ARRANGED, activity: { ...ARRANGED, hidden: ['splits', 'ahead', 'tags', 'tags'] } },
+    }
+    expect(await landLayouts(stored)).toEqual({ run: { activity: ARRANGED } })
+  })
+  it('holds no entry for a stored layout that reads as the defaults', async () => {
+    expect(await landLayouts({ run: { activity: { ...defaultLayout('activity') } }, hike: { trail: {}, recording: null } })).toEqual({})
+  })
+  it('reads stored layouts of a wrong type as none, and the other preferences with them', async () => {
+    jest.mocked(logEvent).mockClear()
+    for (const cardLayouts of [null, 4, 'run', [], { run: null, hike: 'activity', ride: { activity: [4] } }]) {
+      expect(await landLayouts(cardLayouts)).toEqual({})
+    }
+    expect(logEvent).not.toHaveBeenCalled()
+  })
+  it('a failed hydration shows the default layouts, and a change made then is not written over the stored ones', async () => {
+    getItem.mockRejectedValueOnce(new Error('storage unavailable'))
+    await usePreferencesStore.persist.rehydrate()
+    expect(layoutOf('run', 'activity')).toEqual(defaultLayout('activity'))
+    change('run', { kind: 'star', section: 'stats' })
+    expect(layoutOf('run', 'activity').head).toBe('stats')
+    expect(setItem).not.toHaveBeenCalled()
   })
   it('restores the last sport used', async () => {
     getItem.mockResolvedValueOnce(persisted)
@@ -238,6 +360,7 @@ describe('hydration', () => {
     expect(JSON.parse(setItem.mock.calls[0][1]).state).toEqual({
       paceSpeedBySport: { hike: 'speed' },
       featureSwitches: { effort: false },
+      cardLayouts: {},
       elevationSmoothingMeters: 25,
       lastSport: 'run',
     })

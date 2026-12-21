@@ -121,6 +121,7 @@ A change that changes nothing stores and logs nothing.
 
 - The **Edit** line is the last thing in the open card's details, after the sections, on the three cards.
   It is drawn once, where the sections are drawn.
+  It is the word alone, centered, with no icon (owner, 2026-12-20).
 - Editing replaces all the details, the title row included. **The head stays pinned above them** as it is
   when the card is open, and changes at once when another is starred (owner, 2026-12-20). The card's
   resting height, the map's controls and the camera need no case for it.
@@ -146,7 +147,7 @@ A change that changes nothing stores and logs nothing.
 ### Dragging
 
 - **`react-native-sortables` 1.10.1** (MIT), pinned. Checked on 2026-12-20 by reading the package: it is
-  developed against reanimated 4.5.1 and worklets 0.10.1, the versions here, its 1.10.0 names the support
+  developed against reanimated 4.5.1 and worklets 0.10.1, the versions here that day (reanimated is 4.5.5 since), its 1.10.0 names the support
   of both, and it has an adapter for gesture-handler 2. It gives a handle, rows of different heights and
   scrolling while dragging. It has not been run in this app: the Task that installs it does so first.
 - Passed over: `react-native-draggable-flatlist`, last published in May 2025, before reanimated 4.5;

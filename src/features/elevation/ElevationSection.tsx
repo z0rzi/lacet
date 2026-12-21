@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native'
 import { useCoveredTop } from '../../card/coveredTop'
 import type { SectionProps } from '../../card/sectionProps'
+import { SettingsLongPress } from '../../card/SettingsLongPress'
 import { useTheme } from '../../theme/useTheme'
 import { ElevationGraph } from './ElevationGraph'
 import { GRAPH_HEIGHT } from './graphGeometry'
@@ -11,8 +12,12 @@ import { graphLook } from './graphLook'
 export function ElevationSection(props: SectionProps) {
   const coveredTop = useCoveredTop()
   const { display } = props
-  if (!display) return <EmptyGraph />
-  return <ElevationGraph display={display} puck={props.card === 'recording' && props.puck !== undefined ? props.puck : null} coveredTop={coveredTop} />
+  const puck = props.card === 'recording' && props.puck !== undefined ? props.puck : null
+  return (
+    <SettingsLongPress>
+      {display ? <ElevationGraph display={display} puck={puck} coveredTop={coveredTop} /> : <EmptyGraph />}
+    </SettingsLongPress>
+  )
 }
 
 // The graph's plot with nothing on it, as tall as with a profile.

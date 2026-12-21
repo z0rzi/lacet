@@ -103,6 +103,7 @@ That is the whole process. One array entry; the test, the gate, and the docs fol
 | `location` | `expo-location`, `expo-task-manager` | `src/location/` |
 | `external-apps` | `expo-linking` | `src/external/` |
 | `splash` | `expo-splash-screen` | `src/splash/` |
+| `reorder` | `react-native-sortables` | `src/reorder/` |
 | `native-modules` | `expo-modules-core` | `modules/share-intent/`, `modules/check-hooks/`, `modules/splash/`, `modules/loading-lace/` |
 
 ## The persistence seam's row types are checked, not cast

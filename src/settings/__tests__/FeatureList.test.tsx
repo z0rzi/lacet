@@ -3,9 +3,17 @@ jest.mock('../../log', () => ({ ...jest.requireActual('../../log/errorClass'), l
 let mockScheme: 'light' | 'dark' = 'light'
 jest.mock('../../theme/useTheme', () => ({ useTheme: () => jest.requireActual('../../theme/colors').getColors(mockScheme) }))
 
+let mockAddress: { feature?: string } = {}
+jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockAddress, useRouter: () => ({ push: jest.fn() }) }))
+jest.mock('../../data/activities', () => ({ activitiesRepository: {} }))
+jest.mock('../../data/trails', () => ({ trailsRepository: {} }))
+jest.mock('../../features/people/PeoplePage', () => ({ PeoplePage: () => null }))
+jest.mock('../../features/tags/TagsPage', () => ({ TagsPage: () => null }))
+
 import { Ionicons } from '@expo/vector-icons'
-import { Switch, Text } from 'react-native'
+import { ScrollView, Switch, Text, type LayoutChangeEvent } from 'react-native'
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer'
+import FeaturesScreen from '../../../app/settings/features'
 import type { FeatureCode } from '../../features'
 import type { FeaturePageCode } from '../../features/components'
 import { darkColors, lightColors } from '../../theme/colors'
@@ -191,4 +199,46 @@ test('the Elevation row opens its page from "Open Elevation", with Elevation on 
 
 test('a feature with no page opens nothing', () => {
   expect(pressable('Open Effort')).toEqual([])
+})
+
+describe('the feature the address of the Features page names', () => {
+  const scrollTo = jest.fn()
+  // Each row 80 dp under the one before it.
+  const layOutRows = () =>
+    act(() => {
+      const rows = root.root.findAll((node) => typeof node.type === 'string' && node.props.onLayout)
+      rows.forEach((row, place) => row.props.onLayout({ nativeEvent: { layout: { x: 0, y: 80 * place, width: 328, height: 72 } } } as LayoutChangeEvent))
+    })
+  const open = (feature?: string) => {
+    mockAddress = { feature }
+    act(() => root.unmount())
+    act(() => {
+      root = create(<FeaturesScreen />)
+    })
+    jest.spyOn(root.root.findByType(ScrollView).instance, 'scrollTo').mockImplementation(scrollTo)
+  }
+
+  beforeEach(() => scrollTo.mockClear())
+
+  test('is scrolled to once the rows are laid out, and only then', () => {
+    open('ahead')
+    expect(scrollTo).not.toHaveBeenCalled()
+    layOutRows()
+    // Ahead is the fifth row.
+    expect(scrollTo).toHaveBeenCalledTimes(1)
+    expect(scrollTo).toHaveBeenCalledWith({ y: 320, animated: false })
+  })
+
+  test('is not scrolled to again when the rows are laid out anew', () => {
+    open('ahead')
+    layOutRows()
+    layOutRows()
+    expect(scrollTo).toHaveBeenCalledTimes(1)
+  })
+
+  test.each([undefined, 'altitude', ''])('moves nothing when it is %p', (shown) => {
+    open(shown)
+    layOutRows()
+    expect(scrollTo).not.toHaveBeenCalled()
+  })
 })

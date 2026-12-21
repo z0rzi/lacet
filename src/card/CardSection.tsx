@@ -1,6 +1,7 @@
 import { ErrorBoundary } from '../components/ErrorBoundary'
 import { SECTION_COMPONENTS } from './sectionComponents'
 import { cardSubject, type SectionProps } from './sectionProps'
+import { SectionSettings } from './SectionSettings'
 import type { SectionCode } from './sections'
 
 const drawNothing = () => null
@@ -16,7 +17,9 @@ export function CardSection({ section, ...props }: SectionProps & { section: Sec
       log={{ level: 'warn', message: 'section failed to render', detail: { section, card } }}
       retryOn={`${section} ${card} ${id}`}
     >
-      <Section {...props} />
+      <SectionSettings section={section}>
+        <Section {...props} />
+      </SectionSettings>
     </ErrorBoundary>
   )
 }

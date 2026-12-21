@@ -2,6 +2,7 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useCroppedAccessibility, usePartShown } from '../../card/partShown'
 import type { SectionProps } from '../../card/sectionProps'
+import { SettingsLongPress } from '../../card/SettingsLongPress'
 import { trailAhead, type RouteDisplay } from '../../elevation'
 import { movingTimes } from '../../movingTime/movingTimes'
 import { useCurveAndForm } from '../../recording/useCurveAndForm'
@@ -36,7 +37,7 @@ function AheadLines({ sport, display, puck }: { sport: Sport; display: RouteDisp
   const { curve, form, companionCurves } = useCurveAndForm(sport, display.profile, seen)
   const times = movingTimes(curve, form, companionCurves)
   return (
-    <View style={styles.ahead}>
+    <SettingsLongPress style={styles.ahead}>
       {formatTrailAhead(puck === null ? null : trailAhead(display, puck, times)).map((line, index) => (
         <View
           key={line.kind}
@@ -49,7 +50,7 @@ function AheadLines({ sport, display, puck }: { sport: Sport; display: RouteDisp
           <Text style={[styles.aheadText, { color: c.onSurface }]}>{line.text}</Text>
         </View>
       ))}
-    </View>
+    </SettingsLongPress>
   )
 }
 

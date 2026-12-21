@@ -81,7 +81,7 @@ export function MapScreen() {
   const stream = useRecordingStore((s) => s.stream)
   const pill = pillContent({ mode, health: recordingHealthFor({ phase, locationAvailable, stream }), trail, activity })
   const [pillMeasure, setPillMeasure] = useState<PillMeasure | null>(null)
-  const { rest, head, details } = useMapCard({
+  const { rest, head, details, leaveEditor } = useMapCard({
     mode,
     trail,
     activity,
@@ -150,6 +150,7 @@ export function MapScreen() {
           head={head}
           animatedPosition={sheetTop}
           onSettled={logSettled}
+          leaveEditor={leaveEditor}
         >
           {details}
         </MapInfoSheet>

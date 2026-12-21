@@ -61,3 +61,22 @@ kept in the repo.
   `ReactClippingViewManager`: look for it among the views the Map mounts as it goes from the recording to the
   saved activity (`MapScreen`, `MapInfoSheet`, the card's sections).
 - Ten saves with no crash on a current build: say so here, and the owner decides whether it stays open.
+
+## Seen again (2026-12-20, 16:28:21)
+
+On the release build `e4d1a175`, which holds `card-sections`, during the device check of `card-editing` and before
+its build was installed. A hike recorded along a trail was saved with the form's own **Save**, with a description
+and a companion in it. The debug log has `finished`, then the map going to `trail` and to `activity` within 0.1 s,
+then the death at about the same moment. The activity was kept. One form save was made that day, and it crashed.
+
+It is the same place as the first time: index 29, the parent's tag the view's plus 26 (4894 and 4868, then 2618 and
+2592). In `company-pace`'s check it was index 29 too, but plus 32. Reanimated was 4.5.1; it is 4.5.5 since `106d7340`. T-211 is another
+crash of the same kind, `removeViewAt`.
+
+**Again at 18:54:01**, on the release build of `fbb8f152`, which holds `card-editing` and Reanimated 4.5.5: so the
+upgrade does not fix it. The same kind of save, a hike of 480 m along a trail with a description and a companion,
+died about 2 s after **Save**; the activity was kept, whole. Same place: index 29, the parent's tag the view's plus
+26 (7596 and 7570). A second save alike, of 880 m, did not crash.
+
+In the three checks that saw it, `company-pace`'s among them, four of the five form saves crashed, and no save by the `record save` hook: the
+form's own **Save** is the way to make it happen. The form saves of other checks have not been counted.

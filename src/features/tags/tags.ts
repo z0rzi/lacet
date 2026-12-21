@@ -18,5 +18,5 @@ export const tags = {
       display: { kind: 'names', rowWord: null },
     },
   ],
-  sections: [{ code: 'tags', needs: 'saved-activity', headHeight: null }],
+  sections: [{ code: 'tags', name: 'Tags', needs: 'saved-activity', headHeight: null }],
 } as const satisfies FeatureDeclaration

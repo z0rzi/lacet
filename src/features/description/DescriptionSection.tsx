@@ -1,5 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text } from 'react-native'
 import type { SectionProps } from '../../card/sectionProps'
+import { SettingsLongPress } from '../../card/SettingsLongPress'
 import { useTheme } from '../../theme/useTheme'
 import { description } from './description'
 
@@ -24,12 +25,16 @@ export function DescriptionSection(props: SectionProps) {
   const text = descriptionOf(props)
   if (text === null) return null
   if (props.card !== 'recording') {
-    return <Text style={[styles.description, { color: c.panelContent }]}>{text}</Text>
+    return (
+      <SettingsLongPress>
+        <Text style={[styles.description, { color: c.panelContent }]}>{text}</Text>
+      </SettingsLongPress>
+    )
   }
   return (
-    <View style={[styles.apart, { borderTopColor: c.panelDivider }]}>
+    <SettingsLongPress style={[styles.apart, { borderTopColor: c.panelDivider }]}>
       <Text style={[styles.apartText, { color: c.onSurfaceVariant }]}>{text}</Text>
-    </View>
+    </SettingsLongPress>
   )
 }
 

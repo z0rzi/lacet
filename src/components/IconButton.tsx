@@ -3,8 +3,8 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { ControlTokens } from '../theme/tokens'
 
-const TOUCH_TARGET = 44
-const COMPACT_WIDTH = 32
+export const TOUCH_TARGET = 44
+export const COMPACT_WIDTH = 32
 
 // A bare icon on a 44 dp target, for an icon-only action inside a row of text (a ⋮, a ✕) or one of
 // a row of icons (a rating's stars). Compact is for icon actions that sit side by side: the target

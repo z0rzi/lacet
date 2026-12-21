@@ -11,6 +11,8 @@ export type SubjectFact = 'metrics' | 'saved-activity' | 'family' | 'trail-ahead
 // none.
 export interface SectionDeclaration {
   code: string
+  // What the card's editor calls it.
+  name: string
   // What the card's subject must have for the section to ever hold data: none when any subject may. A
   // section whose need is met and that is only empty draws its own empty state, which may be nothing.
   needs: SubjectFact | null

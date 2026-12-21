@@ -9,5 +9,5 @@ export const elevation = {
   hasSwitch: true,
   startsOn: true,
   fields: [],
-  sections: [{ code: 'elevation-graph', needs: 'elevation', headHeight: () => GRAPH_HEIGHT }],
+  sections: [{ code: 'elevation-graph', name: 'Elevation graph', needs: 'elevation', headHeight: () => GRAPH_HEIGHT }],
 } as const satisfies FeatureDeclaration

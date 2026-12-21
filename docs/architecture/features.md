@@ -28,8 +28,8 @@ Each feature lives in `src/features/<code>/`, the folder named by its code (`eff
   `satisfies FeatureComponents<typeof ahead>`, its own declaration: tsc refuses a section declared
   with no component, and a component of no section declared. A feature with no component of its own
   has no components file: today, every feature but Elevation, Ahead, Description, People and Tags.
-- **A section** is declared with its code, what its subject must have for it to ever hold data, and
-  its fixed height as a card's head, by the font scale, if it can be one ([Sections](#sections)).
+- **A section** is declared with its code, its name, what its subject must have for it to ever hold
+  data, and its fixed height as a card's head, by the font scale, if it can be one ([Sections](#sections)).
 - **Anything else of the feature's own**, what no other code uses, sits in the folder too.
 
 The shared types are in leaves that import no list: `src/features/feature.ts` (the declaration
@@ -117,7 +117,7 @@ production source, so tests are outside it.
 | List | File | Holds | Read by |
 |---|---|---|---|
 | The feature list | `src/features/index.ts`, `FEATURES` | the declarations, in the Features page's order | everything that needs a feature: the Features page, the preferences store, the cards' sections (`src/card/sections.ts`), the field registry (`src/fields/`), and through it the data layer |
-| The components list | `src/features/components.ts`, `COMPONENTS` | each folder's components file, by feature code | the screens that draw a feature's own component: the page route, the root layout (the page's title), the Features route (which rows open a page), and the cards' sections (`featureSections`) |
+| The components list | `src/features/components.ts`, `COMPONENTS` | each folder's components file, by feature code | the screens that draw a feature's own component: the page route, the root layout (the page's title), the Features route (which rows open a page), the cards' sections (`featureSections`) and their long-press (which features have a page to open) |
 
 `COMPONENTS` is typed `satisfies` its shape, never annotated with it, so each entry keeps what it
 holds. The codes of the features with a page, `FeaturePageCode`, are derived from the entries that
@@ -157,41 +157,132 @@ A page takes its feature as props (`FeaturePageProps`), so it imports neither li
 ## Sections
 
 A detail card is, from top to bottom, its pip row, its **head**, its frame, the other sections in
-order, and the nav row. The head is the one section the collapsed card shows. The frame is the title
-row and the row under it, each card's own (`TrailInfoSheet`, `RecordingInfoSheet`,
+order, the **Edit** line, and the nav row. The head is the one section the collapsed card shows. The
+frame is the title row and the row under it, each card's own (`TrailInfoSheet`, `RecordingInfoSheet`,
 `ActivityInfoSheet`), and never a section. The cards' part of it is in `src/card/`:
 
-- **A declaration** (`section.ts`) is a code, unique among all sections, a need and a head height. The
-  need is the fact its subject must have for the section to ever hold data, or none. The facts are a
-  short list of names, `SubjectFact`, so a declaration states a need without importing a trail's or an
-  activity's type. `headHeight` gives the fixed height the section has as the head from the phone's font
-  scale, or is none when it cannot be it: the card rests on it, so it is known with nothing laid out.
+- **A declaration** (`section.ts`) is a code, unique among all sections, a name, a need and a head
+  height. The name is what the card's editor calls it ("Elevation graph", "Who was there"), whatever the
+  section draws as its own label, if any. The need is the fact its subject must have for the section to
+  ever hold data, or none. The facts are a short list of names, `SubjectFact`, so a declaration states a
+  need without importing a trail's or an activity's type. `headHeight` gives the fixed height the section
+  has as the head from the phone's font scale, or is none when it cannot be it: the card rests on it, so
+  it is known with nothing laid out.
 - **The two sections of no feature**, Stats and the linked activities, are declared in the same shape
   in `sections.ts`, their components beside it. No switch removes them.
 - **The subject** (`sectionProps.ts`): `SectionProps` is what a section's component is given, the
   card's subject, the elevation view of its route and what that card can do, one member per card;
   `cardSubject` reads from it the sport and the facts the resolver takes.
-- **The layouts** (`cardLayout`, `sections.ts`): the head of a card for a sport, and its other sections
-  in order. Every sport has the same, the defaults below.
+- **The layouts** (`sections.ts`): a card's `CardLayout` is its head, its other sections in order, and
+  its hidden ones. It names every section the card can hold, each once, whatever the features turned off
+  and the subject shown: that is what lets a section come back to its place. `defaultLayout` gives a
+  card's defaults, below, the same for every sport and with nothing hidden; `cardLayout` gives the layout
+  of a card for a sport, from the walker's choices or, where there is none, the defaults.
 - **The resolver** (`sectionsToShow`, `sections.ts`) is pure: it takes a layout, the facts, the
   switches and the font scale, and gives the head with its height, or none, and the other sections. Out
-  are those whose feature is off and those whose need the subject does not meet. The head is the
-  layout's when it is still in, otherwise the first section still in that can be one, taken out of the
-  others. A section that is only empty stays in, and draws its own empty state: nothing under the title,
-  "No elevation yet" for the graph. `useCardSections` resolves a card's layout against the stored
-  switches and the phone's font scale.
-- **`CardSection`** draws one section in its own error boundary. A section that throws draws nothing
-  and is logged (`section failed to render`, [`debug-log.md`](debug-log.md)), and is tried again when
-  another subject is shown.
+  are the hidden ones, those whose feature is off and those whose need the subject does not meet. The head
+  is the layout's when it is still in, otherwise the first section still in that can be one, taken out of
+  the others; a hidden section is never it. A section that is only empty stays in, and draws its own empty
+  state: nothing under the title, "No elevation yet" for the graph. `useCardSections` resolves a card's
+  layout, from the stored choices, against the stored switches and the phone's font scale, and gives with
+  them the hidden sections that would show (`hiddenToList`, by the resolver's own test), for the editor.
+- **The rules of a change** (`changedLayout`, `layoutChanges.ts`) are pure: from a layout, what the
+  resolver shows of it and the change, to the next layout, or the same one when the change is refused or
+  changes nothing ([below](#arranging-a-card)).
+- **`SectionSettings`** tells what it holds, by context, where the settings of a section are: its
+  feature's own page or, with none, the Features page at the feature's row
+  (`/settings/features?feature=<code>`); nowhere for a section of no feature. It reads the components list
+  and the router, so that no section does.
+- **`SettingsLongPress`** opens them on a long-press ([below](#the-long-press)).
+- **`CardSection`** draws one section in its own error boundary, within its `SectionSettings`. A section
+  that throws draws nothing and is logged (`section failed to render`, [`debug-log.md`](debug-log.md)),
+  and is tried again when another subject is shown.
 - **`CardSections`** draws those under the title for the three cards, as siblings the card spaces, so
-  one that draws nothing leaves no gap.
+  one that draws nothing leaves no gap, then the Edit line, there with no section too.
 
-`useMapCard` (`src/map/useMapCard.tsx`) makes the card of what the Map shows: its head, its details and
-its resting position, `sheetRest` of the head's fixed height, which the card, the map's controls and the
-camera all read. With no head, the card rests on its pip row alone. The map card
-(`src/map/MapInfoSheet.tsx`) draws the head: one that throws leaves its place blank, and the card does
-not move. The pip row's touch target reaches down over the head's top: a section that answers a touch as
-it lands asks how far with `useCoveredTop` (`src/card/coveredTop.ts`).
+### Arranging a card
+
+The walker's choices are the preferences store's `cardLayouts`, by sport and by card, persisted. A card on
+its defaults has no entry: a change that lands on them removes it, as `resetCardLayout` does.
+`changeCardLayout` takes the card's subject (`cardSubject`) and one change, and judges it by what the
+resolver shows of that subject, since the walker acts on what they see:
+
+| Change | Gives | Refused |
+|---|---|---|
+| `move` | the section at a place among those listed under the head; one not listed (its feature off, its need not met) keeps its index | above the head, past the last, the head itself |
+| `hide` | the section out of the order, last of the hidden | the head shown |
+| `show` | the section out of the hidden, last of the order | |
+| `star` | the section as the head, the one it replaces leading the others | a section that cannot be a head, or is hidden |
+
+A move, a hide or a star of a section that is not listed is refused too. When the head shown stands in for
+the layout's own, which is out, a star puts the one shown first among the others and the layout's own after
+it, and a move leaves the one shown at its index. Each change that changes something writes one `card layout
+changed` line ([`debug-log.md`](debug-log.md)).
+
+A stored layout is read by `readLayout` (`storedLayout.ts`), which never throws. A code no section has, a
+section its card cannot hold, a duplicate and an entry of a wrong type are dropped. A section it does not
+name, such as one a later version adds, comes in where the defaults have it: after the nearest section
+before it there that is not hidden, or hidden if the defaults hide it. A head that is gone or cannot be one
+gives its place to the first section that can, a hidden one only when no other can. An unknown sport or card
+is dropped with its layout, and a layout that reads as the defaults is no entry.
+
+### The editor
+
+The Edit line turns everything under the head into the card's editor, `CardEditor`
+(`src/card/CardEditor.tsx`), in the card's own scroll and starting at its top. The head stays drawn above
+it, so it changes as soon as another section is starred. From top to bottom:
+
+- what the changes apply to, the card and the sport's title form ("Editing the activity card for
+  Running"; a trail's card names its intended sport), and **Done**;
+- the head's row, with a full star and no eye: none when the card has no head;
+- the shown sections, each with an eye that hides it, a handle it is dragged by and, if it can be a head,
+  an empty star that makes it the head. A screen reader moves it from its name, by the actions "Move up"
+  and "Move down", each offered only where it can go;
+- under "Hidden", the hidden ones, dimmed, in the order they were hidden, with a crossed eye that shows
+  them: no heading when there is none;
+- "More features in Settings", which opens the Features page, and the reset of this card for this sport,
+  which asks first and is greyed while the card is on its defaults.
+
+It lists what the resolver lists, the empty sections included, each by the name its declaration gives: a
+new section appears in it from its declaration alone. Each press, and each row dropped elsewhere than
+where it was, is one change, above, stored at once.
+
+The shown sections are a `ReorderList` (`src/reorder/ReorderList.tsx`), the one list of rows put in order
+by dragging, which knows nothing of sections: it takes rows known by a code, each drawing its
+`ReorderHandle`, and tells the new order. A cancelled drag tells nothing, by a patch to the library
+([`native-patches.md`](native-patches.md)). The card gives it its own scroll by context
+(`ReorderScrollContext`), which a row dragged near the edge moves.
+
+Whether a card is being edited is in memory only (`useCardEditing`, `src/card/cardEditing.ts`), and belongs
+to the subject the editor was opened on: another subject, sport or mode ends it. So do Done and back, the
+card still open, and the card coming to rest collapsed. Going to the Features page leaves it as it is. The
+Edit line reaches it by context (`useEditCard`), so the three cards pass nothing on.
+
+### The long-press
+
+A long-press on a feature's section opens the feature's settings, on the collapsed card and the open one, a
+recording's included, and on the section's row in the editor, outside the buttons and the handle. The
+card stays as it is, editor included. On Stats and on the linked activities it does nothing: they are of no
+feature.
+
+A section has it by wrapping the content it draws in `SettingsLongPress` (`src/card/SettingsLongPress.tsx`),
+which takes what to open from the card by context. The section wraps it, and not the card, because the
+wrapper is a view: round a section that draws nothing, it would leave a gap. So a section returns `null`
+for nothing, outside the wrapper. `NamesSection` has it already.
+
+It is a native gesture, like the scrub, the card's pull and the scroll: a finger that moves gives it up to
+them. Once it opens the settings it rules out the scrub and the pull, so a finger still down does not move
+the card left behind. Over the top of the head, under the pip row's touch target, a tap
+is the pip row's and a hold is the section's.
+
+### From the resolver to the Map
+
+`useMapCard` (`src/map/useMapCard.tsx`) makes the card of what the Map shows: its head, its details, or
+the editor in their place, and its resting position, `sheetRest` of the head's fixed height, which the
+card, the map's controls and the camera all read. With no head, the card rests on its pip row alone. The
+map card (`src/map/MapInfoSheet.tsx`) draws the head: one that throws leaves its place blank, and the
+card does not move. The pip row's touch target reaches down over the head's top: a section that answers a
+touch as it lands asks how far with `useCoveredTop` (`src/card/coveredTop.ts`).
 
 **How a head crops.** A section draws one form, its full one, whose top is what the collapsed card
 shows. The card lays it out whole and clips it to its fixed height at rest; pulling the card up uncovers
@@ -228,6 +319,8 @@ seen: the ahead lines read the Personal curve, the Companion curves and the Form
 | Tags | `tags` | Tags | `saved-activity` | no |
 | Linked activities | `linked-activities` | none | `family`: a trail, or a saved activity with a linked trail | no |
 
+The defaults:
+
 | Card | Head | Under the title |
 |---|---|---|
 | Trail | elevation graph | Stats, description, linked activities |
@@ -246,7 +339,9 @@ its title, the feature's name; the route draws the page with its feature, and th
 frame. An unknown code, or a feature without a page, shows "This page does not exist" with the
 header's back. The Features route (`app/settings/features.tsx`) hands its `FeatureList` `hasFeaturePage`,
 which rows open a page, and an opener typed by `FeaturePageCode`; a page opens whether its feature
-is on or off. A new page touches nothing under `app/`.
+is on or off. The route's address may name a feature to show, `/settings/features?feature=<code>`: the list
+scrolls to its row once it is laid out, and stays at its top for none or a code no feature has. A new page
+touches nothing under `app/`.
 
 ## What stays shared
 
@@ -295,7 +390,7 @@ By its shape. Removing a feature undoes its row.
 | Stored as names (Tags) | its folder, its links field declaring its pair, its noun and its row's word or none; a line in `FEATURES`; its names and links tables in the schema, each made by its function, and a migration; its named-links pair (`NAMED_LINKS_PAIRS` in `src/data/db/namedLinks.ts`); its store in `NAMES_STORES`, made by the factory. tsc refuses a pair missing from either record. The repository, the logged changes, the uses registry, the launch loader and the names input take the pair as they are. To have a page, its page is `PairNamesPage` with its pair and its empty message; to show on the card, a section (below) is `NamesSection` with its field and its icon, as People's are. The device-check toolkit: a `record save` option filling its code in `names` (`tools/device-check/writeCommands.ts`); the cross-check test (`tools/device-check/__tests__/appCrossCheck.test.ts`) goes red when it is missing |
 | Has its own settings (Elevation's smoothing) | the above for its shape; its values in the preferences store (`src/settings/preferencesStore.ts`), persisted only if they must survive a restart; its page (below), where they are set, never the Settings home |
 | Has a page | the above for its shape; the component in its folder; its folder's `components.ts`; a line in `COMPONENTS` |
-| Has a section (the ahead lines) | the above for its shape; the section in its declaration's `sections`; the component in its folder, taking `SectionProps`; its folder's `components.ts`; a line in `COMPONENTS`; its place in the layouts (`LAYOUTS` in `src/card/sections.ts`); if it can be a head, its height in the declaration and its crop (above). A need no fact states yet is a `SubjectFact` and its case in `cardSubject`. No card's own file |
+| Has a section (the ahead lines) | the above for its shape; the section in its declaration's `sections`, its name there being all the card's editor needs to list it; the component in its folder, taking `SectionProps`, its content wrapped in `SettingsLongPress` and nothing around an empty state that draws nothing; its folder's `components.ts`; a line in `COMPONENTS`; its place in the default layouts (`LAYOUTS` in `src/card/sections.ts`), which is also where it comes in on a card the walker arranged; if it can be a head, its height in the declaration and its crop (above). A need no fact states yet is a `SubjectFact` and its case in `cardSubject`. No card's own file |
 
 ## Adding Weather, step by step
 

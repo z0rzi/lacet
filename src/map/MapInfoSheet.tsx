@@ -1,13 +1,14 @@
-import { ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View, useWindowDimensions } from 'react-native'
-import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet'
-import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated'
+import BottomSheet, { BottomSheetScrollView, type BottomSheetScrollViewMethods } from '@gorhom/bottom-sheet'
+import Animated, { Extrapolation, interpolate, useAnimatedRef, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated'
 import { useIsFocused, useRouter, type Href } from 'expo-router'
 import { MapTokens } from '../theme/tokens'
 import { SHEET_SPRING } from '../components/sheetSpring'
 import { useBackDismiss } from '../components/useBackDismiss'
 import { CoveredTopContext } from '../card/coveredTop'
 import { PartShownContext } from '../card/partShown'
+import { ReorderScrollContext } from '../reorder/reorderScroll'
 import { CardFrame } from './CardFrame'
 import { CardPipRow } from './CardPipRow'
 import { pipRow } from './sheetHeader'
@@ -35,6 +36,7 @@ export function MapInfoSheet({
   head,
   animatedPosition,
   onSettled,
+  leaveEditor,
   children,
 }: {
   mode: MapMode
@@ -45,6 +47,8 @@ export function MapInfoSheet({
   animatedPosition?: SharedValue<number>
   // Told the snap point the card stands on after every move.
   onSettled: (index: number) => void
+  // Given while the details are the card's editor: back to the card's own, in their place.
+  leaveEditor?: () => void
   children: ReactNode
 }) {
   const router = useRouter()
@@ -52,6 +56,7 @@ export function MapInfoSheet({
   const visible = useMapVisible()
   const { height: windowHeight } = useWindowDimensions()
   const sheetRef = useRef<BottomSheet>(null)
+  const scrollRef = useAnimatedRef<BottomSheetScrollViewMethods>()
   const animatedIndex = useSharedValue(COLLAPSED)
   // The one open value: everything below that depends on open reads it.
   const open = useSheetOpen(animatedIndex)
@@ -59,6 +64,8 @@ export function MapInfoSheet({
   const [measuredDetails, setMeasuredDetails] = useState(0)
 
   const navCard = rest.kind === 'nav'
+  // The details' scroll goes on under the nav row.
+  const reorderScroll = useMemo(() => ({ scrollRef, coveredBottom: rest.navRowHeight }), [scrollRef, rest.navRowHeight])
   const pip = pipRow(rest.headHeight)
   const measured = sheetSnapPoints({
     rest,
@@ -70,10 +77,20 @@ export function MapInfoSheet({
 
   const collapse = useCallback(() => sheetRef.current?.snapToIndex(COLLAPSED), [])
   const toggle = useCallback(() => sheetRef.current?.snapToIndex(open ? COLLAPSED : OPEN), [open])
-  useBackDismiss(collapse, { open, focused })
+  // Back undoes one step: out of the editor first, then the card down.
+  useBackDismiss(leaveEditor ?? collapse, { open, focused })
   useEffect(() => {
     collapse()
   }, [mode, collapse])
+
+  // A card at rest collapsed is no longer being edited.
+  const settled = useCallback(
+    (index: number) => {
+      if (index === COLLAPSED) leaveEditor?.()
+      onSettled(index)
+    },
+    [leaveEditor, onSettled],
+  )
 
   const navigate = useCallback(
     (href: Href) => {
@@ -126,7 +143,7 @@ export function MapInfoSheet({
       handleComponent={null}
       backgroundComponent={null}
     >
-      <SheetMotion rest={measured.rest} open={measured.open} snapPoints={snapPoints} onSettled={onSettled} />
+      <SheetMotion rest={measured.rest} open={measured.open} snapPoints={snapPoints} onSettled={settled} />
       <CardFrame animatedIndex={animatedIndex} footer={footer}>
         {navCard ? null : (
           <>
@@ -162,10 +179,17 @@ export function MapInfoSheet({
                 style={[{ height: Math.max(0, measured.open - measured.detailsTop) }, revealStyle]}
                 importantForAccessibility={hiddenWhileCollapsed}
               >
-                <BottomSheetScrollView contentContainerStyle={{ paddingBottom: rest.navRowHeight }}>
+                {/* The details and the editor each have a scroll of their own, so each opens at its top. */}
+                <BottomSheetScrollView
+                  key={leaveEditor ? 'editor' : 'details'}
+                  ref={scrollRef}
+                  contentContainerStyle={{ paddingBottom: rest.navRowHeight }}
+                >
                   {children ? (
                     <View style={styles.details} onLayout={(e) => setMeasuredDetails(e.nativeEvent.layout.height)}>
-                      <PartShownContext.Provider value={open && visible ? 'whole' : 'none'}>{children}</PartShownContext.Provider>
+                      <PartShownContext.Provider value={open && visible ? 'whole' : 'none'}>
+                        <ReorderScrollContext.Provider value={reorderScroll}>{children}</ReorderScrollContext.Provider>
+                      </PartShownContext.Provider>
                     </View>
                   ) : null}
                 </BottomSheetScrollView>

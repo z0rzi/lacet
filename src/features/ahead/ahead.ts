@@ -9,5 +9,5 @@ export const ahead = {
   hasSwitch: true,
   startsOn: true,
   fields: [],
-  sections: [{ code: 'ahead', needs: 'trail-ahead', headHeight: aheadLineHeight }],
+  sections: [{ code: 'ahead', name: 'Ahead', needs: 'trail-ahead', headHeight: aheadLineHeight }],
 } as const satisfies FeatureDeclaration

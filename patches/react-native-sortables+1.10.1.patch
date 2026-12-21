@@ -1,0 +1,99 @@
+diff --git a/node_modules/react-native-sortables/src/components/shared/DraggableView/DraggableView.tsx b/node_modules/react-native-sortables/src/components/shared/DraggableView/DraggableView.tsx
+index 56da0ae..478b7fd 100644
+--- a/node_modules/react-native-sortables/src/components/shared/DraggableView/DraggableView.tsx
++++ b/node_modules/react-native-sortables/src/components/shared/DraggableView/DraggableView.tsx
+@@ -59,7 +59,7 @@ function DraggableView({
+     return () => {
+       removeItemMeasurements(key);
+       runOnUI(() => {
+-        handleDragEnd(key, activationAnimationProgress);
++        handleDragEnd(key, activationAnimationProgress, true);
+       })();
+     };
+   }, [activationAnimationProgress, handleDragEnd, key, removeItemMeasurements]);
+diff --git a/node_modules/react-native-sortables/src/providers/shared/DragProvider.ts b/node_modules/react-native-sortables/src/providers/shared/DragProvider.ts
+index 3dbaf7d..f5020e7 100644
+--- a/node_modules/react-native-sortables/src/providers/shared/DragProvider.ts
++++ b/node_modules/react-native-sortables/src/providers/shared/DragProvider.ts
+@@ -45,6 +45,7 @@ type StateContextType = {
+   dragStartItemTouchOffset: null | Vector;
+   dragStartTouchPosition: null | Vector;
+   dragStartIndex: number;
++  dragStartOrder: Array<string>;
+   activationTimeoutId: number;
+ };
+ 
+@@ -52,6 +53,7 @@ const INITIAL_STATE: StateContextType = {
+   activationTimeoutId: -1,
+   dragStartIndex: -1,
+   dragStartItemTouchOffset: null,
++  dragStartOrder: [],
+   dragStartTouchPosition: null,
+   touchStartTouch: null
+ };
+@@ -296,6 +298,7 @@ const { DragProvider, useDragContext } = createProvider('Drag')<
+       activeItemDimensions.value = itemDimensions;
+       activationState.value = DragActivationState.ACTIVE;
+       ctx.dragStartIndex = keyToIndex.value[key] ?? -1;
++      ctx.dragStartOrder = indexToKey.value;
+ 
+       if (activeContainerId) {
+         activeContainerId.value = containerId;
+@@ -505,7 +508,11 @@ const { DragProvider, useDragContext } = createProvider('Drag')<
+   );
+ 
+   const handleDragEnd = useCallback(
+-    (key: string, activationAnimationProgress: SharedValue<number>) => {
++    (
++      key: string,
++      activationAnimationProgress: SharedValue<number>,
++      cancelled = false
++    ) => {
+       'worklet';
+       if (activeItemKey.value && activeItemKey.value !== key) {
+         return;
+@@ -532,7 +539,16 @@ const { DragProvider, useDragContext } = createProvider('Drag')<
+       }
+ 
+       const fromIndex = ctx.dragStartIndex;
+-      const toIndex = keyToIndex.value[key]!;
++      const toIndex = cancelled ? fromIndex : keyToIndex.value[key]!;
++      // a cancelled drag puts the items back in the order it started from, unless they
++      // changed under it.
++      if (
++        cancelled &&
++        ctx.dragStartOrder.length === indexToKey.value.length &&
++        ctx.dragStartOrder.every(k => indexToKey.value.includes(k))
++      ) {
++        indexToKey.value = ctx.dragStartOrder;
++      }
+ 
+       prevActiveItemKey.value = activeItemKey.value;
+       ctx.dragStartItemTouchOffset = null;
+diff --git a/node_modules/react-native-sortables/src/providers/shared/hooks/useItemPanGesture.ts b/node_modules/react-native-sortables/src/providers/shared/hooks/useItemPanGesture.ts
+index 7aa4c06..0db96f5 100644
+--- a/node_modules/react-native-sortables/src/providers/shared/hooks/useItemPanGesture.ts
++++ b/node_modules/react-native-sortables/src/providers/shared/hooks/useItemPanGesture.ts
+@@ -14,7 +14,7 @@ export default function useItemPanGesture(
+     {
+       onTouchesCancelled: (_event, control) => {
+         'worklet';
+-        handleDragEnd(key, activationAnimationProgress);
++        handleDragEnd(key, activationAnimationProgress, true);
+         control.fail();
+       },
+       onTouchesDown: (event, control) => {
+diff --git a/node_modules/react-native-sortables/src/types/providers/shared.ts b/node_modules/react-native-sortables/src/types/providers/shared.ts
+index 4f99cc6..3070f1d 100644
+--- a/node_modules/react-native-sortables/src/types/providers/shared.ts
++++ b/node_modules/react-native-sortables/src/types/providers/shared.ts
+@@ -137,7 +137,8 @@ export type DragContextType = {
+   handleTouchesMove: (e: GestureTouchEvent, fail: () => void) => void;
+   handleDragEnd: (
+     key: string,
+-    activationAnimationProgress: SharedValue<number>
++    activationAnimationProgress: SharedValue<number>,
++    cancelled?: boolean
+   ) => void;
+   handleOrderChange: (
+     key: string,

@@ -525,3 +525,14 @@ prefix (`IDEA-18` is `T-18`).
   open card drawn once at its collapsed height after a change of company (T-212). Owed, the owner's: the start
   sheet with its chips is as quick to pass as before; on a real outing with a slower companion picked at the start,
   the time left at the start is close to the time the outing takes.
+- **card-editing, a card's sections arranged on the card itself** (T-161, spec `card-editing`) was checked on the
+  device on 2026-12-20, release builds of `b8cb96fc`, then `fbb8f152` (Reanimated 4.5.5). Confirmed on both: the
+  three cards as before with nothing arranged, the Edit line aside; the editor, its Hidden group, the head above it;
+  starring, and the collapsed card at its new height with the map's buttons just above; back, then back again, and the
+  pull-down; the reset; a drag by the handle, its order kept after a restart and for that sport alone; a drag near the
+  edge scrolling the list; the card still during a drag and a quick flick; the app left in mid-drag storing nothing;
+  the long-press on the graph and on the ahead lines, beside the scrub, the pull and the pip row's tap; a recording
+  going on through it all. The card that disappeared after Edit, 7 times in 7 on Reanimated 4.5.1, did not in 24
+  tries, then 7, on 4.5.5. Owed, the owner's: the feel of the drag; whether Edit is found without being told; the
+  length of the long-press, and whether resting a finger on the graph to read it opens the settings too soon; the look
+  of the editor in light and dark themes. Never tried: what TalkBack says of "Move up" and "Move down".

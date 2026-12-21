@@ -5,7 +5,7 @@ import { saved, savedTrail } from '../../movingTime/__tests__/support/savedActiv
 import { walk } from '../../movingTime/__tests__/support/walks'
 import { SPORT_CODES, type Sport } from '../../sport/sport'
 import { cardSubject, type SectionProps } from '../sectionProps'
-import { cardLayout, sectionsToShow } from '../sections'
+import { cardLayout, hiddenToList, sectionName, sectionsToShow } from '../sections'
 
 const climb = [walk([{ meters: 1000, grade: 0.1 }])]
 const noAltitude = climb.map((segment) => segment.map((point) => ({ ...point, ele: null })))
@@ -35,7 +35,7 @@ const recordingCard = (sport: Sport, segments: typeof climb | null): SectionProp
 
 const resolved = (props: SectionProps, switches: FeatureSwitches = {}, fontScale = 1) => {
   const { sport, card, facts } = cardSubject(props)
-  return sectionsToShow(cardLayout(sport, card), facts, switches, fontScale)
+  return sectionsToShow(cardLayout(sport, card, {}), facts, switches, fontScale)
 }
 const shown = (props: SectionProps, switches?: FeatureSwitches) => resolved(props, switches).sections
 const head = (props: SectionProps, switches?: FeatureSwitches, fontScale?: number) =>
@@ -147,9 +147,47 @@ describe("with the head's section out", () => {
 
   test('the head is the first section still in that can be one, taken out of the others', () => {
     // A trail has no ahead lines, and no description is a head.
-    const layout = { head: 'ahead', sections: ['description', 'elevation-graph', 'stats'] } as const
+    const layout = { head: 'ahead', sections: ['description', 'elevation-graph', 'stats'], hidden: [] } as const
     expect(sectionsToShow(layout, facts, {}, 1)).toEqual({ head: GRAPH, sections: ['description', 'stats'] })
   })
+})
+
+describe('a hidden section', () => {
+  const facts = cardSubject(trailCard('hike')).facts
+
+  test('is left out, its feature on and its need met', () => {
+    const layout = { head: 'elevation-graph', sections: ['linked-activities', 'stats'], hidden: ['description'] } as const
+    expect(sectionsToShow(layout, facts, {}, 1)).toEqual({ head: GRAPH, sections: ['linked-activities', 'stats'] })
+  })
+
+  test('is never the head: there is none when every section that can be it is hidden or out', () => {
+    const layout = { head: 'elevation-graph', sections: ['description', 'linked-activities'], hidden: ['stats'] } as const
+    expect(sectionsToShow(layout, facts, { elevation: false }, 1)).toEqual({
+      head: null,
+      sections: ['description', 'linked-activities'],
+    })
+  })
+})
+
+describe('the hidden sections the editor lists', () => {
+  const layout = { head: 'elevation-graph', sections: ['stats'], hidden: ['tags', 'linked-activities', 'ahead', 'description'] } as const
+  const listed = (props: SectionProps, switches: FeatureSwitches = {}) => hiddenToList(layout, cardSubject(props).facts, switches)
+
+  test('are those that would show, in the order they were hidden, the empty ones among them', () => {
+    expect(listed(activityCard('hike', { comments: null, tags: [] }), { tags: true })).toEqual(['tags', 'linked-activities', 'description'])
+  })
+
+  test('are without those whose feature is off and those whose need is not met', () => {
+    expect(listed(activityCard('hike', {}, false))).toEqual(['description'])
+    expect(listed(recordingCard('hike', climb), { description: false })).toEqual(['ahead'])
+  })
+})
+
+test('every section has the name its declaration gives', () => {
+  const { head: first, sections } = cardLayout('hike', 'activity', {})
+  expect([first, ...sections, 'ahead' as const].map(sectionName)).toEqual([
+    'Elevation graph', 'Stats', 'Description', 'Who was there', 'Tags', 'Linked activities', 'Ahead',
+  ])
 })
 
 describe('a section its subject can never fill is left out', () => {
